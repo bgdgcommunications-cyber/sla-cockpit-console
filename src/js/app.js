@@ -300,10 +300,16 @@
       }
     };
 
+    // The sample profiles above were written for a session on this day. When a
+    // profile is loaded, its note and check dates move by the same number of
+    // days, so the samples always look recent (e.g. "Due in 9 days").
+    const PRESET_DATES_ANCHOR = `2026-11-22`;
+
     // =========================================================================
-    // MUTABLE APPLICATION STATE (Persisted via notebookAppApi)
+    // MUTABLE APPLICATION STATE (Persisted via notebookAppApi or this browser)
     // =========================================================================
     let appState = {
+      schemaVersion: STATE_SCHEMA_VERSION,
       perspective: `trainer`,
       cefr: `B2`,
       track: `20h`,
@@ -340,6 +346,8 @@
     let bufferDecisecondsLeft = 30;
     let cefrChartInstance = null;
     let errorChartInstance = null;
+    let pendingPresetKey = null;
+    let lastRenderedDayIso = null;
 
     // =========================================================================
     // HELPER UTILITIES
@@ -363,7 +371,9 @@
         } catch (e) {
           // Graceful fallback if host rejects transient write
         }
+        return;
       }
+      saveStateToBrowser();
     }
 
     function applyPresetData(key) {
@@ -375,8 +385,9 @@
       appState.hoursDone = p.hoursDone;
       appState.errorCounts = Object.assign({}, p.errorCounts);
       appState.islands = p.islands.map(i => Object.assign({}, i));
-      appState.delayedQueue = p.delayedQueue.map(d => Object.assign({}, d));
-      appState.notes = p.notes.map(n => Object.assign({}, n));
+      const shift = daysBetweenIso(PRESET_DATES_ANCHOR, todayIso()) || 0;
+      appState.delayedQueue = p.delayedQueue.map(d => Object.assign({}, d, { dueDate: shiftIsoDate(d.dueDate, shift) }));
+      appState.notes = p.notes.map(n => Object.assign({}, n, { date: shiftIsoDate(n.date, shift) }));
       appState.workplaceDraft = INDUSTRY_WORKBENCH[p.industry].sample;
     }
 
@@ -384,6 +395,7 @@
     // RENDERING FUNCTIONS
     // =========================================================================
     function renderAll() {
+      renderHeaderDate();
       syncTopControls();
       renderKpis();
       renderRoleLenses();
@@ -398,6 +410,12 @@
       if (window.lucide && typeof window.lucide.createIcons === `function`) {
         window.lucide.createIcons();
       }
+    }
+
+    function renderHeaderDate() {
+      const el = document.getElementById(`header-date-meta`);
+      if (el) el.textContent = `SESSION WORKBENCH · ${formatHeaderDate(getToday())}`;
+      lastRenderedDayIso = todayIso();
     }
 
     function syncTopControls() {
@@ -422,7 +440,9 @@
       if (selTrack) selTrack.value = appState.track;
 
       const selPreset = document.getElementById(`select-preset`);
-      if (selPreset) selPreset.value = appState.presetKey;
+      if (selPreset) selPreset.value = pendingPresetKey || appState.presetKey;
+      const presetConfirm = document.getElementById(`preset-confirm`);
+      if (presetConfirm) presetConfirm.hidden = !pendingPresetKey;
 
       const selInd = document.getElementById(`select-industry`);
       if (selInd) selInd.value = appState.industry;
@@ -756,8 +776,8 @@
               <div class="control-group">
                 <label class="field-label" for="select-dq-days">Delay Window</label>
                 <select id="select-dq-days" class="field-select">
-                  <option value="7">7 Days (Nov 29)</option>
-                  <option value="14" selected>14 Days (Dec 06)</option>
+                  <option value="7">7 Days (${formatMonthDay(addDays(getToday(), 7))})</option>
+                  <option value="14" selected>14 Days (${formatMonthDay(addDays(getToday(), 14))})</option>
                 </select>
               </div>
               <button type="button" class="btn btn-primary" onclick="scheduleDelayedCheck()">Schedule</button>
@@ -784,7 +804,7 @@
               <td style="font-family:var(--font-label); font-size:0.8125rem;">${escapeHtml(item.dueDate)}</td>
               <td>
                 <span class="tag ${item.outcome === `Retained` ? `tag-positive` : item.outcome === `Re-teach` ? `tag-error` : `tag-neutral`}">
-                  ${escapeHtml(item.outcome === `Pending` ? item.status : item.outcome)}
+                  ${escapeHtml(item.outcome === `Pending` ? (formatDueStatus(item.dueDate) || item.status) : item.outcome)}
                 </span>
               </td>
               <td>
@@ -1180,6 +1200,29 @@
       persistState();
     }
 
+    // Choosing a different profile asks for confirmation first, because loading
+    // it replaces the saved notes, islands and delayed checks.
+    function requestLearnerPreset(key) {
+      pendingPresetKey = key === appState.presetKey ? null : key;
+      syncTopControls();
+    }
+
+    function confirmLearnerPreset() {
+      const key = pendingPresetKey;
+      pendingPresetKey = null;
+      if (key) loadLearnerPreset(key);
+      else syncTopControls();
+      const sel = document.getElementById(`select-preset`);
+      if (sel) sel.focus();
+    }
+
+    function cancelLearnerPreset() {
+      pendingPresetKey = null;
+      syncTopControls();
+      const sel = document.getElementById(`select-preset`);
+      if (sel) sel.focus();
+    }
+
     function setCafMode(mode) {
       appState.cafMode = mode;
       renderKpis();
@@ -1306,9 +1349,7 @@
         return;
       }
       const days = Number(daysEl.value) || 14;
-      const base = new Date(2026, 10, 22); // Nov 22, 2026
-      base.setDate(base.getDate() + days);
-      const iso = base.toISOString().slice(0, 10);
+      const iso = isoDaysFromToday(days);
 
       appState.delayedQueue.unshift({
         id: `dq-${Date.now()}`,
@@ -1318,12 +1359,14 @@
         outcome: `Pending`
       });
       titleEl.value = ``;
-      if (msgEl) {
-        msgEl.style.color = `var(--positive)`;
-        msgEl.textContent = `Scheduled delayed parallel check for ${iso}.`;
-      }
       renderKpis();
       renderFadingSection();
+      // Set the confirmation after re-rendering, otherwise the re-render wipes it.
+      const doneMsgEl = document.getElementById(`dq-form-msg`);
+      if (doneMsgEl) {
+        doneMsgEl.style.color = `var(--positive)`;
+        doneMsgEl.textContent = `Scheduled delayed parallel check for ${iso}.`;
+      }
       persistState();
     }
 
@@ -1444,6 +1487,8 @@
     function setIndustry(ind) {
       appState.industry = ind;
       appState.workplaceDraft = (INDUSTRY_WORKBENCH[ind] || INDUSTRY_WORKBENCH.Finance).sample;
+      const draftEl = document.getElementById(`input-workplace-text`);
+      if (draftEl) draftEl.value = appState.workplaceDraft;
       renderCafSection();
       renderWorkbenchSection();
       persistState();
@@ -1470,9 +1515,7 @@
     }
 
     function queueWorkplaceToDelayed() {
-      const base = new Date(2026, 10, 22);
-      base.setDate(base.getDate() + 14);
-      const iso = base.toISOString().slice(0, 10);
+      const iso = isoDaysFromToday(14);
       appState.delayedQueue.unshift({
         id: `dq-${Date.now()}`,
         title: `${appState.industry} Workplace Rewrite (Uncued)`,
@@ -1504,7 +1547,7 @@
       if (!text) return;
 
       appState.notes.unshift({
-        date: `2026-11-22`,
+        date: todayIso(),
         focus: `${appState.industry} · ${appState.cafMode.toUpperCase()}`,
         support: supEl.value,
         text: text
@@ -1517,8 +1560,14 @@
     function exportDossier() {
       const lines = [
         `ADULT PROFESSIONAL ENGLISH COACHING DOSSIER`,
-        `Date: 2026-11-22 | CEFR: ${appState.cefr} | Track: ${appState.track} | Hours: ${appState.hoursDone.toFixed(1)}`,
+        `Date: ${todayIso()} | CEFR: ${appState.cefr} | Track: ${appState.track} | Hours: ${appState.hoursDone.toFixed(1)}`,
         `Profile: ${PRESETS[appState.presetKey] ? PRESETS[appState.presetKey].name : appState.industry}`,
+        ``,
+        `--- PROGRAM GOAL (TOOL T1 NEEDS MATRIX) ---`,
+        ...programGoalExportLines(),
+        ``,
+        `--- DIAGNOSTIC INTAKE SUMMARY ---`,
+        ...intakeSummaryExportLines(),
         ``,
         `--- DIAGNOSTIC ERROR COUNTS ---`,
         `/h/ Elision & Intrusion: ${appState.errorCounts.h_elision}`,
@@ -1535,14 +1584,27 @@
         `--- DIAGNOSTIC NOTES ---`,
         ...appState.notes.map(n => `* ${n.date} [${n.support}] ${n.focus}: ${n.text}`)
       ];
+      const filename = `coaching_dossier_${appState.cefr.toLowerCase()}.txt`;
       if (window.notebookAppApi && typeof window.notebookAppApi.triggerFileDownload === `function`) {
         window.notebookAppApi.triggerFileDownload({
           content: lines.join(`\n`),
           contentType: `text/plain`,
           encoding: `UTF-8`,
-          filename: `coaching_dossier_${appState.cefr.toLowerCase()}.txt`
+          filename: filename
         });
+        return;
       }
+      downloadTextFile(filename, lines.join(`\n`), `text/plain`);
+    }
+
+    // Filled in by the Tool T1 Needs Matrix (Phase 2).
+    function programGoalExportLines() {
+      return [`Not recorded yet.`];
+    }
+
+    // Filled in by the Diagnostic Intake (Phase 2).
+    function intakeSummaryExportLines() {
+      return [`Not recorded yet.`];
     }
 
     function resetWorkspace(btn) {
@@ -1571,20 +1633,19 @@
     // =========================================================================
     async function initWorkbench() {
       applyPresetData(`finance`);
-      if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === `function`) {
-        try {
-          const saved = await window.notebookAppApi.getAppState();
-          if (saved && typeof saved === `object`) {
-            appState = Object.assign({}, appState, saved);
-          }
-        } catch (e) {
-          // Proceed with default preset state
-        }
-      }
+      await loadSavedState();
       renderAll();
+      renderStorageNotice();
       if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
         window.notebookAppApi.notifyAppReady();
       }
     }
+
+    // If the console stays open past midnight, refresh the dates when the user comes back to it.
+    document.addEventListener(`visibilitychange`, () => {
+      if (document.visibilityState === `visible` && lastRenderedDayIso && lastRenderedDayIso !== todayIso()) {
+        renderAll();
+      }
+    });
 
     document.addEventListener(`DOMContentLoaded`, initWorkbench);

@@ -5,6 +5,18 @@
   "description": "Executive English SLA Cockpit & Coaching Console: single-file web app for 1:1 coaching of French-speaking professionals (CEFR B1-C1).",
   "type": "module",
   "scripts": {
-    "build": "node build.mjs"
+    "build": "node build.mjs",
+    "test": "node build.mjs && playwright test"
+  },
+  "devDependencies": {
+    "@fontsource-variable/geist-mono": "5.3.0",
+    "@fontsource-variable/plus-jakarta-sans": "5.3.0",
+    "@fontsource-variable/source-serif-4": "5.3.1",
+    "@playwright/test": "1.65.1",
+    "chart.js": "4.5.1",
+    "esbuild": "0.28.2",
+    "lucide": "1.43.0",
+    "pixelmatch": "8.0.0",
+    "pngjs": "7.0.0"
   }
 }
