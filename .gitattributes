@@ -1,0 +1,4 @@
+# Keep every text file with Unix line endings, on every computer.
+* text=auto eol=lf
+# The reference copy must never be touched by Git in any way.
+original.html -text -diff

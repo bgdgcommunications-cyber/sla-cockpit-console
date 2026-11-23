@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="dashboard">
+  <meta name="design-style" content="briefing">
+  <title>Adult Professional English Coaching & Practice Workbench (French-L1 · B1–C1)</title>
+  <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
+  <style>
+<!-- @include styles.css -->
+  </style>
+</head>
+<body>
+  <div class="page-grid">
+
+    <!-- MASTHEAD & SYMMETRIC CONTROLS -->
+    <header>
+      <div class="dossier-bar">
+        <div class="dossier-bar-left">
+          <span id="role-badge" class="dossier-pill">TRAINER COACHING COCKPIT</span>
+          <span class="dossier-meta">FRENCH-L1 &rarr; ENGLISH-L2 · CEFR B1–C1 · 1:1 BLENDED PROGRAM</span>
+        </div>
+        <div class="dossier-meta" id="header-date-meta">SESSION WORKBENCH · 22 NOV 2026</div>
+      </div>
+      <h1 class="title">Adult Professional English Coaching &amp; Practice Workbench</h1>
+      <p class="standfirst">An evidence-grounded 1:1 SLA cockpit uniting live trainer scaffolding with independent between-session retrieval, contrastive French-L1 diagnostics, and delayed workplace transfer checks.</p>
+    </header>
+
+    <!-- SYMMETRY & CONTEXT CONTROL BAR -->
+    <section class="control-bar" aria-label="Program and session configuration">
+      <div class="control-group">
+        <span class="field-label" id="lbl-role-mode">Active Perspective</span>
+        <div class="segmented" role="group" aria-labelledby="lbl-role-mode">
+          <button type="button" class="seg-btn is-active" id="btn-role-trainer" onclick="setPerspective('trainer')">
+            <i data-lucide="sliders-horizontal" style="width:15px;height:15px;" aria-hidden="true"></i>
+            Trainer Cockpit
+          </button>
+          <button type="button" class="seg-btn" id="btn-role-student" onclick="setPerspective('student')">
+            <i data-lucide="user-check" style="width:15px;height:15px;" aria-hidden="true"></i>
+            Student Portal
+          </button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <label class="field-label" for="select-cefr">Target CEFR Level</label>
+        <select id="select-cefr" class="field-select" onchange="setCefrLevel(this.value)">
+          <option value="B1">B1 — Operational Threshold</option>
+          <option value="B2" selected>B2 — Independent Professional</option>
+          <option value="C1">C1 — Executive Nuance &amp; Negotiation</option>
+        </select>
+      </div>
+
+      <div class="control-group">
+        <label class="field-label" for="select-track">Course Pacing Track</label>
+        <select id="select-track" class="field-select" onchange="setCourseTrack(this.value)">
+          <option value="20h">20h Standard (1–1.5h/wk)</option>
+          <option value="35h">35h Intensive (3+h/wk · 45m blocks)</option>
+        </select>
+      </div>
+
+      <div class="control-group">
+        <label class="field-label" for="select-preset">Illustrative Learner Profile</label>
+        <select id="select-preset" class="field-select" onchange="loadLearnerPreset(this.value)">
+          <option value="finance">Claire M. · Corporate Finance (B2)</option>
+          <option value="law">Julien L. · Commercial Law (B1)</option>
+          <option value="architecture">Amélie B. · Architecture &amp; Urbanism (C1)</option>
+        </select>
+      </div>
+
+      <div class="control-group">
+        <span class="field-label">Dossier Actions</span>
+        <div class="btn-row">
+          <button type="button" class="btn btn-secondary btn-sm" onclick="exportDossier()">
+            <i data-lucide="download" style="width:15px;height:15px;" aria-hidden="true"></i>
+            Export Dossier
+          </button>
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-reset-workspace" onclick="resetWorkspace(this)">
+            Reset
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- PERSISTENCE & JUMP NAV -->
+    <nav class="jump-nav" aria-label="Workbench modules">
+      <a class="jump-link" href="#sec-caf"><span class="jump-num">01</span> CAF Cognitive Cockpit</a>
+      <a class="jump-link" href="#sec-fading"><span class="jump-num">02</span> 4-Stage Support Fading</a>
+      <a class="jump-link" href="#sec-fsi"><span class="jump-num">03</span> FSI Drills &amp; Language Islands</a>
+      <a class="jump-link" href="#sec-workbench"><span class="jump-num">04</span> 70/30 Workplace Workbench</a>
+      <a class="jump-link" href="#sec-pacing"><span class="jump-num">05</span> Pacing &amp; Analytics</a>
+    </nav>
+
+    <!-- TOP-LINE KPI SUMMARY CARDS -->
+    <section class="kpi-grid" aria-label="Program status overview">
+      <div class="figure-card is-accent">
+        <span class="field-label">Active Track &amp; Rhythm</span>
+        <div class="value" id="kpi-track-val">20h Standard</div>
+        <div class="figure-sub" id="kpi-track-sub">6.0h completed · 1.5h/wk · 75m sessions</div>
+      </div>
+      <div class="figure-card">
+        <span class="field-label">Cognitive Load Focus (CAF)</span>
+        <div class="value" id="kpi-caf-val">Accuracy Mode</div>
+        <div class="figure-sub" id="kpi-caf-sub">60s prep · Contrastive L1-FR active</div>
+      </div>
+      <div class="figure-card">
+        <span class="field-label">Support Fading &amp; Retention</span>
+        <div class="value" id="kpi-fading-val">Stage 2 · Independent</div>
+        <div class="figure-sub" id="kpi-fading-sub">2 tasks queued for 14-day delayed check</div>
+      </div>
+      <div class="figure-card">
+        <span class="field-label">Automated Islands &amp; Buffer</span>
+        <div class="value" id="kpi-islands-val">3 Islands · 2.4s</div>
+        <div class="figure-sub" id="kpi-islands-sub">Target starter latency &lt; 3.0s</div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 01. COGNITIVE SLA COCKPIT & DYNAMIC CAF BALANCER                     -->
+    <!-- =================================================================== -->
+    <section id="sec-caf" class="section-block">
+      <div class="section-header-row">
+        <div class="section-title-group">
+          <span class="index-num">01</span>
+          <h2 class="section-heading">Cognitive SLA Cockpit &amp; Dynamic CAF Balancer</h2>
+        </div>
+        <span class="tag tag-petrol">Skehan &amp; Foster (2001) · Working Memory Load</span>
+      </div>
+      <p class="section-deck">Adult working memory cannot optimize Complexity, Accuracy, and Fluency simultaneously under novel pressure. Tune task friction in real time to direct attention where it serves the current target.</p>
+
+      <div id="role-lens-caf" class="role-lens-strip is-trainer"></div>
+
+      <div class="split-grid-5-7">
+        <!-- Left: Real-time CAF Controls & Load Meter -->
+        <div class="figure-card">
+          <div class="control-group">
+            <span class="field-label" id="lbl-caf-mode">Select Active CAF Priority</span>
+            <div class="segmented" role="group" aria-labelledby="lbl-caf-mode">
+              <button type="button" class="seg-btn" id="btn-caf-fluency" onclick="setCafMode('fluency')">Fluency</button>
+              <button type="button" class="seg-btn is-active" id="btn-caf-accuracy" onclick="setCafMode('accuracy')">Accuracy</button>
+              <button type="button" class="seg-btn" id="btn-caf-complexity" onclick="setCafMode('complexity')">Complexity</button>
+            </div>
+          </div>
+
+          <div class="control-group" style="margin-top: var(--space-md);">
+            <label class="field-label" for="slider-prep">Pre-Task Planning Time (Seconds)</label>
+            <div class="slider-row">
+              <input type="range" id="slider-prep" min="0" max="180" step="15" value="60" oninput="updateFrictionSlider('prep', this.value)">
+              <span class="mono-readout" id="val-prep">60s</span>
+            </div>
+          </div>
+
+          <div class="control-group" style="margin-top: var(--space-sm);">
+            <label class="field-label" for="slider-novelty">Task Novelty &amp; Unpredictability</label>
+            <div class="slider-row">
+              <input type="range" id="slider-novelty" min="1" max="5" step="1" value="3" oninput="updateFrictionSlider('novelty', this.value)">
+              <span class="mono-readout" id="val-novelty">3 / 5</span>
+            </div>
+          </div>
+
+          <div class="control-group" style="margin-top: var(--space-sm);">
+            <label class="field-label" for="slider-pressure">Interlocutor Time &amp; Constraint Pressure</label>
+            <div class="slider-row">
+              <input type="range" id="slider-pressure" min="1" max="5" step="1" value="2" oninput="updateFrictionSlider('pressure', this.value)">
+              <span class="mono-readout" id="val-pressure">2 / 5</span>
+            </div>
+          </div>
+
+          <div class="aside-box" style="margin-top: var(--space-md);">
+            <h3>Attentional Trade-Off Allocation</h3>
+            <div class="caf-bars">
+              <div class="caf-meter-row">
+                <span class="field-label">Fluency</span>
+                <div class="caf-track"><div class="caf-fill" id="bar-fluency" style="width: 55%;"></div></div>
+                <span class="mono-readout" id="pct-fluency">55%</span>
+              </div>
+              <div class="caf-meter-row">
+                <span class="field-label">Accuracy</span>
+                <div class="caf-track"><div class="caf-fill is-acc" id="bar-accuracy" style="width: 75%;"></div></div>
+                <span class="mono-readout" id="pct-accuracy">75%</span>
+              </div>
+              <div class="caf-meter-row">
+                <span class="field-label">Complexity</span>
+                <div class="caf-track"><div class="caf-fill is-comp" id="bar-complexity" style="width: 45%;"></div></div>
+                <span class="mono-readout" id="pct-complexity">45%</span>
+              </div>
+            </div>
+            <p id="caf-tradeoff-note" style="font-size: 0.8125rem; color: var(--on-surface-variant); margin: var(--space-sm) 0 0 0;"></p>
+          </div>
+        </div>
+
+        <!-- Right: Dynamic Mode Workspace -->
+        <div class="figure-card" id="caf-workspace-panel">
+          <!-- Populated dynamically for Fluency, Accuracy, or Complexity -->
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 02. 4-STAGE SUPPORT FADING STATE MACHINE                            -->
+    <!-- =================================================================== -->
+    <section id="sec-fading" class="section-block">
+      <div class="section-header-row">
+        <div class="section-title-group">
+          <span class="index-num">02</span>
+          <h2 class="section-heading">4-Stage Support Fading State Machine</h2>
+        </div>
+        <span class="tag">van de Pol et al. (2010) · Kim &amp; Webb (2022) · Nakata &amp; Elgort (2021)</span>
+      </div>
+      <p class="section-deck">Distinguish assisted rehearsal from durable independent capability. Advance a workplace communication task from coached scaffolding to uncued execution, wait-time prompting, and a 14-day delayed parallel check.</p>
+
+      <div id="role-lens-fading" class="role-lens-strip is-trainer"></div>
+
+      <!-- 4-Stage Pipeline Nodes -->
+      <div class="pipeline-grid" role="tablist" aria-label="4-stage support fading sequence">
+        <button type="button" class="stage-node is-current" id="stage-btn-1" onclick="selectFadingStage(1)">
+          <span class="field-label">Stage 01</span>
+          <strong>Coached Practice</strong>
+          <span class="figure-sub">Model + phrase frame + factual card. Reduce content load first.</span>
+        </button>
+        <button type="button" class="stage-node" id="stage-btn-2" onclick="selectFadingStage(2)">
+          <span class="field-label">Stage 02</span>
+          <strong>Independent Execution</strong>
+          <span class="figure-sub">Changed task, zero phrase bank, 60s factual prep only.</span>
+        </button>
+        <button type="button" class="stage-node" id="stage-btn-3" onclick="selectFadingStage(3)">
+          <span class="field-label">Stage 03</span>
+          <strong>Prompt-Before-Tell (3s)</strong>
+          <span class="figure-sub">3.0s silent self-correction cue before tiered prompt or model.</span>
+        </button>
+        <button type="button" class="stage-node" id="stage-btn-4" onclick="selectFadingStage(4)">
+          <span class="field-label">Stage 04</span>
+          <strong>14-Day Delayed Check</strong>
+          <span class="figure-sub">New constraints &amp; interlocutor before any re-teaching.</span>
+        </button>
+      </div>
+
+      <div class="split-grid-7-5">
+        <!-- Stage Execution Panel -->
+        <div class="figure-card" id="fading-stage-detail">
+          <!-- Populated dynamically -->
+        </div>
+
+        <!-- 14-Day Delayed Check Queue -->
+        <div class="figure-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:var(--space-sm); margin-bottom:var(--space-sm);">
+            <h3 style="margin:0;">14-Day Delayed Check Scheduler</h3>
+            <span class="tag tag-petrol" id="delayed-count-badge">2 Active</span>
+          </div>
+          <p style="font-size:0.8125rem; color:var(--on-surface-variant); margin:0 0 var(--space-sm) 0;">
+            Retention is tested on a <em>changed prompt</em> after a 7–14 day interval before any review reminder. Lack of workplace opportunity is logged separately from failed recall.
+          </p>
+          <div class="table-wrap">
+            <table class="dossier-table">
+              <thead>
+                <tr>
+                  <th>Task &amp; Variant</th>
+                  <th>Due Date</th>
+                  <th>Status</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="delayed-queue-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 03. FSI PATTERN DRILL & LANGUAGE ISLAND ENGINE                      -->
+    <!-- =================================================================== -->
+    <section id="sec-fsi" class="section-block">
+      <div class="section-header-row">
+        <div class="section-title-group">
+          <span class="index-num">03</span>
+          <h2 class="section-heading">FSI Pattern Drill &amp; Language Island Engine</h2>
+        </div>
+        <span class="tag tag-petrol">Shekhtman (2013/2021) · Translation Buffer Bypass</span>
+      </div>
+      <p class="section-deck">Automate high-frequency syntactic frames through Boris Shekhtman’s four pattern drills and maintain modular Language Islands with interlocutor bridges so learners rest on fluent ground without reverting to L1 translation.</p>
+
+      <div id="role-lens-fsi" class="role-lens-strip is-trainer"></div>
+
+      <div class="split-grid-6-6">
+        <!-- Left: 4 FSI Pattern Drills -->
+        <div class="figure-card">
+          <div class="control-group">
+            <span class="field-label" id="lbl-drill-type">Select FSI Drill Type</span>
+            <div class="segmented" role="group" aria-labelledby="lbl-drill-type">
+              <button type="button" class="seg-btn is-active" id="btn-drill-sub" onclick="setFsiDrill('substitution')">Substitution</button>
+              <button type="button" class="seg-btn" id="btn-drill-trans" onclick="setFsiDrill('transformation')">Transform</button>
+              <button type="button" class="seg-btn" id="btn-drill-exp" onclick="setFsiDrill('expansion')">Expansion</button>
+              <button type="button" class="seg-btn" id="btn-drill-resp" onclick="setFsiDrill('response')">Response (3s)</button>
+            </div>
+          </div>
+
+          <div id="fsi-drill-stage" style="margin-top: var(--space-md);">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- Right: Language Island Builder & Interlocutor Bridges -->
+        <div class="figure-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:var(--space-sm); margin-bottom:var(--space-sm);">
+            <h3 style="margin:0;">Language Islands &amp; Interlocutor Bridges</h3>
+            <span class="tag" id="island-count-tag">3 Islands</span>
+          </div>
+
+          <div id="island-list" style="display:flex; flex-direction:column; gap:var(--space-sm); margin-bottom:var(--space-md);">
+            <!-- Populated dynamically -->
+          </div>
+
+          <div class="aside-box">
+            <h3>Build a New Modular Language Island</h3>
+            <div style="display:grid; gap:var(--space-sm); margin-top:var(--space-sm);">
+              <div class="control-group">
+                <label class="field-label" for="input-island-title">Island Topic (3–5 Sentences Max)</label>
+                <input type="text" id="input-island-title" class="field-input" placeholder="e.g., Q4 Audit Risk Summary">
+              </div>
+              <div class="control-group">
+                <label class="field-label" for="input-island-body">Verified Target-Language Passage</label>
+                <textarea id="input-island-body" class="field-textarea" placeholder="Write 3–5 concise sentences using structures you control automatically..."></textarea>
+              </div>
+              <div class="control-group">
+                <label class="field-label" for="input-island-bridge">Interlocutor Bridge / Baiting Question (Shifting Gears)</label>
+                <input type="text" id="input-island-bridge" class="field-input" placeholder="e.g., How does that timeline affect your Q4 compliance sign-off?">
+              </div>
+              <div class="btn-row">
+                <button type="button" class="btn btn-primary btn-sm" onclick="addLanguageIsland()">
+                  <i data-lucide="plus" style="width:15px;height:15px;" aria-hidden="true"></i>
+                  Save Island
+                </button>
+                <span id="island-form-msg" style="font-size:0.8125rem; color:var(--on-surface-variant);"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 04. 70/30 HYBRID WORKPLACE TASK PLUG-IN WORKBENCH                   -->
+    <!-- =================================================================== -->
+    <section id="sec-workbench" class="section-block">
+      <div class="section-header-row">
+        <div class="section-title-group">
+          <span class="index-num">04</span>
+          <h2 class="section-heading">70/30 Hybrid Workplace Task Plug-in Workbench</h2>
+        </div>
+        <span class="tag">Serafini et al. (2015) · Adami &amp; André (2012) · Taguchi (2015)</span>
+      </div>
+      <p class="section-deck">Pair 70% structured SLA scaffolding with 30% authentic learner-supplied materials across industries. Inspect pragmatic softening, English register calibration, and French-L1 transfer risks before live execution.</p>
+
+      <div id="role-lens-workbench" class="role-lens-strip is-trainer"></div>
+
+      <div class="split-grid-5-7">
+        <!-- Left: Industry & Material Plug-in -->
+        <div class="figure-card">
+          <div class="control-group">
+            <label class="field-label" for="select-industry">Professional Domain</label>
+            <select id="select-industry" class="field-select" onchange="setIndustry(this.value)">
+              <option value="Finance">Finance &amp; Audit</option>
+              <option value="Law">Commercial &amp; Corporate Law</option>
+              <option value="Marketing">Marketing &amp; Brand Strategy</option>
+              <option value="Architecture">Architecture &amp; Urbanism</option>
+              <option value="Administration">Executive Administration &amp; Ops</option>
+            </select>
+          </div>
+
+          <div class="control-group" style="margin-top: var(--space-md);">
+            <label class="field-label" for="input-workplace-text">Learner-Supplied Workplace Material (Email, Clause, or Brief)</label>
+            <textarea id="input-workplace-text" class="field-textarea" oninput="updateWorkplaceDraft(this.value)"></textarea>
+          </div>
+
+          <div class="btn-row" style="margin-top: var(--space-sm);">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="loadIndustrySample()">Load Domain Sample</button>
+            <button type="button" class="btn btn-petrol btn-sm" onclick="queueWorkplaceToDelayed()">Queue 14-Day Check</button>
+          </div>
+          <div id="workbench-action-msg" style="margin-top:var(--space-xs); font-size:0.8125rem; color:var(--positive);"></div>
+        </div>
+
+        <!-- Right: Pragmatic Softening & Contrastive Inspector -->
+        <div class="figure-card">
+          <div class="control-group">
+            <span class="field-label" id="lbl-pragmatic">Pragmatic Softening &amp; Register Calibration</span>
+            <div class="segmented" role="group" aria-labelledby="lbl-pragmatic">
+              <button type="button" class="seg-btn" id="btn-prag-direct" onclick="setPragmaticTone('direct')">Direct / FR Calque</button>
+              <button type="button" class="seg-btn is-active" id="btn-prag-neutral" onclick="setPragmaticTone('neutral')">Neutral Professional</button>
+              <button type="button" class="seg-btn" id="btn-prag-hedged" onclick="setPragmaticTone('hedged')">Hedged Executive</button>
+            </div>
+          </div>
+
+          <div id="workbench-analysis-output" style="margin-top: var(--space-md); display:flex; flex-direction:column; gap:var(--space-md);">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 05. FLEXIBLE PACING & ANALYTICS                                     -->
+    <!-- =================================================================== -->
+    <section id="sec-pacing" class="section-block">
+      <div class="section-header-row">
+        <div class="section-title-group">
+          <span class="index-num">05</span>
+          <h2 class="section-heading">Flexible Pacing &amp; Diagnostic Analytics</h2>
+        </div>
+        <span class="tag tag-petrol" id="pacing-track-tag">20h Standard · Weekly Spacing</span>
+      </div>
+      <p class="section-deck">Compare 20-hour weekly pacing against 35-hour intensive tracks chunked into 45-minute cognitive blocks, and track independent performance separately from assisted rehearsal and diagnostic error logs.</p>
+
+      <!-- Pacing Blueprint Strip -->
+      <div class="figure-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:var(--space-sm); margin-bottom:var(--space-sm);">
+          <h3 style="margin:0;" id="pacing-blueprint-title">Session Cognitive Block Architecture</h3>
+          <div class="btn-row">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="logCompletedBlock()">
+              <i data-lucide="check-circle-2" style="width:15px;height:15px;" aria-hidden="true"></i>
+              Log Completed Block
+            </button>
+          </div>
+        </div>
+        <div class="block-strip" id="pacing-block-strip">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+
+      <!-- Charts -->
+      <div class="split-grid-6-6">
+        <div class="figure-card">
+          <h3>CEFR Capability: Assisted vs. Uncued vs. 14-Day Delayed</h3>
+          <p class="figure-sub" style="margin:0 0 var(--space-sm) 0;">Illustrative trajectory separating in-session support from durable uncued recall.</p>
+          <div class="chart-box">
+            <canvas id="chart-cefr-trajectory"></canvas>
+          </div>
+        </div>
+
+        <div class="figure-card">
+          <h3>French-L1 Contrastive Error Profile (Logged Tags)</h3>
+          <p class="figure-sub" style="margin:0 0 var(--space-sm) 0;">Updates live as tags are recorded in Module 01 Accuracy Mode.</p>
+          <div class="chart-box">
+            <canvas id="chart-l1-errors"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Diagnostic Notes Log -->
+      <div class="figure-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:var(--space-sm); margin-bottom:var(--space-sm);">
+          <h3 style="margin:0;" id="notes-panel-heading">Trainer Diagnostic Notes &amp; Evidence Log</h3>
+          <span class="tag tag-neutral">Assisted ≠ Independent</span>
+        </div>
+        <div class="split-grid-7-5">
+          <div class="table-wrap">
+            <table class="dossier-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Focus</th>
+                  <th>Observation &amp; Support Level</th>
+                </tr>
+              </thead>
+              <tbody id="diagnostic-notes-body"></tbody>
+            </table>
+          </div>
+          <div class="aside-box">
+            <h3 id="note-form-title">Add Diagnostic Entry</h3>
+            <div style="display:grid; gap:var(--space-sm); margin-top:var(--space-sm);">
+              <div class="control-group">
+                <label class="field-label" for="select-note-support">Observed Independence</label>
+                <select id="select-note-support" class="field-select">
+                  <option value="Uncued Independent">Uncued Independent</option>
+                  <option value="3s Self-Repair">3s Self-Repair (Prompted)</option>
+                  <option value="Coached Model Needed">Coached Model Needed</option>
+                  <option value="14-Day Delayed Pass">14-Day Delayed Pass</option>
+                </select>
+              </div>
+              <div class="control-group">
+                <label class="field-label" for="input-note-text">Observation / Next Target</label>
+                <textarea id="input-note-text" class="field-textarea" placeholder="Record what the learner completed without cues, or specify L1 transfer target..."></textarea>
+              </div>
+              <button type="button" class="btn btn-primary btn-sm" onclick="addDiagnosticNote()">Save Entry</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- EVIDENCE & METHODOLOGICAL BOUNDARIES FOOTER -->
+    <footer class="footer-dossier">
+      <div>
+        <strong style="color:var(--on-surface);">Evidence Grounding &amp; Methodological Boundaries</strong>
+        <p style="margin: var(--space-xs) 0 0 0;">
+          Pedagogical architecture synthesized from adult SLA research: Skehan &amp; Foster (2001) on working-memory CAF trade-offs; Kim &amp; Webb (2022) and Nakata &amp; Elgort (2021) on distributed retrieval limits; van de Pol et al. (2010), Lyster &amp; Saito (2010), and Xu &amp; Zeng (2023) on scaffolding and oral corrective feedback timing; Capliez (2011/2016, 2023) and Isaacs &amp; Trofimovich (2012) on French-L1 phonological transfer and intelligibility; Laufer &amp; Girsai (2008) on contrastive translation; and Boris Shekhtman (2013/2021) on FSI communication tools and Language Islands.
+        </p>
+      </div>
+      <div>
+        <strong style="color:var(--on-surface);">Audit Restrictions Maintained</strong>
+        <p style="margin: var(--space-xs) 0 0 0;">
+          Confidence ratings and attendance are feasibility indicators, not proficiency gains. Immediate uptake during feedback does not establish delayed retention. Classroom performance requires separate delayed and workplace-transfer observation (James, 2026/2024). Sample profiles shown are illustrative coaching templates.
+        </p>
+      </div>
+    </footer>
+
+  </div>
+
+  <api-shim></api-shim>
+  <script>
+<!-- @include js/app.js -->
+  </script>
+</body>
+</html>

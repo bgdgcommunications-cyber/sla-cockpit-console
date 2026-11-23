@@ -1,0 +1,10 @@
+{
+  "name": "sla-cockpit-console",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Executive English SLA Cockpit & Coaching Console: single-file web app for 1:1 coaching of French-speaking professionals (CEFR B1-C1).",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs"
+  }
+}
