@@ -10,6 +10,8 @@ A single-file web app for 1:1 English coaching of French-speaking adult professi
 - `original.html`: the untouched Gemini Notebook version, kept for reference.
 - `CHANGELOG.md`: what changed, in plain English.
 - `TESTING.md`: a step-by-step checklist to try every feature yourself.
+- `docs/user-guide-updates.md`: every User Guide section to update after this build.
+- `docs/review-*.md`: the plans, wording and teaching content Sam approved for each phase.
 
 ## For whoever maintains the code
 

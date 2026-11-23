@@ -3,6 +3,10 @@
 // WebKit (the engine inside Safari) use Playwright's test builds.
 import { defineConfig } from '@playwright/test';
 
+// Chrome and Edge get a simulated microphone (a test tone) and auto-accept the
+// microphone prompt, so voice recording (B1) can be tested without a person.
+const FAKE_MICROPHONE = { args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] };
+
 export default defineConfig({
   testDir: './tests',
   testMatch: /.*\.spec\.mjs/,
@@ -18,8 +22,8 @@ export default defineConfig({
     acceptDownloads: true
   },
   projects: [
-    { name: 'chrome', use: { browserName: 'chromium', channel: 'chrome' } },
-    { name: 'edge', use: { browserName: 'chromium', channel: 'msedge' } },
+    { name: 'chrome', use: { browserName: 'chromium', channel: 'chrome', launchOptions: FAKE_MICROPHONE } },
+    { name: 'edge', use: { browserName: 'chromium', channel: 'msedge', launchOptions: FAKE_MICROPHONE } },
     { name: 'firefox', use: { browserName: 'firefox' } },
     { name: 'webkit', use: { browserName: 'webkit' } }
   ]

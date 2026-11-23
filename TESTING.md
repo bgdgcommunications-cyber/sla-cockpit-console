@@ -133,5 +133,53 @@ A plain-English list you can follow to check every feature yourself. Each phase 
 
 ---
 
+## Phase 5: Voice recording, speech-to-text, upload and masking
+
+### B1 Voice recording (use a real microphone)
+1. On the first Language Island, click **Record**. ✅ The browser asks for the microphone the first time; allow it. "Recording… 0:01" counts up.
+2. Speak for a few seconds, then click **Stop**.
+   - ✅ "Length 0:05 · Target 0:45" appears.
+   - Click **Play**: ✅ you hear yourself.
+3. Click **+ euh** twice and **+ hum** once. ✅ "euh: 2 · hum: 1".
+4. Click **Download**. ✅ A sound file named after the island downloads, and it plays on your computer.
+5. Close and reopen the file. ✅ The recording is still there.
+6. Click **Delete**, then **Confirm Delete**. ✅ It's gone.
+7. In module 01, choose **Fluency**, tick **Start recording with the countdown**, choose **45s** and click **Start Timer**. ✅ Recording starts with the countdown and stops by itself at 00:00.
+8. In module 02, **Stage 02**: record an answer to the changed task. ✅ The target is 1:00.
+
+### B2 Speech-to-text self-check (Chrome or Edge, online)
+1. At the top of module 03, click **Speech-to-text self-check: Off**.
+   - ✅ A notice explains where the audio goes.
+   - Click **Cancel** first: ✅ it stays off. Click it again, then **Turn On**.
+2. On a Language Island, click **Check My Speech** and read the passage aloud, then click **Stop**. ✅ "What the browser heard" appears, with any missing or extra words highlighted.
+3. In **Transform**, read the target sentence with a deliberate mistake (e.g. "We analyzed carefully the budget"). ✅ The misplaced word is highlighted.
+4. Open the file in Firefox or Safari. ✅ The switch doesn't appear.
+
+### B3 Upload and masking (module 04)
+1. Click **Upload .txt or .docx** and choose a Word document. ✅ Its text appears in the box (you're asked first if the box already has text).
+2. Try a PDF. ✅ A message explains that PDFs aren't supported.
+3. Paste a text containing an email, a phone number, a web link and a client name. Click **Mask Sensitive Details** and type the client name in the names box.
+   - ✅ The preview highlights [EMAIL], [PHONE], [LINK] and [NAME 1], with a count.
+   - ✅ Nothing changes in the box until you click **Apply Masking**.
+4. ✅ The "Check before sharing" reminder is always visible under the box. Always read the masked text before sending it.
+
+---
+
+## Checks only you can do
+
+The automated checks can't cover these, so please try them by hand:
+- **Firefox:** open both files and try a few checks from each phase. Its test build would not start on this computer.
+- **Safari on a Mac or iPhone/iPad:**
+  - saving
+  - Export Dossier
+  - the feedback files
+  - **voice recording**, which saves a different audio format but should play and download normally
+- **Your real microphone and speakers:** the recording quality, the Prompt Cue chime and the metronome click (volume and tone).
+- **The real speech service:** how well it understands your learners' accents.
+- **The hosted version** (once you choose Netlify): open the link and repeat the Phase 1 saving check. On a hosted page the microphone works the same way.
+- **Inside Gemini Notebook,** if you still use it: saving and Export Dossier should work there; the microphone may be blocked.
+
+---
+
 ### Browsers
 Repeat a few of the checks above in each browser you or your learners use. Automated checks already passed in **Chrome**, **Edge** and **Safari's engine (WebKit)**. **Firefox** could not be tested automatically on this computer, so please try it by hand if your learners use Firefox. On a Mac, try **Safari** by hand as well.

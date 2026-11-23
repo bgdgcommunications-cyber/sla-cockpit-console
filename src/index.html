@@ -417,6 +417,9 @@
 
       <div id="role-lens-fsi" class="role-lens-strip is-trainer"></div>
 
+      <!-- B2 Speech-to-text self-check switch (Chrome and Edge only; filled in by speech-check.js) -->
+      <div id="speech-switch-row" class="speech-switch-row" hidden></div>
+
       <div class="split-grid-6-6">
         <!-- Left: 4 FSI Pattern Drills -->
         <div class="figure-card">
@@ -592,6 +595,37 @@
             <button type="button" class="btn btn-petrol btn-sm" onclick="queueWorkplaceToDelayed()">Queue 14-Day Check</button>
           </div>
           <div id="workbench-action-msg" style="margin-top:var(--space-xs); font-size:0.8125rem; color:var(--positive);"></div>
+
+          <!-- B3 Document upload and masking -->
+          <div class="btn-row" id="upload-row" style="margin-top: var(--space-sm);">
+            <button type="button" class="btn btn-secondary" id="btn-upload-doc" onclick="startDocumentUpload()">Upload .txt or .docx</button>
+            <button type="button" class="btn btn-secondary" id="btn-mask" onclick="openMaskingPreview()">Mask Sensitive Details</button>
+            <input type="file" id="upload-doc-input" accept=".txt,.docx,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden onchange="handleDocumentUpload(this)">
+          </div>
+          <div id="upload-msg" class="inline-notice is-warning" role="status" style="margin-top:var(--space-xs);" hidden></div>
+          <div id="upload-replace-confirm" class="inline-notice is-warning" role="status" style="margin-top:var(--space-xs);" hidden>
+            <span>Replace the text in the box with this document?</span>
+            <div class="btn-row">
+              <button type="button" class="btn btn-primary" id="btn-upload-replace" onclick="confirmDocumentReplace()">Replace</button>
+              <button type="button" class="btn btn-secondary" id="btn-upload-cancel" onclick="cancelDocumentReplace()">Cancel</button>
+            </div>
+          </div>
+          <div id="masking-panel" class="aside-box" style="margin-top:var(--space-sm);" hidden>
+            <h3 id="masking-heading">Masking Preview</h3>
+            <div class="control-group" style="margin-top:var(--space-xs);">
+              <label class="field-label" for="input-mask-names">Names to mask (company, client, people), separated by commas</label>
+              <input type="text" id="input-mask-names" class="field-input" oninput="updateMaskingPreview()">
+            </div>
+            <p id="masking-summary" role="status" style="font-size:0.8125rem; font-weight:600; margin:var(--space-sm) 0 var(--space-xs) 0;"></p>
+            <div id="masking-preview" class="mask-preview"></div>
+            <div class="btn-row" style="margin-top:var(--space-sm);">
+              <button type="button" class="btn btn-primary" id="btn-apply-mask" onclick="applyMasking()">Apply Masking</button>
+              <button type="button" class="btn btn-secondary" id="btn-cancel-mask" onclick="closeMaskingPreview()">Cancel</button>
+            </div>
+          </div>
+          <div class="inline-notice is-warning" id="mask-reminder" style="margin-top:var(--space-sm);">
+            <span><strong>Check before sharing:</strong> masking finds emails, phone numbers, web links and the names you list. It can miss other details, such as figures, project names or addresses.</span>
+          </div>
         </div>
 
         <!-- Right: Pragmatic Softening & Contrastive Inspector -->
@@ -749,6 +783,9 @@
 <!-- @include js/routine.js -->
 <!-- @include js/edition.js -->
 <!-- @include js/exchange.js -->
+<!-- @include js/recorder.js -->
+<!-- @include js/speech-check.js -->
+<!-- @include js/upload-mask.js -->
 <!-- @include js/app.js -->
   </script>
 </body>

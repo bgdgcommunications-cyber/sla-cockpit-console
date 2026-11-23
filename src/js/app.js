@@ -348,12 +348,17 @@
       metronome: { bpm: 60, sound: true },
       // Added in Phase 4
       lastFeedbackImportedOn: null,
-      lastPracticeImportedOn: null
+      lastPracticeImportedOn: null,
+      // Added in Phase 5
+      recordWithCountdown: false,
+      speechCheck: { enabled: false, noticeAccepted: false }
     };
 
     // Ephemeral runtime timers (never stored in state)
     let fluencyTimerId = null;
     let fluencySecondsLeft = 60;
+    let fluencyTargetSec = 60; // B1: the Fluency recording target is the chosen countdown
+    let fluencyStarting = false; // true while the microphone opens before a recorded countdown
     let waitTimerId = null;
     let waitDecisecondsLeft = 30;
     let bufferTimerId = null;
@@ -427,6 +432,7 @@
       renderCafSection();
       renderFadingSection();
       renderFsiSection();
+      renderSpeechSwitch();
       renderIslands();
       updateIslandPreview();
       renderLifeAudit();
@@ -630,6 +636,7 @@
               <button type="button" class="btn btn-secondary btn-sm" onclick="resetFluencyTimer()">Reset</button>
             </div>
           </div>
+          ${recorderBlockHtml(`fluency`, { targetSec: fluencyTargetSec, fileStem: `fluency`, countdownOption: true })}
           <div class="aside-box" style="margin-top:var(--space-md);">
             <h3>${appState.perspective === `trainer` ? `Trainer Observation Cue` : `Student Self-Check`}</h3>
             <p style="font-size:0.875rem; margin:0;">
@@ -761,6 +768,7 @@
                 ${appState.perspective === `trainer` ? `Trainer Rule: Do not finish sentences or silently repair times/quantities. Log whether listener recovered all facts.` : `Student Rule: Plan your facts for 60s, then record or deliver your complete answer in one take.`}
               </p>
             </div>
+            ${recorderBlockHtml(`changed-task`, { targetSec: RECORDING_TARGETS.changedTask, fileStem: `changed-task` })}
             <div class="btn-row" style="margin-top:var(--space-md);">
               <button type="button" class="btn btn-primary btn-sm" onclick="selectFadingStage(3)">Evaluate &amp; Prompt &rarr; Stage 3</button>
             </div>
@@ -889,6 +897,7 @@
               <span class="tag tag-positive">SLOT B: ${escapeHtml(d.slotsB[(idx + 1) % d.slotsB.length])}</span>
             </div>
           </div>
+          ${speechCheckHtml(`drill:substitution:${appState.cefr}:${idx}`, substitutionSentence(d, idx))}
           <div class="btn-row" style="margin-top:var(--space-md);">
             <button type="button" class="btn btn-primary btn-sm" onclick="cycleFsiItem('sub')">Next Slot Pair &rarr;</button>
           </div>
@@ -911,6 +920,7 @@
               <p style="margin:var(--space-xs) 0 0 0; font-weight:600; color:var(--positive);">${escapeHtml(item.target)}</p>
             </details>
           </div>
+          ${speechCheckHtml(`drill:transformation:${appState.cefr}:${idx}`, item.target)}
           <div class="btn-row" style="margin-top:var(--space-md);">
             <button type="button" class="btn btn-primary btn-sm" onclick="cycleFsiItem('trans')">Next Cue &rarr;</button>
           </div>
@@ -990,6 +1000,8 @@
             <div style="font-size:0.8125rem; color:var(--secondary); background:var(--tint-petrol); padding:var(--space-xs) var(--space-sm); border-radius:var(--rounded);">
               <strong>Interlocutor Bridge (Bait):</strong> “${escapeHtml(isl.bridge)}”
             </div>
+            ${recorderBlockHtml(`island:${isl.id}`, { targetSec: RECORDING_TARGETS.island, fileStem: islandFileStem(isl) })}
+            ${speechCheckHtml(`island:${isl.id}`, isl.body)}
           </div>
         `;
       }).join(``);
@@ -1284,6 +1296,7 @@
         fluencyTimerId = null;
       }
       fluencySecondsLeft = secs;
+      fluencyTargetSec = secs;
       renderCafSection();
     }
 
@@ -1294,9 +1307,25 @@
         renderCafSection();
         return;
       }
+      // B1, W50: "Start recording with the countdown". The countdown waits until the
+      // microphone is actually recording, so the recording covers the whole window.
+      if (appState.recordWithCountdown && !(activeRecording && activeRecording.place === `fluency`)) {
+        if (fluencyStarting) return;
+        fluencyStarting = true;
+        startRecording(`fluency`).then(() => {
+          fluencyStarting = false;
+          if (!fluencyTimerId) beginFluencyCountdown();
+        });
+        return;
+      }
+      beginFluencyCountdown();
+    }
+
+    function beginFluencyCountdown() {
       fluencyTimerId = setInterval(() => {
         if (fluencySecondsLeft > 0) {
           fluencySecondsLeft -= 1;
+          if (fluencySecondsLeft === 0 && activeRecording && activeRecording.place === `fluency`) stopRecording();
           const disp = document.getElementById(`fluency-timer-display`);
           if (disp) {
             disp.textContent = formatSeconds(fluencySecondsLeft);
@@ -1305,6 +1334,7 @@
         } else {
           clearInterval(fluencyTimerId);
           fluencyTimerId = null;
+          if (activeRecording && activeRecording.place === `fluency`) stopRecording();
           renderCafSection();
         }
       }, 1000);
@@ -1692,6 +1722,11 @@
       if (IS_LEARNER_EDITION) appState.perspective = `student`;
       renderAll();
       renderStorageNotice();
+      loadAllRecordings().then(() => {
+        renderIslands();
+        renderCafSection();
+        renderFadingSection();
+      });
       if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
         window.notebookAppApi.notifyAppReady();
       }

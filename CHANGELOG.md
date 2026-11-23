@@ -2,6 +2,53 @@
 
 A plain-English record of what changed in the Executive English SLA Cockpit & Coaching Console, newest first.
 
+## Phase 5: Voice recording, speech-to-text, upload and masking (November 23, 2026)
+
+Plan, wording and decisions approved by Sam on November 23, 2026 (see `docs/review-phase-5.md`).
+
+### B1 Voice recording
+- **Record · Stop · Play · Delete · Download** in three places:
+  - every Language Island (target 45 seconds)
+  - the Fluency countdown (target = the countdown)
+  - the Stage 2 changed task (target 60 seconds)
+- Shows "Length 0:42 · Target 0:45", and how many seconds over the target.
+- **"+ euh" / "+ hum"** buttons tally fillers while listening back, with Reset Count.
+- **Fluency:** "Start recording with the countdown" records for exactly the countdown. The countdown waits until the microphone is recording, then both stop together.
+- **One recording per place:** a new take replaces the old one. Delete asks for a second click.
+- **Recordings stay in this browser only** (the browser's built-in storage), even after closing. They are never put in feedback files; learners use Download to send one.
+- **Clear messages** if the microphone is blocked or recording isn't available (for example, inside Gemini Notebook).
+
+### B2 Speech-to-text self-check (optional, off by default)
+- **A switch at the top of module 03,** shown only in Chrome and Edge.
+- **The first time it's turned on,** a notice explains that the browser sends the spoken audio to its online speech service (Google for Chrome, Microsoft for Edge). It only turns on after **Turn On**.
+- **Check My Speech** appears on each Language Island and on the Substitution and Transformation drill sentences.
+- It shows "What the browser heard" against the target, with missing and extra words highlighted, and listens for US English.
+- **No pronunciation score:** a reminder says it is a guide only.
+
+### B3 Document upload with masking (module 04, both views)
+- **Upload .txt or .docx.** Word files are read inside the browser: no extra library, and nothing is uploaded anywhere.
+  - Before replacing text already in the box, it asks first.
+  - PDFs and unreadable files are refused with a clear message.
+- **Mask Sensitive Details** shows a preview first, with every replacement highlighted and a count.
+  - Emails become [EMAIL], phone numbers (French, UK and US formats) become [PHONE], and web links become [LINK].
+  - Each listed name becomes [NAME 1], [NAME 2]…
+  - Dates, amounts, percentages and times are left alone.
+  - Changes apply only after **Apply Masking**.
+- **The "Check before sharing" reminder is always visible.**
+
+### Fixed along the way
+- **Diagnostic Intake:** while a pause was being timed, the "Learner Resumes" button could occasionally ignore a click, because its text was being refreshed ten times a second. The intake countdown's Pause button had the same weakness. Both now only change their text when the label really changes.
+
+### Checks
+- 211 automated checks pass in Chrome, Edge and WebKit (Safari's engine), on two full runs in a row.
+  - Recording is tested with a simulated microphone in Chrome and Edge.
+  - Speech-to-text is tested with a simulated speech service.
+  - The recording checks also passed three times in a row.
+- Apart from the new controls, every original section is still pixel-identical to the original, except for the Phase 1 status wording.
+
+### Still not included (Group C, as agreed)
+- User accounts, a real trainer-only area, and notes that reach learners automatically. These need a server and a database, which brings GDPR obligations. The feedback files (A8) and the learner edition (A10) cover most of the need for now.
+
 ## Phase 4: Feedback files and the learner edition (November 23, 2026)
 
 Plan, wording and decisions approved by Sam on November 23, 2026 (see `docs/review-phase-4.md`).

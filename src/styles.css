@@ -899,6 +899,52 @@
       gap: var(--space-xs);
     }
 
+    /* B1 Voice recording */
+    .recorder {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      border-top: var(--card-border);
+      padding-top: var(--space-sm);
+      margin-top: var(--space-xs);
+    }
+    .rec-details { display: flex; flex-direction: column; gap: var(--space-xs); }
+    .rec-clock { color: var(--error); }
+
+    /* B2 Speech-to-text self-check */
+    .speech-switch-row { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-sm); }
+    .speech-check { display: flex; flex-direction: column; gap: var(--space-xs); margin-top: var(--space-xs); }
+    .speech-result {
+      background: var(--surface-container-low);
+      border: var(--card-border);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+      font-size: 0.875rem;
+    }
+    .speech-missing, .speech-extra { padding: 0 3px; border-radius: var(--badge-radius); font-weight: 600; }
+    .speech-missing { background: var(--tint-error); color: var(--error); text-decoration: underline dotted; }
+    .speech-extra { background: var(--tint-warning); color: var(--warning); }
+    .speech-legend { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); margin-top: var(--space-xs); font-size: 0.75rem; }
+
+    /* B3 Masking preview */
+    .mask-preview {
+      background: var(--surface-container-low);
+      border: var(--card-border);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+      font-size: 0.875rem;
+      white-space: pre-wrap;
+      max-height: 240px;
+      overflow-y: auto;
+    }
+    mark.mask-hit {
+      background: var(--tint-gold);
+      color: var(--tertiary);
+      font-weight: 600;
+      padding: 0 2px;
+      border-radius: var(--badge-radius);
+    }
+
     /* Stage 3 Prompt Cue: brief gold highlight on the stage panel */
     #fading-stage-detail {
       transition: background-color var(--dur-short) var(--ease-out), box-shadow var(--dur-short) var(--ease-out);

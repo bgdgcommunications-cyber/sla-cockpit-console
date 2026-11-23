@@ -6,7 +6,7 @@
     // The trainer file and the learner file keep separate saved data (A10), so both
     // can be opened on the same computer without mixing.
     const STORAGE_KEY = APP_EDITION === `learner` ? `sla-cockpit-console:learner:state` : `sla-cockpit-console:state`;
-    const STATE_SCHEMA_VERSION = 4; // 1: Phase 1 · 2: + goal, intake, chime · 3: + Life Audit, tools, routine, metronome · 4: + feedback-file dates, island author
+    const STATE_SCHEMA_VERSION = 5; // 1: Phase 1 · 2: + goal, intake, chime · 3: + Life Audit, tools, routine, metronome · 4: + feedback-file dates, island author · 5: + recording and speech-check settings
     let browserStorageStatus = `unknown`; // `notebook` | `ok` | `unavailable`
 
     function hasNotebookApi(method) {
@@ -133,6 +133,11 @@
       const validDate = v => (typeof v === `string` && parseLocalIsoDate(v) ? v : null);
       s.lastFeedbackImportedOn = validDate(saved.lastFeedbackImportedOn);
       s.lastPracticeImportedOn = validDate(saved.lastPracticeImportedOn);
+
+      // Added in Phase 5: record with the countdown; speech-to-text switch (off by default)
+      s.recordWithCountdown = saved.recordWithCountdown === true;
+      const sc = isPlainObject(saved.speechCheck) ? saved.speechCheck : {};
+      s.speechCheck = { enabled: sc.enabled === true && sc.noticeAccepted === true, noticeAccepted: sc.noticeAccepted === true };
 
       s.schemaVersion = STATE_SCHEMA_VERSION;
       return s;

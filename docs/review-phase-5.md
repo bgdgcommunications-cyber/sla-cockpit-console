@@ -1,6 +1,8 @@
 # For your review: Phase 5 plan (B1 Recording, B2 Speech-to-text, B3 Upload and masking)
 
-Prepared November 23, 2026. Nothing here is built yet.
+Prepared November 23, 2026.
+
+> **Approved by Sam on November 23, 2026: all items as written, with the recommended answer to each decision.** Q10: 45-second island target, 60-second Stage 2 target. Q11: one recording per place. Q12: the speech-to-text switch sits at the top of module 03. Q13: US English. Q14: ask before replacing text in the box. Q15: masking in both views.
 
 **How to reply:** "Approve all", or list the numbers you want changed. Decisions Q10–Q15 each have a recommendation.
 

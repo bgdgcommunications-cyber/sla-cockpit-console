@@ -996,6 +996,52 @@ lucide/dist/esm/lucide.mjs:
       gap: var(--space-xs);
     }
 
+    /* B1 Voice recording */
+    .recorder {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      border-top: var(--card-border);
+      padding-top: var(--space-sm);
+      margin-top: var(--space-xs);
+    }
+    .rec-details { display: flex; flex-direction: column; gap: var(--space-xs); }
+    .rec-clock { color: var(--error); }
+
+    /* B2 Speech-to-text self-check */
+    .speech-switch-row { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-sm); }
+    .speech-check { display: flex; flex-direction: column; gap: var(--space-xs); margin-top: var(--space-xs); }
+    .speech-result {
+      background: var(--surface-container-low);
+      border: var(--card-border);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+      font-size: 0.875rem;
+    }
+    .speech-missing, .speech-extra { padding: 0 3px; border-radius: var(--badge-radius); font-weight: 600; }
+    .speech-missing { background: var(--tint-error); color: var(--error); text-decoration: underline dotted; }
+    .speech-extra { background: var(--tint-warning); color: var(--warning); }
+    .speech-legend { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); margin-top: var(--space-xs); font-size: 0.75rem; }
+
+    /* B3 Masking preview */
+    .mask-preview {
+      background: var(--surface-container-low);
+      border: var(--card-border);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+      font-size: 0.875rem;
+      white-space: pre-wrap;
+      max-height: 240px;
+      overflow-y: auto;
+    }
+    mark.mask-hit {
+      background: var(--tint-gold);
+      color: var(--tertiary);
+      font-weight: 600;
+      padding: 0 2px;
+      border-radius: var(--badge-radius);
+    }
+
     /* Stage 3 Prompt Cue: brief gold highlight on the stage panel */
     #fading-stage-detail {
       transition: background-color var(--dur-short) var(--ease-out), box-shadow var(--dur-short) var(--ease-out);
@@ -1348,6 +1394,9 @@ lucide/dist/esm/lucide.mjs:
 
       <div id="role-lens-fsi" class="role-lens-strip is-trainer"></div>
 
+      <!-- B2 Speech-to-text self-check switch (Chrome and Edge only; filled in by speech-check.js) -->
+      <div id="speech-switch-row" class="speech-switch-row" hidden></div>
+
       <div class="split-grid-6-6">
         <!-- Left: 4 FSI Pattern Drills -->
         <div class="figure-card">
@@ -1523,6 +1572,37 @@ lucide/dist/esm/lucide.mjs:
             <button type="button" class="btn btn-petrol btn-sm" onclick="queueWorkplaceToDelayed()">Queue 14-Day Check</button>
           </div>
           <div id="workbench-action-msg" style="margin-top:var(--space-xs); font-size:0.8125rem; color:var(--positive);"></div>
+
+          <!-- B3 Document upload and masking -->
+          <div class="btn-row" id="upload-row" style="margin-top: var(--space-sm);">
+            <button type="button" class="btn btn-secondary" id="btn-upload-doc" onclick="startDocumentUpload()">Upload .txt or .docx</button>
+            <button type="button" class="btn btn-secondary" id="btn-mask" onclick="openMaskingPreview()">Mask Sensitive Details</button>
+            <input type="file" id="upload-doc-input" accept=".txt,.docx,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden onchange="handleDocumentUpload(this)">
+          </div>
+          <div id="upload-msg" class="inline-notice is-warning" role="status" style="margin-top:var(--space-xs);" hidden></div>
+          <div id="upload-replace-confirm" class="inline-notice is-warning" role="status" style="margin-top:var(--space-xs);" hidden>
+            <span>Replace the text in the box with this document?</span>
+            <div class="btn-row">
+              <button type="button" class="btn btn-primary" id="btn-upload-replace" onclick="confirmDocumentReplace()">Replace</button>
+              <button type="button" class="btn btn-secondary" id="btn-upload-cancel" onclick="cancelDocumentReplace()">Cancel</button>
+            </div>
+          </div>
+          <div id="masking-panel" class="aside-box" style="margin-top:var(--space-sm);" hidden>
+            <h3 id="masking-heading">Masking Preview</h3>
+            <div class="control-group" style="margin-top:var(--space-xs);">
+              <label class="field-label" for="input-mask-names">Names to mask (company, client, people), separated by commas</label>
+              <input type="text" id="input-mask-names" class="field-input" oninput="updateMaskingPreview()">
+            </div>
+            <p id="masking-summary" role="status" style="font-size:0.8125rem; font-weight:600; margin:var(--space-sm) 0 var(--space-xs) 0;"></p>
+            <div id="masking-preview" class="mask-preview"></div>
+            <div class="btn-row" style="margin-top:var(--space-sm);">
+              <button type="button" class="btn btn-primary" id="btn-apply-mask" onclick="applyMasking()">Apply Masking</button>
+              <button type="button" class="btn btn-secondary" id="btn-cancel-mask" onclick="closeMaskingPreview()">Cancel</button>
+            </div>
+          </div>
+          <div class="inline-notice is-warning" id="mask-reminder" style="margin-top:var(--space-sm);">
+            <span><strong>Check before sharing:</strong> masking finds emails, phone numbers, web links and the names you list. It can miss other details, such as figures, project names or addresses.</span>
+          </div>
         </div>
 
         <!-- Right: Pragmatic Softening & Contrastive Inspector -->
@@ -1727,7 +1807,7 @@ lucide/dist/esm/lucide.mjs:
     // The trainer file and the learner file keep separate saved data (A10), so both
     // can be opened on the same computer without mixing.
     const STORAGE_KEY = APP_EDITION === `learner` ? `sla-cockpit-console:learner:state` : `sla-cockpit-console:state`;
-    const STATE_SCHEMA_VERSION = 4; // 1: Phase 1 · 2: + goal, intake, chime · 3: + Life Audit, tools, routine, metronome · 4: + feedback-file dates, island author
+    const STATE_SCHEMA_VERSION = 5; // 1: Phase 1 · 2: + goal, intake, chime · 3: + Life Audit, tools, routine, metronome · 4: + feedback-file dates, island author · 5: + recording and speech-check settings
     let browserStorageStatus = `unknown`; // `notebook` | `ok` | `unavailable`
 
     function hasNotebookApi(method) {
@@ -1854,6 +1934,11 @@ lucide/dist/esm/lucide.mjs:
       const validDate = v => (typeof v === `string` && parseLocalIsoDate(v) ? v : null);
       s.lastFeedbackImportedOn = validDate(saved.lastFeedbackImportedOn);
       s.lastPracticeImportedOn = validDate(saved.lastPracticeImportedOn);
+
+      // Added in Phase 5: record with the countdown; speech-to-text switch (off by default)
+      s.recordWithCountdown = saved.recordWithCountdown === true;
+      const sc = isPlainObject(saved.speechCheck) ? saved.speechCheck : {};
+      s.speechCheck = { enabled: sc.enabled === true && sc.noticeAccepted === true, noticeAccepted: sc.noticeAccepted === true };
 
       s.schemaVersion = STATE_SCHEMA_VERSION;
       return s;
@@ -2337,6 +2422,14 @@ lucide/dist/esm/lucide.mjs:
     // -------------------------------------------------------------------------
     // Phase countdown
     // -------------------------------------------------------------------------
+
+    // Timers refresh the screen several times a second. Rewriting a button's text
+    // while it is being pressed can make the browser drop the click, so button
+    // text is only changed when it really changes.
+    function setTextIfChanged(el, text) {
+      if (el && el.textContent !== text) el.textContent = text;
+    }
+
     function refreshIntakeTimerUi() {
       const secs = intakeSecondsLeft[appState.intakeDraft.phase];
       const disp = document.getElementById(`intake-timer-display`);
@@ -2344,8 +2437,7 @@ lucide/dist/esm/lucide.mjs:
         disp.textContent = formatSeconds(secs);
         disp.classList.toggle(`is-urgent`, secs <= 10);
       }
-      const btn = document.getElementById(`btn-intake-timer`);
-      if (btn) btn.textContent = intakeTimerId ? `Pause` : `Start Timer`;
+      setTextIfChanged(document.getElementById(`btn-intake-timer`), intakeTimerId ? `Pause` : `Start Timer`);
     }
 
     function stopIntakeTimer() {
@@ -2400,8 +2492,8 @@ lucide/dist/esm/lucide.mjs:
       const btn = document.getElementById(`btn-intake-freeze`);
       if (btn) {
         const running = freezeStartedAt !== null;
-        btn.textContent = running ? `Learner Resumes` : `Learner Freezes`;
-        btn.setAttribute(`aria-pressed`, String(running));
+        setTextIfChanged(btn, running ? `Learner Resumes` : `Learner Freezes`);
+        if (btn.getAttribute(`aria-pressed`) !== String(running)) btn.setAttribute(`aria-pressed`, String(running));
         btn.classList.toggle(`btn-gold`, running);
         btn.classList.toggle(`btn-primary`, !running);
       }
@@ -2422,7 +2514,9 @@ lucide/dist/esm/lucide.mjs:
     function toggleIntakeFreeze() {
       if (freezeStartedAt === null) {
         freezeStartedAt = performance.now();
-        freezeTickId = setInterval(refreshFreezeUi, 100);
+        freezeTickId = setInterval(() => {
+          setTextIfChanged(document.getElementById(`intake-freeze-display`), `${currentFreezeSeconds().toFixed(1)}s`);
+        }, 100);
       } else {
         finishFreeze();
         persistState();
@@ -3363,6 +3457,870 @@ lucide/dist/esm/lucide.mjs:
       showExchangeNotice(done, `positive`);
     }
     // =========================================================================
+    // VOICE RECORDING (B1)
+    // Record · Stop · Play · Delete · Download in three places: each Language
+    // Island, the Fluency countdown and the Stage 2 changed task. One recording
+    // per place (Q11). Recordings are kept in this browser only (IndexedDB),
+    // never in the feedback files. Targets: island 45s, changed task 60s,
+    // fluency = its countdown (Q10). Wording approved by Sam (W46–W53).
+    // =========================================================================
+    const RECORDINGS_DB = APP_EDITION === `learner` ? `sla-cockpit-console-learner-recordings` : `sla-cockpit-console-recordings`;
+    const RECORDING_TARGETS = { island: 45, changedTask: 60 };
+    const recordingCache = new Map();    // place → { place, blob, mimeType, durationSec, createdOn, fillers }
+    const recorderConfigs = new Map();   // place → { targetSec, fileStem, countdownOption }
+    const recorderMessages = new Map();  // place → message text
+    let recordingsDbPromise = null;
+    let activeRecording = null;          // { place, recorder, stream, chunks, startedAt, clockId }
+    let activePlayback = null;           // { place, audio, url }
+    let deleteArmedPlace = null;
+    let deleteArmTimer = null;
+
+    // -------------------------------------------------------------------------
+    // Storage (IndexedDB; falls back to this tab only if the browser refuses)
+    // -------------------------------------------------------------------------
+    function openRecordingsDb() {
+      if (recordingsDbPromise) return recordingsDbPromise;
+      recordingsDbPromise = new Promise(resolve => {
+        if (!window.indexedDB) return resolve(null);
+        let req;
+        try {
+          req = window.indexedDB.open(RECORDINGS_DB, 1);
+        } catch (e) {
+          return resolve(null);
+        }
+        req.onupgradeneeded = () => req.result.createObjectStore(`recordings`, { keyPath: `place` });
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => resolve(null);
+        req.onblocked = () => resolve(null);
+      });
+      return recordingsDbPromise;
+    }
+
+    async function recordingsStore(mode) {
+      const db = await openRecordingsDb();
+      if (!db) return null;
+      try {
+        return db.transaction(`recordings`, mode).objectStore(`recordings`);
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function requestDone(req) {
+      return new Promise(resolve => {
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => resolve(null);
+      });
+    }
+
+    async function loadAllRecordings() {
+      const store = await recordingsStore(`readonly`);
+      if (!store) return;
+      const all = await requestDone(store.getAll());
+      (all || []).forEach(entry => { if (entry && entry.place && entry.blob) recordingCache.set(entry.place, entry); });
+    }
+
+    async function saveRecordingEntry(entry) {
+      const store = await recordingsStore(`readwrite`);
+      if (store) await requestDone(store.put(entry));
+    }
+
+    async function deleteRecordingEntry(place) {
+      const store = await recordingsStore(`readwrite`);
+      if (store) await requestDone(store.delete(place));
+    }
+
+    // -------------------------------------------------------------------------
+    // Rendering: hosts call recorderBlockHtml(place, config) inside their HTML
+    // -------------------------------------------------------------------------
+    function formatClock(totalSeconds) {
+      const s = Math.max(0, Math.round(totalSeconds));
+      return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, `0`)}`;
+    }
+
+    function recorderDomId(place) {
+      return `rec-${place.replace(/[^a-z0-9]+/gi, `-`)}`;
+    }
+
+    function lengthLine(durationSec, targetSec) {
+      const over = Math.round(durationSec) - targetSec;
+      return `Length ${formatClock(durationSec)} · Target ${formatClock(targetSec)}${over > 0 ? ` · ${over} second${over === 1 ? `` : `s`} over` : ``}`;
+    }
+
+    function recorderInnerHtml(place) {
+      const cfg = recorderConfigs.get(place) || { targetSec: 60 };
+      const id = recorderDomId(place);
+      const entry = recordingCache.get(place);
+      const recording = activeRecording && activeRecording.place === place;
+      const playing = activePlayback && activePlayback.place === place;
+      const message = recorderMessages.get(place);
+      const placeArg = escapeHtml(place).replace(/'/g, `&#39;`);
+      let controls;
+      if (recording) {
+        controls = `
+          <button type="button" class="btn btn-gold" id="${id}-stop" onclick="stopRecording()">Stop</button>
+          <span class="mono-readout rec-clock" id="${id}-clock" style="min-width:auto;">Recording… ${formatClock((performance.now() - activeRecording.startedAt) / 1000)}</span>
+        `;
+      } else {
+        controls = `
+          <button type="button" class="btn btn-secondary" id="${id}-record" onclick="startRecording('${placeArg}')">Record</button>
+          ${entry ? `
+            <button type="button" class="btn btn-secondary" id="${id}-play" onclick="togglePlayback('${placeArg}')">${playing ? `Stop` : `Play`}</button>
+            <button type="button" class="btn btn-secondary" id="${id}-download" onclick="downloadRecording('${placeArg}')">Download</button>
+            <button type="button" class="btn btn-secondary" id="${id}-delete" onclick="deleteRecording('${placeArg}')">${deleteArmedPlace === place ? `Confirm Delete` : `Delete`}</button>
+          ` : ``}
+        `;
+      }
+      return `
+        <div class="btn-row">${controls}</div>
+        ${cfg.countdownOption ? `
+          <label class="check-row"><input type="checkbox" id="${id}-with-countdown" ${appState.recordWithCountdown ? `checked` : ``} onchange="setRecordWithCountdown(this.checked)"> Start recording with the countdown</label>
+        ` : ``}
+        ${entry && !recording ? `
+          <div class="rec-details">
+            <span class="mono-readout" id="${id}-length" style="min-width:auto; text-align:left;">${lengthLine(entry.durationSec, cfg.targetSec)}</span>
+            <div class="btn-row">
+              <button type="button" class="btn btn-secondary" id="${id}-euh" onclick="tallyFiller('${placeArg}', 'euh')">+ euh</button>
+              <button type="button" class="btn btn-secondary" id="${id}-hum" onclick="tallyFiller('${placeArg}', 'hum')">+ hum</button>
+              <span class="mono-readout" id="${id}-fillers" style="min-width:auto;">euh: ${entry.fillers.euh} · hum: ${entry.fillers.hum}</span>
+              <button type="button" class="btn btn-secondary" id="${id}-reset-count" onclick="resetFillers('${placeArg}')">Reset Count</button>
+            </div>
+            <span class="figure-sub">Recordings stay in this browser only. Use Download to send one to your trainer.</span>
+          </div>
+        ` : ``}
+        ${message ? `<div class="inline-notice is-warning" id="${id}-msg" role="status">${escapeHtml(message)}</div>` : ``}
+      `;
+    }
+
+    function recorderBlockHtml(place, config) {
+      recorderConfigs.set(place, config);
+      return `<div class="recorder" data-recorder="${escapeHtml(place)}" role="group" aria-label="Voice recording">${recorderInnerHtml(place)}</div>`;
+    }
+
+    function refreshRecorder(place) {
+      document.querySelectorAll(`.recorder[data-recorder]`).forEach(el => {
+        if (el.getAttribute(`data-recorder`) === place) el.innerHTML = recorderInnerHtml(place);
+      });
+    }
+
+    function setRecorderMessage(place, text) {
+      if (text) recorderMessages.set(place, text);
+      else recorderMessages.delete(place);
+      refreshRecorder(place);
+    }
+
+    // -------------------------------------------------------------------------
+    // Recording
+    // -------------------------------------------------------------------------
+    function pickRecordingMimeType() {
+      if (typeof MediaRecorder === `undefined` || typeof MediaRecorder.isTypeSupported !== `function`) return ``;
+      return [`audio/webm;codecs=opus`, `audio/webm`, `audio/mp4`, `audio/ogg;codecs=opus`].find(t => MediaRecorder.isTypeSupported(t)) || ``;
+    }
+
+    async function startRecording(place) {
+      if (activeRecording) stopRecording();
+      stopPlayback();
+      setRecorderMessage(place, ``);
+      if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== `function` || typeof MediaRecorder === `undefined`) {
+        setRecorderMessage(place, `Recording isn't available here. Open the console in Chrome, Edge, Firefox or Safari, from a hosted page or a downloaded file.`);
+        return false;
+      }
+      let stream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      } catch (e) {
+        const blocked = e && (e.name === `NotAllowedError` || e.name === `SecurityError` || e.name === `PermissionDeniedError`);
+        setRecorderMessage(place, blocked
+          ? `Microphone access was blocked. Allow the microphone for this page in your browser settings, then try again.`
+          : `Recording isn't available here. Open the console in Chrome, Edge, Firefox or Safari, from a hosted page or a downloaded file.`);
+        return false;
+      }
+      const mimeType = pickRecordingMimeType();
+      let recorder;
+      try {
+        recorder = new MediaRecorder(stream, mimeType ? { mimeType: mimeType } : undefined);
+      } catch (e) {
+        stream.getTracks().forEach(t => t.stop());
+        setRecorderMessage(place, `Recording isn't available here. Open the console in Chrome, Edge, Firefox or Safari, from a hosted page or a downloaded file.`);
+        return false;
+      }
+      const session = { place: place, recorder: recorder, stream: stream, chunks: [], startedAt: performance.now(), clockId: null };
+      recorder.ondataavailable = e => { if (e.data && e.data.size) session.chunks.push(e.data); };
+      recorder.onstop = () => finishRecording(session);
+      recorder.start();
+      activeRecording = session;
+      session.clockId = setInterval(() => {
+        const clock = document.getElementById(`${recorderDomId(place)}-clock`);
+        if (clock) clock.textContent = `Recording… ${formatClock((performance.now() - session.startedAt) / 1000)}`;
+      }, 250);
+      refreshRecorder(place);
+      return true;
+    }
+
+    function stopRecording() {
+      if (!activeRecording) return;
+      const session = activeRecording;
+      session.durationSec = (performance.now() - session.startedAt) / 1000;
+      clearInterval(session.clockId);
+      try {
+        if (session.recorder.state !== `inactive`) session.recorder.stop();
+      } catch (e) {
+        finishRecording(session);
+      }
+      session.stream.getTracks().forEach(t => t.stop());
+    }
+
+    async function finishRecording(session) {
+      if (session.finished) return;
+      session.finished = true;
+      if (activeRecording === session) activeRecording = null;
+      const type = (session.recorder && session.recorder.mimeType) || pickRecordingMimeType() || `audio/webm`;
+      const blob = new Blob(session.chunks, { type: type });
+      if (blob.size > 0) {
+        const entry = {
+          place: session.place,
+          blob: blob,
+          mimeType: type,
+          durationSec: Math.round((session.durationSec || 0) * 10) / 10,
+          createdOn: todayIso(),
+          fillers: { euh: 0, hum: 0 }
+        };
+        recordingCache.set(session.place, entry); // one recording per place: the new take replaces the old (Q11)
+        await saveRecordingEntry(entry);
+      }
+      refreshRecorder(session.place);
+    }
+
+    // -------------------------------------------------------------------------
+    // Play, download, delete, filler tally
+    // -------------------------------------------------------------------------
+    function stopPlayback() {
+      if (!activePlayback) return;
+      const p = activePlayback;
+      activePlayback = null;
+      p.audio.pause();
+      URL.revokeObjectURL(p.url);
+      refreshRecorder(p.place);
+    }
+
+    function togglePlayback(place) {
+      if (activePlayback && activePlayback.place === place) {
+        stopPlayback();
+        return;
+      }
+      stopPlayback();
+      const entry = recordingCache.get(place);
+      if (!entry) return;
+      const url = URL.createObjectURL(entry.blob);
+      const audio = new Audio(url);
+      activePlayback = { place: place, audio: audio, url: url };
+      audio.onended = () => { if (activePlayback && activePlayback.audio === audio) stopPlayback(); };
+      const started = audio.play();
+      if (started && typeof started.catch === `function`) started.catch(() => { if (activePlayback && activePlayback.audio === audio) stopPlayback(); });
+      refreshRecorder(place);
+    }
+
+    function recordingExtension(mimeType) {
+      if (/mp4|m4a|aac/i.test(mimeType)) return `m4a`;
+      if (/ogg/i.test(mimeType)) return `ogg`;
+      return `webm`;
+    }
+
+    function downloadRecording(place) {
+      const entry = recordingCache.get(place);
+      if (!entry) return;
+      const cfg = recorderConfigs.get(place) || {};
+      const stem = cfg.fileStem || `recording`;
+      const url = URL.createObjectURL(entry.blob);
+      const link = document.createElement(`a`);
+      link.href = url;
+      link.download = `${stem}_${entry.createdOn}.${recordingExtension(entry.mimeType)}`;
+      link.style.display = `none`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+    }
+
+    // Delete needs a second click ("Confirm Delete") within 3.5 seconds, like Reset.
+    async function deleteRecording(place) {
+      if (deleteArmedPlace !== place) {
+        deleteArmedPlace = place;
+        clearTimeout(deleteArmTimer);
+        deleteArmTimer = setTimeout(() => {
+          const was = deleteArmedPlace;
+          deleteArmedPlace = null;
+          if (was) refreshRecorder(was);
+        }, 3500);
+        refreshRecorder(place);
+        return;
+      }
+      deleteArmedPlace = null;
+      clearTimeout(deleteArmTimer);
+      if (activePlayback && activePlayback.place === place) stopPlayback();
+      recordingCache.delete(place);
+      await deleteRecordingEntry(place);
+      refreshRecorder(place);
+    }
+
+    function tallyFiller(place, which) {
+      const entry = recordingCache.get(place);
+      if (!entry) return;
+      entry.fillers[which] = (entry.fillers[which] || 0) + 1;
+      const out = document.getElementById(`${recorderDomId(place)}-fillers`);
+      if (out) out.textContent = `euh: ${entry.fillers.euh} · hum: ${entry.fillers.hum}`;
+      saveRecordingEntry(entry);
+    }
+
+    function resetFillers(place) {
+      const entry = recordingCache.get(place);
+      if (!entry) return;
+      entry.fillers = { euh: 0, hum: 0 };
+      refreshRecorder(place);
+      saveRecordingEntry(entry);
+    }
+
+    // Fluency: "Start recording with the countdown" (W50)
+    function setRecordWithCountdown(checked) {
+      appState.recordWithCountdown = !!checked;
+      persistState();
+    }
+
+    // Island download names: island_<topic>_<date>
+    function islandFileStem(island) {
+      const slug = String(island.title || ``).toLowerCase().normalize(`NFD`).replace(/[̀-ͯ]/g, ``)
+        .replace(/[^a-z0-9]+/g, `-`).replace(/^-+|-+$/g, ``).slice(0, 40);
+      return `island_${slug || `untitled`}`;
+    }
+    // =========================================================================
+    // SPEECH-TO-TEXT SELF-CHECK (B2, optional, off by default)
+    // Chrome and Edge only (hidden elsewhere). The browser sends the spoken audio
+    // to its online speech service (Google for Chrome, Microsoft for Edge), so a
+    // notice is shown before first use. US English (Q13). The result is a guide,
+    // not a score: missing words are highlighted in the target, extra words in
+    // what was heard. Switch at the top of module 03 (Q12). Wording W54–W58.
+    // =========================================================================
+    const SPEECH_LANG = `en-US`;
+
+    function isChromeOrEdge() {
+      const brands = navigator.userAgentData && navigator.userAgentData.brands;
+      if (Array.isArray(brands) && brands.length) return brands.some(b => /Google Chrome|Microsoft Edge/.test(b.brand));
+      const ua = navigator.userAgent || ``;
+      return /Chrome\/|Edg\//.test(ua) && !/OPR\/|SamsungBrowser|YaBrowser|Vivaldi/.test(ua);
+    }
+
+    function speechCheckSupported() {
+      return !!(window.SpeechRecognition || window.webkitSpeechRecognition) && isChromeOrEdge();
+    }
+
+    function speechCheckActive() {
+      return speechCheckSupported() && !!(appState.speechCheck && appState.speechCheck.enabled);
+    }
+
+    let speechNoticeOpen = false;
+    let activeSpeech = null;            // { key, recognition, heard, error }
+    const speechResults = new Map();    // key → { heard, target } or { message }
+
+    // -------------------------------------------------------------------------
+    // The switch (top of module 03) and the first-use notice
+    // -------------------------------------------------------------------------
+    function renderSpeechSwitch() {
+      const row = document.getElementById(`speech-switch-row`);
+      if (!row) return;
+      if (!speechCheckSupported()) {
+        row.hidden = true;
+        row.innerHTML = ``;
+        return;
+      }
+      const on = !!appState.speechCheck.enabled;
+      row.hidden = false;
+      row.innerHTML = `
+        <button type="button" class="btn btn-secondary" id="btn-speech-switch" aria-pressed="${on}" onclick="toggleSpeechCheck()">Speech-to-text self-check: ${on ? `On` : `Off`}</button>
+        ${speechNoticeOpen ? `
+          <div class="inline-notice is-warning" id="speech-notice" role="status" style="flex-direction:column; align-items:flex-start;">
+            <span>Before you turn this on: when you use the speech check, your browser sends your voice to its online speech service (Google for Chrome, Microsoft for Edge) to turn it into text. Nothing else leaves your computer. The result is a guide only, because recognition of accented speech varies.</span>
+            <div class="btn-row">
+              <button type="button" class="btn btn-primary" id="btn-speech-accept" onclick="acceptSpeechNotice()">Turn On</button>
+              <button type="button" class="btn btn-secondary" id="btn-speech-decline" onclick="declineSpeechNotice()">Cancel</button>
+            </div>
+          </div>
+        ` : ``}
+      `;
+    }
+
+    function rerenderSpeechHosts() {
+      renderSpeechSwitch();
+      renderIslands();
+      renderFsiSection();
+    }
+
+    function toggleSpeechCheck() {
+      if (appState.speechCheck.enabled) {
+        appState.speechCheck.enabled = false;
+        stopSpeechCheck();
+        rerenderSpeechHosts();
+        persistState();
+        return;
+      }
+      if (!appState.speechCheck.noticeAccepted) {
+        speechNoticeOpen = true;
+        renderSpeechSwitch();
+        const accept = document.getElementById(`btn-speech-accept`);
+        if (accept) accept.focus();
+        return;
+      }
+      appState.speechCheck.enabled = true;
+      rerenderSpeechHosts();
+      persistState();
+    }
+
+    function acceptSpeechNotice() {
+      speechNoticeOpen = false;
+      appState.speechCheck.noticeAccepted = true;
+      appState.speechCheck.enabled = true;
+      rerenderSpeechHosts();
+      const btn = document.getElementById(`btn-speech-switch`);
+      if (btn) btn.focus();
+      persistState();
+    }
+
+    function declineSpeechNotice() {
+      speechNoticeOpen = false;
+      renderSpeechSwitch();
+      const btn = document.getElementById(`btn-speech-switch`);
+      if (btn) btn.focus();
+    }
+
+    // -------------------------------------------------------------------------
+    // Comparing what was heard with the target (word by word)
+    // -------------------------------------------------------------------------
+    function speechWords(text) {
+      return String(text || ``).split(/\s+/).filter(Boolean).map(display => ({
+        display: display,
+        norm: display.toLowerCase().replace(/[’']/g, `'`).replace(/^[^a-z0-9']+|[^a-z0-9']+$/g, ``)
+      })).filter(w => w.norm);
+    }
+
+    // Longest common subsequence: words in both, in order, count as matched.
+    function compareSpeech(targetText, heardText) {
+      const t = speechWords(targetText);
+      const h = speechWords(heardText);
+      const dp = Array.from({ length: t.length + 1 }, () => new Array(h.length + 1).fill(0));
+      for (let i = t.length - 1; i >= 0; i--) {
+        for (let j = h.length - 1; j >= 0; j--) {
+          dp[i][j] = t[i].norm === h[j].norm ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+        }
+      }
+      const targetMatched = new Array(t.length).fill(false);
+      const heardMatched = new Array(h.length).fill(false);
+      let i = 0;
+      let j = 0;
+      while (i < t.length && j < h.length) {
+        if (t[i].norm === h[j].norm) {
+          targetMatched[i] = true;
+          heardMatched[j] = true;
+          i++;
+          j++;
+        } else if (dp[i + 1][j] >= dp[i][j + 1]) {
+          i++;
+        } else {
+          j++;
+        }
+      }
+      return {
+        target: t.map((w, k) => ({ text: w.display, missing: !targetMatched[k] })),
+        heard: h.map((w, k) => ({ text: w.display, extra: !heardMatched[k] }))
+      };
+    }
+
+    function speechResultHtml(key, targetText) {
+      const result = speechResults.get(key);
+      if (!result) return ``;
+      if (result.message) return `<div class="inline-notice is-warning" role="status">${escapeHtml(result.message)}</div>`;
+      const diff = compareSpeech(targetText, result.heard);
+      const words = (list, flag, cls) => list.map(w => w[flag] ? `<span class="${cls}">${escapeHtml(w.text)}</span>` : escapeHtml(w.text)).join(` `);
+      return `
+        <div class="speech-result" role="status">
+          <div><span class="field-label">What the browser heard:</span> <span class="speech-heard">${words(diff.heard, `extra`, `speech-extra`)}</span></div>
+          <div style="margin-top:var(--space-xs);"><span class="speech-target">${words(diff.target, `missing`, `speech-missing`)}</span></div>
+          <div class="speech-legend">
+            <span class="speech-missing">Missing</span>
+            <span class="speech-extra">Extra</span>
+            <span class="figure-sub">A guide only, not a pronunciation score.</span>
+          </div>
+        </div>
+      `;
+    }
+
+    // The block hosts put next to a target sentence or passage.
+    function speechCheckHtml(key, targetText) {
+      if (!speechCheckActive()) return ``;
+      const keyArg = escapeHtml(key).replace(/'/g, `&#39;`);
+      const listening = activeSpeech && activeSpeech.key === key;
+      const id = `speech-${key.replace(/[^a-z0-9]+/gi, `-`)}`;
+      return `
+        <div class="speech-check" data-speech-key="${escapeHtml(key)}">
+          <div class="btn-row">
+            ${listening
+              ? `<span class="mono-readout" id="${id}-listening" style="min-width:auto;">Listening… speak now</span>
+                 <button type="button" class="btn btn-gold" id="${id}-stop" onclick="stopSpeechCheck()">Stop</button>`
+              : `<button type="button" class="btn btn-secondary" id="${id}-start" onclick="startSpeechCheck('${keyArg}')">Check My Speech</button>`}
+          </div>
+          ${speechResultHtml(key, targetText)}
+        </div>
+      `;
+    }
+
+    // -------------------------------------------------------------------------
+    // Listening
+    // -------------------------------------------------------------------------
+    function startSpeechCheck(key) {
+      if (!speechCheckActive()) return;
+      stopSpeechCheck();
+      const Ctor = window.SpeechRecognition || window.webkitSpeechRecognition;
+      let recognition;
+      try {
+        recognition = new Ctor();
+      } catch (e) {
+        speechResults.set(key, { message: `The speech check didn't hear anything. Check your microphone and try again.` });
+        rerenderSpeechHosts();
+        return;
+      }
+      recognition.lang = SPEECH_LANG;
+      recognition.continuous = true;
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+      const session = { key: key, recognition: recognition, heard: [], error: null };
+      recognition.onresult = e => {
+        for (let k = e.resultIndex; k < e.results.length; k++) {
+          if (e.results[k].isFinal) session.heard.push(e.results[k][0].transcript);
+        }
+      };
+      recognition.onerror = e => { session.error = e && e.error; };
+      recognition.onend = () => finishSpeechCheck(session);
+      activeSpeech = session;
+      speechResults.delete(key);
+      try {
+        recognition.start();
+      } catch (e) {
+        session.error = `start`;
+        finishSpeechCheck(session);
+        return;
+      }
+      rerenderSpeechHosts();
+    }
+
+    function stopSpeechCheck() {
+      if (!activeSpeech) return;
+      try {
+        activeSpeech.recognition.stop();
+      } catch (e) {
+        finishSpeechCheck(activeSpeech);
+      }
+    }
+
+    function finishSpeechCheck(session) {
+      if (session.finished) return;
+      session.finished = true;
+      if (activeSpeech === session) activeSpeech = null;
+      const heard = session.heard.join(` `).trim();
+      if (heard) {
+        speechResults.set(session.key, { heard: heard });
+      } else if (session.error === `network`) {
+        speechResults.set(session.key, { message: `The speech check needs an internet connection.` });
+      } else if (session.error === `not-allowed` || session.error === `service-not-allowed`) {
+        speechResults.set(session.key, { message: `Microphone access was blocked. Allow the microphone for this page in your browser settings, then try again.` });
+      } else {
+        speechResults.set(session.key, { message: `The speech check didn't hear anything. Check your microphone and try again.` });
+      }
+      rerenderSpeechHosts();
+    }
+
+    // Targets for the drills: the substitution sentence as shown, and the transformation target.
+    function substitutionSentence(d, idx) {
+      return d.frame
+        .replace(`[SLOT A]`, d.slotsA[idx])
+        .replace(`[SLOT B]`, d.slotsB[(idx + 1) % d.slotsB.length]);
+    }
+    // =========================================================================
+    // DOCUMENT UPLOAD AND MASKING (B3, module 04, both views — Q15)
+    // .txt and .docx are read inside the browser (no library, nothing uploaded).
+    // Asks before replacing text already in the box (Q14). Masking replaces
+    // emails, phone numbers, web links and listed names after a preview.
+    // Wording approved by Sam (W59–W63).
+    // =========================================================================
+    let pendingDocumentText = null;
+
+    function setUploadMessage(text) {
+      const el = document.getElementById(`upload-msg`);
+      if (!el) return;
+      el.textContent = text || ``;
+      el.hidden = !text;
+    }
+
+    function startDocumentUpload() {
+      const input = document.getElementById(`upload-doc-input`);
+      if (!input) return;
+      input.value = ``;
+      input.click();
+    }
+
+    async function handleDocumentUpload(input) {
+      const file = input.files && input.files[0];
+      input.value = ``;
+      if (!file) return;
+      setUploadMessage(``);
+      cancelDocumentReplace();
+      const name = String(file.name || ``).toLowerCase();
+      if (name.endsWith(`.pdf`) || file.type === `application/pdf`) {
+        setUploadMessage(`PDF files aren't supported. Save the document as .docx or .txt, or copy and paste the text.`);
+        return;
+      }
+      let text = null;
+      try {
+        if (name.endsWith(`.docx`)) text = await readDocxText(await readFileAsArrayBuffer(file));
+        else if (name.endsWith(`.txt`) || file.type === `text/plain`) text = String(await readFileText(file)).replace(/^﻿/, ``);
+      } catch (e) {
+        text = null;
+      }
+      if (text === null) {
+        setUploadMessage(`This file couldn't be read. Please upload a .txt or .docx file, or paste the text.`);
+        return;
+      }
+      text = text.replace(/\r\n?/g, `\n`).trim();
+      const box = document.getElementById(`input-workplace-text`);
+      if (box && box.value.trim()) {
+        pendingDocumentText = text;
+        const confirm = document.getElementById(`upload-replace-confirm`);
+        if (confirm) confirm.hidden = false;
+        const btn = document.getElementById(`btn-upload-replace`);
+        if (btn) btn.focus();
+        return;
+      }
+      putTextInWorkplaceBox(text);
+    }
+
+    function putTextInWorkplaceBox(text) {
+      const box = document.getElementById(`input-workplace-text`);
+      if (box) box.value = text;
+      appState.workplaceDraft = text;
+      renderWorkbenchSection();
+      persistState();
+    }
+
+    function confirmDocumentReplace() {
+      if (pendingDocumentText !== null) putTextInWorkplaceBox(pendingDocumentText);
+      cancelDocumentReplace();
+    }
+
+    function cancelDocumentReplace() {
+      pendingDocumentText = null;
+      const confirm = document.getElementById(`upload-replace-confirm`);
+      if (confirm) confirm.hidden = true;
+    }
+
+    function readFileAsArrayBuffer(file) {
+      if (typeof file.arrayBuffer === `function`) return file.arrayBuffer();
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(reader.error);
+        reader.readAsArrayBuffer(file);
+      });
+    }
+
+    // -------------------------------------------------------------------------
+    // .docx reader: a .docx is a ZIP; the text is in word/document.xml
+    // -------------------------------------------------------------------------
+    async function readDocxText(arrayBuffer) {
+      const bytes = new Uint8Array(arrayBuffer);
+      const view = new DataView(arrayBuffer);
+      // End of the ZIP's central directory (signature 0x06054b50), searched from the end
+      let eocd = -1;
+      for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65557); i--) {
+        if (view.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+      }
+      if (eocd < 0) return null;
+      const entries = view.getUint16(eocd + 10, true);
+      let p = view.getUint32(eocd + 16, true);
+      for (let n = 0; n < entries; n++) {
+        if (view.getUint32(p, true) !== 0x02014b50) return null;
+        const method = view.getUint16(p + 10, true);
+        const compSize = view.getUint32(p + 20, true);
+        const nameLen = view.getUint16(p + 28, true);
+        const extraLen = view.getUint16(p + 30, true);
+        const commentLen = view.getUint16(p + 32, true);
+        const localOffset = view.getUint32(p + 42, true);
+        const fileName = new TextDecoder().decode(bytes.subarray(p + 46, p + 46 + nameLen));
+        if (fileName === `word/document.xml`) {
+          const lNameLen = view.getUint16(localOffset + 26, true);
+          const lExtraLen = view.getUint16(localOffset + 28, true);
+          const start = localOffset + 30 + lNameLen + lExtraLen;
+          const data = bytes.subarray(start, start + compSize);
+          let xml;
+          if (method === 0) {
+            xml = new TextDecoder().decode(data);
+          } else if (method === 8 && typeof DecompressionStream === `function`) {
+            const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream(`deflate-raw`));
+            xml = await new Response(stream).text();
+          } else {
+            return null;
+          }
+          return docxXmlToText(xml);
+        }
+        p += 46 + nameLen + extraLen + commentLen;
+      }
+      return null;
+    }
+
+    function docxXmlToText(xml) {
+      const doc = new DOMParser().parseFromString(xml, `application/xml`);
+      if (doc.getElementsByTagName(`parsererror`).length) return null;
+      const W = `http://schemas.openxmlformats.org/wordprocessingml/2006/main`;
+      const paragraphs = Array.from(doc.getElementsByTagNameNS(W, `p`));
+      return paragraphs.map(par => {
+        let line = ``;
+        const walk = node => {
+          node.childNodes.forEach(child => {
+            if (child.nodeType !== 1) return;
+            if (child.namespaceURI === W && child.localName === `t`) line += child.textContent;
+            else if (child.namespaceURI === W && child.localName === `tab`) line += `\t`;
+            else if (child.namespaceURI === W && (child.localName === `br` || child.localName === `cr`)) line += `\n`;
+            else if (child.namespaceURI === W && child.localName === `p`) return; // nested paragraphs are visited on their own
+            else walk(child);
+          });
+        };
+        walk(par);
+        return line;
+      }).join(`\n`);
+    }
+
+    // -------------------------------------------------------------------------
+    // Masking
+    // -------------------------------------------------------------------------
+    const MASK_EMAIL = /[A-Z0-9._%+-]+@[A-Z0-9-]+(?:\.[A-Z0-9-]+)*\.[A-Z]{2,}/gi;
+    const MASK_LINK = /\b(?:https?:\/\/|www\.)[^\s<>"']*[^\s<>"'.,;:!?)\]]/gi;
+    const MASK_PHONE = /(?:\+|\b00)?\(?\d[\d\s().-]{6,}\d\b/g;
+
+    // Rejects numbers that look like dates, year ranges, amounts or percentages.
+    function looksLikePhone(match, text, index) {
+      const digits = match.replace(/\D/g, ``);
+      if (digits.length < 8 || digits.length > 15) return false;
+      const trimmed = match.trim();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return false;                  // 2026-11-23
+      if (/^\d{1,2}[./-]\d{1,2}[./-]\d{2,4}$/.test(trimmed)) return false;   // 23/11/2026, 23.11.2026
+      if (/^\d{4}\s*[-–]\s*\d{4}$/.test(trimmed)) return false;               // 2025-2026
+      if (/^\d{1,3}(?:[.,\s]\d{3})+$/.test(trimmed) && !/^0/.test(trimmed)) return false; // 12.500.000 · 1 250 000
+      // Phone numbers start with +, 00, 0 (French/European national format) or "(",
+      // or follow the US 555-123-4567 pattern. Anything else is probably a figure.
+      if (!/^(?:\+|00|0|\()/.test(trimmed) && !/^\d{3}[-.\s]\d{3}[-.\s]\d{4}$/.test(trimmed)) return false;
+      const before = text.slice(Math.max(0, index - 2), index);
+      const after = text.slice(index + match.length, index + match.length + 2);
+      if (/[€$£]\s?$/.test(before) || /^\s?(?:%|€|\$|£|k\b|m\b|bn\b)/i.test(after)) return false;
+      return true;
+    }
+
+    function parseMaskNames(raw) {
+      const seen = new Set();
+      return String(raw || ``).split(/[,;\n]/).map(n => n.trim()).filter(n => {
+        const key = n.toLowerCase();
+        if (n.length < 2 || seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+    }
+
+    function escapeRegExp(s) {
+      return s.replace(/[.*+?^${}()|[\]\\]/g, `\\$&`);
+    }
+
+    // Finds everything to replace. Earlier kinds win where matches overlap.
+    function findMaskMatches(text, names) {
+      const found = [];
+      const add = (re, kind, label, check) => {
+        re.lastIndex = 0;
+        let m;
+        while ((m = re.exec(text)) !== null) {
+          if (!m[0]) { re.lastIndex++; continue; }
+          if (check && !check(m[0], text, m.index)) continue;
+          found.push({ start: m.index, end: m.index + m[0].length, kind: kind, label: label });
+        }
+      };
+      add(MASK_EMAIL, `email`, `[EMAIL]`);
+      add(MASK_LINK, `link`, `[LINK]`);
+      add(MASK_PHONE, `phone`, `[PHONE]`, looksLikePhone);
+      // Names: numbered in list order; longer names are matched first so "Acme Corp" beats "Acme".
+      names.map((n, i) => ({ n: n, label: `[NAME ${i + 1}]` }))
+        .sort((a, b) => b.n.length - a.n.length)
+        .forEach(({ n, label }) => add(new RegExp(`(?<![\\p{L}\\p{N}])${escapeRegExp(n)}(?![\\p{L}\\p{N}])`, `giu`), `name`, label));
+      const kept = [];
+      found.forEach(f => {
+        if (!kept.some(k => f.start < k.end && k.start < f.end)) kept.push(f);
+      });
+      return kept.sort((a, b) => a.start - b.start);
+    }
+
+    function buildMasking(text, names) {
+      const matches = findMaskMatches(text, names);
+      let masked = ``;
+      let preview = ``;
+      let pos = 0;
+      matches.forEach(m => {
+        masked += text.slice(pos, m.start) + m.label;
+        preview += escapeHtml(text.slice(pos, m.start)) + `<mark class="mask-hit">${escapeHtml(m.label)}</mark>`;
+        pos = m.end;
+      });
+      masked += text.slice(pos);
+      preview += escapeHtml(text.slice(pos));
+      const counts = { email: 0, phone: 0, link: 0, name: 0 };
+      matches.forEach(m => { counts[m.kind] += 1; });
+      return { masked: masked, preview: preview, counts: counts };
+    }
+
+    // "2 emails, 1 phone number, 1 link and 3 names will be replaced."
+    function maskingSummary(counts) {
+      const parts = [
+        [counts.email, `email`, `emails`],
+        [counts.phone, `phone number`, `phone numbers`],
+        [counts.link, `link`, `links`],
+        [counts.name, `name`, `names`]
+      ].filter(([n]) => n > 0).map(([n, one, many]) => `${n} ${n === 1 ? one : many}`);
+      if (!parts.length) return `No emails, phone numbers, links or listed names were found.`;
+      const list = parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(`, `)} and ${parts[parts.length - 1]}`;
+      return `${list} will be replaced.`;
+    }
+
+    function updateMaskingPreview() {
+      const box = document.getElementById(`input-workplace-text`);
+      const namesEl = document.getElementById(`input-mask-names`);
+      const result = buildMasking(box ? box.value : ``, parseMaskNames(namesEl ? namesEl.value : ``));
+      const preview = document.getElementById(`masking-preview`);
+      if (preview) preview.innerHTML = result.preview;
+      const summary = document.getElementById(`masking-summary`);
+      if (summary) summary.textContent = maskingSummary(result.counts);
+      return result;
+    }
+
+    function openMaskingPreview() {
+      const panel = document.getElementById(`masking-panel`);
+      if (!panel) return;
+      panel.hidden = false;
+      updateMaskingPreview();
+      const names = document.getElementById(`input-mask-names`);
+      if (names) names.focus();
+    }
+
+    function closeMaskingPreview() {
+      const panel = document.getElementById(`masking-panel`);
+      if (panel) panel.hidden = true;
+    }
+
+    function applyMasking() {
+      const result = updateMaskingPreview();
+      putTextInWorkplaceBox(result.masked);
+      closeMaskingPreview();
+    }
+    // =========================================================================
     // DATA & EVIDENCE CATALOGUE (All strings use backtick template literals)
     // =========================================================================
     const PRESETS = {
@@ -3712,12 +4670,17 @@ lucide/dist/esm/lucide.mjs:
       metronome: { bpm: 60, sound: true },
       // Added in Phase 4
       lastFeedbackImportedOn: null,
-      lastPracticeImportedOn: null
+      lastPracticeImportedOn: null,
+      // Added in Phase 5
+      recordWithCountdown: false,
+      speechCheck: { enabled: false, noticeAccepted: false }
     };
 
     // Ephemeral runtime timers (never stored in state)
     let fluencyTimerId = null;
     let fluencySecondsLeft = 60;
+    let fluencyTargetSec = 60; // B1: the Fluency recording target is the chosen countdown
+    let fluencyStarting = false; // true while the microphone opens before a recorded countdown
     let waitTimerId = null;
     let waitDecisecondsLeft = 30;
     let bufferTimerId = null;
@@ -3791,6 +4754,7 @@ lucide/dist/esm/lucide.mjs:
       renderCafSection();
       renderFadingSection();
       renderFsiSection();
+      renderSpeechSwitch();
       renderIslands();
       updateIslandPreview();
       renderLifeAudit();
@@ -3994,6 +4958,7 @@ lucide/dist/esm/lucide.mjs:
               <button type="button" class="btn btn-secondary btn-sm" onclick="resetFluencyTimer()">Reset</button>
             </div>
           </div>
+          ${recorderBlockHtml(`fluency`, { targetSec: fluencyTargetSec, fileStem: `fluency`, countdownOption: true })}
           <div class="aside-box" style="margin-top:var(--space-md);">
             <h3>${appState.perspective === `trainer` ? `Trainer Observation Cue` : `Student Self-Check`}</h3>
             <p style="font-size:0.875rem; margin:0;">
@@ -4125,6 +5090,7 @@ lucide/dist/esm/lucide.mjs:
                 ${appState.perspective === `trainer` ? `Trainer Rule: Do not finish sentences or silently repair times/quantities. Log whether listener recovered all facts.` : `Student Rule: Plan your facts for 60s, then record or deliver your complete answer in one take.`}
               </p>
             </div>
+            ${recorderBlockHtml(`changed-task`, { targetSec: RECORDING_TARGETS.changedTask, fileStem: `changed-task` })}
             <div class="btn-row" style="margin-top:var(--space-md);">
               <button type="button" class="btn btn-primary btn-sm" onclick="selectFadingStage(3)">Evaluate &amp; Prompt &rarr; Stage 3</button>
             </div>
@@ -4253,6 +5219,7 @@ lucide/dist/esm/lucide.mjs:
               <span class="tag tag-positive">SLOT B: ${escapeHtml(d.slotsB[(idx + 1) % d.slotsB.length])}</span>
             </div>
           </div>
+          ${speechCheckHtml(`drill:substitution:${appState.cefr}:${idx}`, substitutionSentence(d, idx))}
           <div class="btn-row" style="margin-top:var(--space-md);">
             <button type="button" class="btn btn-primary btn-sm" onclick="cycleFsiItem('sub')">Next Slot Pair &rarr;</button>
           </div>
@@ -4275,6 +5242,7 @@ lucide/dist/esm/lucide.mjs:
               <p style="margin:var(--space-xs) 0 0 0; font-weight:600; color:var(--positive);">${escapeHtml(item.target)}</p>
             </details>
           </div>
+          ${speechCheckHtml(`drill:transformation:${appState.cefr}:${idx}`, item.target)}
           <div class="btn-row" style="margin-top:var(--space-md);">
             <button type="button" class="btn btn-primary btn-sm" onclick="cycleFsiItem('trans')">Next Cue &rarr;</button>
           </div>
@@ -4354,6 +5322,8 @@ lucide/dist/esm/lucide.mjs:
             <div style="font-size:0.8125rem; color:var(--secondary); background:var(--tint-petrol); padding:var(--space-xs) var(--space-sm); border-radius:var(--rounded);">
               <strong>Interlocutor Bridge (Bait):</strong> “${escapeHtml(isl.bridge)}”
             </div>
+            ${recorderBlockHtml(`island:${isl.id}`, { targetSec: RECORDING_TARGETS.island, fileStem: islandFileStem(isl) })}
+            ${speechCheckHtml(`island:${isl.id}`, isl.body)}
           </div>
         `;
       }).join(``);
@@ -4648,6 +5618,7 @@ lucide/dist/esm/lucide.mjs:
         fluencyTimerId = null;
       }
       fluencySecondsLeft = secs;
+      fluencyTargetSec = secs;
       renderCafSection();
     }
 
@@ -4658,9 +5629,25 @@ lucide/dist/esm/lucide.mjs:
         renderCafSection();
         return;
       }
+      // B1, W50: "Start recording with the countdown". The countdown waits until the
+      // microphone is actually recording, so the recording covers the whole window.
+      if (appState.recordWithCountdown && !(activeRecording && activeRecording.place === `fluency`)) {
+        if (fluencyStarting) return;
+        fluencyStarting = true;
+        startRecording(`fluency`).then(() => {
+          fluencyStarting = false;
+          if (!fluencyTimerId) beginFluencyCountdown();
+        });
+        return;
+      }
+      beginFluencyCountdown();
+    }
+
+    function beginFluencyCountdown() {
       fluencyTimerId = setInterval(() => {
         if (fluencySecondsLeft > 0) {
           fluencySecondsLeft -= 1;
+          if (fluencySecondsLeft === 0 && activeRecording && activeRecording.place === `fluency`) stopRecording();
           const disp = document.getElementById(`fluency-timer-display`);
           if (disp) {
             disp.textContent = formatSeconds(fluencySecondsLeft);
@@ -4669,6 +5656,7 @@ lucide/dist/esm/lucide.mjs:
         } else {
           clearInterval(fluencyTimerId);
           fluencyTimerId = null;
+          if (activeRecording && activeRecording.place === `fluency`) stopRecording();
           renderCafSection();
         }
       }, 1000);
@@ -5056,6 +6044,11 @@ lucide/dist/esm/lucide.mjs:
       if (IS_LEARNER_EDITION) appState.perspective = `student`;
       renderAll();
       renderStorageNotice();
+      loadAllRecordings().then(() => {
+        renderIslands();
+        renderCafSection();
+        renderFadingSection();
+      });
       if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
         window.notebookAppApi.notifyAppReady();
       }

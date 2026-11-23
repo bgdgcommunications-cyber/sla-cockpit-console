@@ -282,6 +282,14 @@
     // -------------------------------------------------------------------------
     // Phase countdown
     // -------------------------------------------------------------------------
+
+    // Timers refresh the screen several times a second. Rewriting a button's text
+    // while it is being pressed can make the browser drop the click, so button
+    // text is only changed when it really changes.
+    function setTextIfChanged(el, text) {
+      if (el && el.textContent !== text) el.textContent = text;
+    }
+
     function refreshIntakeTimerUi() {
       const secs = intakeSecondsLeft[appState.intakeDraft.phase];
       const disp = document.getElementById(`intake-timer-display`);
@@ -289,8 +297,7 @@
         disp.textContent = formatSeconds(secs);
         disp.classList.toggle(`is-urgent`, secs <= 10);
       }
-      const btn = document.getElementById(`btn-intake-timer`);
-      if (btn) btn.textContent = intakeTimerId ? `Pause` : `Start Timer`;
+      setTextIfChanged(document.getElementById(`btn-intake-timer`), intakeTimerId ? `Pause` : `Start Timer`);
     }
 
     function stopIntakeTimer() {
@@ -345,8 +352,8 @@
       const btn = document.getElementById(`btn-intake-freeze`);
       if (btn) {
         const running = freezeStartedAt !== null;
-        btn.textContent = running ? `Learner Resumes` : `Learner Freezes`;
-        btn.setAttribute(`aria-pressed`, String(running));
+        setTextIfChanged(btn, running ? `Learner Resumes` : `Learner Freezes`);
+        if (btn.getAttribute(`aria-pressed`) !== String(running)) btn.setAttribute(`aria-pressed`, String(running));
         btn.classList.toggle(`btn-gold`, running);
         btn.classList.toggle(`btn-primary`, !running);
       }
@@ -367,7 +374,9 @@
     function toggleIntakeFreeze() {
       if (freezeStartedAt === null) {
         freezeStartedAt = performance.now();
-        freezeTickId = setInterval(refreshFreezeUi, 100);
+        freezeTickId = setInterval(() => {
+          setTextIfChanged(document.getElementById(`intake-freeze-display`), `${currentFreezeSeconds().toFixed(1)}s`);
+        }, 100);
       } else {
         finishFreeze();
         persistState();
