@@ -91,7 +91,7 @@ I'll also confirm:
   - "Error counts: will be updated"
   - "Session focus tools: Break Away, Say What?"
   - "Level and track: B2 · 20h Standard · 6.0h completed"
-  - Practice files: "Island drafts: 2 new" · "Life Audit: 4 new entries" · "Self-evaluation notes: 3 new" · "Weekly routine: 3 / 5 days done (week started Nov 23)" · "Practiced this week: Baiting, Simplify, Simplify"
+  - Practice files: "Island drafts: 2 new" · "Life Audit: 4 new entries" · "Self-evaluation notes: 3 new" · "Weekly routine: 3 / 5 days done (week started Nov 23)" · "Practiced this week: Baiting, Break Away"
 - **W42. After importing:** "Feedback imported. Your own work was kept." / "Practice file imported. The learner's islands are marked Draft for you to verify."
 - **W43. Wrong file:**
   - Learner side: "This file can't be imported here. Please choose a feedback file exported from the Trainer Cockpit."
