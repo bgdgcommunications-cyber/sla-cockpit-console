@@ -1,6 +1,8 @@
 # For your review: Phase 4 plan (A8 Feedback files, A10 Learner edition)
 
-Prepared November 23, 2026. Nothing here is built yet.
+Prepared November 23, 2026.
+
+> **Approved by Sam on November 23, 2026: all items as written, with the recommended answer to each decision.** Q6: the learner file starts empty, without the sample-profile menu or Reset. Q7: learners get the self-evaluation form. Q8: the feedback file carries CEFR level, course track and hours completed. Q9: the learner buttons also appear in the trainer file's Student Portal.
 
 **How to reply:** "Approve all", or list the numbers you want changed. There are four decisions (Q6–Q9); my recommendation is given for each.
 

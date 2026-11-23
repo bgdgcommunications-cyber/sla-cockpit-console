@@ -62,6 +62,12 @@
       return `${MONTHS_SHORT[date.getMonth()]} ${String(date.getDate()).padStart(2, `0`)}`;
     }
 
+    // "Nov 23, 2026" (used for "Last feedback imported: …")
+    function formatLongDate(iso) {
+      const d = parseLocalIsoDate(iso);
+      return d ? `${MONTHS_SHORT[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}` : String(iso || ``);
+    }
+
     // "23 NOV 2026" (used in the header)
     function formatHeaderDate(date) {
       return `${String(date.getDate()).padStart(2, `0`)} ${MONTHS_SHORT[date.getMonth()].toUpperCase()} ${date.getFullYear()}`;

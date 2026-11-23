@@ -345,7 +345,10 @@
       toolFocus: {},
       toolPracticed: {},
       routine: createNewRoutineWeek(),
-      metronome: { bpm: 60, sound: true }
+      metronome: { bpm: 60, sound: true },
+      // Added in Phase 4
+      lastFeedbackImportedOn: null,
+      lastPracticeImportedOn: null
     };
 
     // Ephemeral runtime timers (never stored in state)
@@ -414,6 +417,8 @@
       renderHeaderDate();
       syncTopControls();
       applyTrainerOnlyVisibility();
+      renderLearnerWelcome();
+      renderExchangeActions();
       renderProgramGoal();
       renderWeeklyRoutine();
       renderKpis();
@@ -1210,7 +1215,7 @@
     // HOISTED INTERACTION HANDLERS (Always function declarations)
     // =========================================================================
     function setPerspective(role) {
-      appState.perspective = role;
+      appState.perspective = IS_LEARNER_EDITION ? `student` : role; // the learner file has no Trainer Cockpit
       renderAll();
       persistState();
     }
@@ -1510,7 +1515,8 @@
         body: body,
         bridge: bridge,
         verified: appState.perspective === `trainer`,
-        tiers: tiers
+        tiers: tiers,
+        author: appState.perspective === `trainer` ? `trainer` : `learner` // A8: learner islands go in the practice file
       });
       tEl.value = ``;
       [`input-island-tier1`, `input-island-tier2`, `input-island-tier3`].forEach(id => {
@@ -1619,7 +1625,7 @@
       const lines = [
         `ADULT PROFESSIONAL ENGLISH COACHING DOSSIER`,
         `Date: ${todayIso()} | CEFR: ${appState.cefr} | Track: ${appState.track} | Hours: ${appState.hoursDone.toFixed(1)}`,
-        `Profile: ${PRESETS[appState.presetKey] ? PRESETS[appState.presetKey].name : appState.industry}`,
+        `Profile: ${IS_LEARNER_EDITION ? `Learner Edition` : PRESETS[appState.presetKey] ? PRESETS[appState.presetKey].name : appState.industry}`,
         ``,
         `--- PROGRAM GOAL (TOOL T1 NEEDS MATRIX) ---`,
         ...programGoalExportLines(),
@@ -1680,8 +1686,10 @@
     // INITIALIZATION
     // =========================================================================
     async function initWorkbench() {
-      applyPresetData(`finance`);
+      if (IS_LEARNER_EDITION) applyEmptyLearnerData(); // Q6: the learner file starts empty
+      else applyPresetData(`finance`);
       await loadSavedState();
+      if (IS_LEARNER_EDITION) appState.perspective = `student`;
       renderAll();
       renderStorageNotice();
       if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {

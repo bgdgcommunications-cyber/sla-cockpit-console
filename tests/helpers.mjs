@@ -5,8 +5,10 @@ import { dirname, join } from 'node:path';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const APP_URL = pathToFileURL(join(ROOT, 'dist', 'index.html')).href;
+export const LEARNER_URL = pathToFileURL(join(ROOT, 'dist', 'learner.html')).href;
 export const ORIGINAL_URL = pathToFileURL(join(ROOT, 'original.html')).href;
 export const STORAGE_KEY = 'sla-cockpit-console:state';
+export const LEARNER_STORAGE_KEY = 'sla-cockpit-console:learner:state';
 
 // Every test fails if the page logs an error, throws, or tries to reach the internet.
 export const test = base.extend({
@@ -32,11 +34,13 @@ export { expect };
 // 00:30 on Nov 24 is still Nov 23 in UTC: the old toISOString() code got this wrong.
 export const JUST_AFTER_MIDNIGHT = new Date('2026-11-24T00:30:00+01:00');
 
-export async function openApp(page, { at } = {}) {
+export async function openApp(page, { at, url = APP_URL } = {}) {
   if (at) await page.clock.setFixedTime(at);
-  await page.goto(APP_URL);
+  await page.goto(url);
   await expect(page.locator('#kpi-track-val')).not.toHaveText('');
-  await page.waitForFunction(() => document.querySelectorAll('svg.lucide').length >= 5);
+  // The learner file has 3 icons (no Trainer Cockpit / Student Portal switch); the trainer file has 5.
+  const icons = url === LEARNER_URL ? 3 : 5;
+  await page.waitForFunction((n) => document.querySelectorAll('svg.lucide').length >= n, icons);
 }
 
 export async function savedState(page) {

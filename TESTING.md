@@ -106,5 +106,32 @@ A plain-English list you can follow to check every feature yourself. Each phase 
 
 ---
 
+## Phase 4: Feedback files and the learner edition
+
+### A10 Learner edition
+1. Open `dist/learner.html`.
+   - ✅ There's no Trainer Cockpit button, no module 00, no Illustrative Learner Profile menu and no Reset button.
+   - ✅ A welcome line asks the learner to import their trainer's feedback file.
+2. ✅ It starts empty: no sample islands, notes or checks.
+3. In module 05, type a note in **Add Self-Evaluation Note** and click **Save Note**. ✅ It appears in the log, tagged "Self-Evaluation".
+4. Open `dist/index.html` in the same browser. ✅ The learner's note isn't there: each file keeps its own data.
+
+### A8 Feedback file exchange (best done with two different browsers, e.g. Chrome and Edge)
+1. In `index.html` (Trainer Cockpit), fill in the Program Goal and add a note. Then click **Export Feedback for Learner**. ✅ A file named `feedback-for-learner_<today's date>.json` downloads.
+2. In another browser, open `learner.html` and add a self-evaluation note of your own.
+3. Click **Import Feedback** and choose the file.
+   - ✅ "Review before importing" lists what will change.
+   - Click **Apply Feedback**. ✅ Your goal and notes appear, the learner's own note is still there, and "Last feedback imported: <date>" shows.
+4. Still in `learner.html`:
+   - add a Life Audit entry and an island
+   - tick a routine day and a tool
+   - click **Export Practice File**
+5. Back in `index.html`, click **Import Practice File** and choose that file.
+   - ✅ The review lists the learner's drafts, Life Audit, notes and routine.
+   - Click **Apply Practice File**. ✅ The learner's island appears marked **Draft**, and their self-evaluation note is in your log.
+6. Try importing the wrong kind of file. ✅ A clear message explains, and nothing changes.
+
+---
+
 ### Browsers
 Repeat a few of the checks above in each browser you or your learners use. Automated checks already passed in **Chrome**, **Edge** and **Safari's engine (WebKit)**. **Firefox** could not be tested automatically on this computer, so please try it by hand if your learners use Firefox. On a Mac, try **Safari** by hand as well.

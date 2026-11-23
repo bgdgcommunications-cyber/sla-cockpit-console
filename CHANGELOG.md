@@ -2,6 +2,46 @@
 
 A plain-English record of what changed in the Executive English SLA Cockpit & Coaching Console, newest first.
 
+## Phase 4: Feedback files and the learner edition (November 23, 2026)
+
+Plan, wording and decisions approved by Sam on November 23, 2026 (see `docs/review-phase-4.md`).
+
+### A10 Learner edition: `dist/learner.html`
+- The build now makes two files from the same source: `dist/index.html` (yours) and `dist/learner.html` (for learners).
+- **Left out of the learner file:**
+  - the Trainer Cockpit switch
+  - module 00 (Diagnostic Intake)
+  - your notes form
+  - the Prompt Cue controls
+  - the sample-profile menu
+  - Reset
+- This prevents mistakes; it is not security.
+- **The learner file starts empty,** with a welcome line until the first feedback file is imported. It has an **Add Self-Evaluation Note** form; these notes are tagged "Self-Evaluation".
+- **Each file keeps its own saved data,** so both can be opened on the same computer without mixing.
+- Its browser tab reads "… · Learner Edition", and Export Dossier shows "Profile: Learner Edition".
+
+### A8 Feedback file exchange
+- A slim row under the control bar holds the buttons. The control bar itself keeps its original look.
+- **Trainer Cockpit:**
+  - **Export Feedback for Learner** saves `feedback-for-learner_<date>.json` with the program goal, intake summaries, your notes, error counts, islands, delayed checks, session-focus tools, and the CEFR level, track and hours.
+  - **Import Practice File** reads the learner's file.
+- **Student Portal** (learner file, and your file's Student Portal):
+  - **Import Feedback.**
+  - **Export Practice File** saves `practice-file_<date>.json` with the learner's own island drafts, Life Audit, routine progress, "Practiced this week" ticks and self-evaluation notes.
+- **Every import shows "Review before importing" first,** listing what will change, then **Apply** or **Cancel**.
+- **Nothing the other person made is deleted:**
+  - Learners keep their own drafts, Life Audit, routine and self-evaluation notes.
+  - Your program goal, error counts and focus stars become the reference.
+  - The learner's islands arrive in your file as **Draft** for you to verify.
+- Importing the same file twice adds nothing ("Nothing new in this file.").
+- A wrong or damaged file is refused with a clear message.
+- **"Last feedback imported: Nov 23, 2026"** (or "Last practice file imported: …") shows next to the buttons.
+- Nothing is sent anywhere: you and your learners email the files yourselves.
+
+### Checks
+- 163 automated checks pass in Chrome, Edge and WebKit (Safari's engine). One of them is a real exchange between browsers: the trainer exports in Chrome, the learner imports and replies in Edge, and the trainer imports the reply in Chrome.
+- Every module without new parts, and the control bar, are still pixel-identical to the original, apart from the Phase 1 status wording.
+
 ## Phase 3: Island Studio, 7 Tools, Metronome, Weekly Routine (November 23, 2026)
 
 Plan, wording and decisions approved by Sam on November 23, 2026 (see `docs/review-phase-3.md`).

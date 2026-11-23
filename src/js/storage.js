@@ -3,8 +3,10 @@
     // Inside Gemini Notebook: window.notebookAppApi (unchanged behavior).
     // Everywhere else: this browser's localStorage, saved on every change.
     // =========================================================================
-    const STORAGE_KEY = `sla-cockpit-console:state`;
-    const STATE_SCHEMA_VERSION = 3; // 1: Phase 1 · 2: + program goal, intake, chime · 3: + Life Audit, tools, routine, metronome
+    // The trainer file and the learner file keep separate saved data (A10), so both
+    // can be opened on the same computer without mixing.
+    const STORAGE_KEY = APP_EDITION === `learner` ? `sla-cockpit-console:learner:state` : `sla-cockpit-console:state`;
+    const STATE_SCHEMA_VERSION = 4; // 1: Phase 1 · 2: + goal, intake, chime · 3: + Life Audit, tools, routine, metronome · 4: + feedback-file dates, island author
     let browserStorageStatus = `unknown`; // `notebook` | `ok` | `unavailable`
 
     function hasNotebookApi(method) {
@@ -95,7 +97,7 @@
       const text = v => (v === undefined || v === null ? `` : String(v));
       s.islands = (Array.isArray(s.islands) ? s.islands : base.islands)
         .filter(isPlainObject)
-        .map(i => Object.assign({}, i, { id: text(i.id) || `isl-${Math.random().toString(36).slice(2)}`, title: text(i.title), body: text(i.body), bridge: text(i.bridge), verified: !!i.verified }));
+        .map(i => Object.assign({}, i, { id: text(i.id) || `isl-${Math.random().toString(36).slice(2)}`, title: text(i.title), body: text(i.body), bridge: text(i.bridge), verified: !!i.verified, author: i.author === `learner` ? `learner` : `trainer` }));
       s.delayedQueue = (Array.isArray(s.delayedQueue) ? s.delayedQueue : base.delayedQueue)
         .filter(isPlainObject)
         .map(q => Object.assign({}, q, { id: text(q.id) || `dq-${Math.random().toString(36).slice(2)}`, title: text(q.title), dueDate: text(q.dueDate), status: text(q.status), outcome: text(q.outcome) || `Pending` }));
@@ -126,6 +128,11 @@
         bpm: Number.isInteger(bpm) && bpm >= 40 && bpm <= 160 ? bpm : 60,
         sound: m.sound !== false
       };
+
+      // Added in Phase 4: when feedback / practice files were last imported
+      const validDate = v => (typeof v === `string` && parseLocalIsoDate(v) ? v : null);
+      s.lastFeedbackImportedOn = validDate(saved.lastFeedbackImportedOn);
+      s.lastPracticeImportedOn = validDate(saved.lastPracticeImportedOn);
 
       s.schemaVersion = STATE_SCHEMA_VERSION;
       return s;
@@ -171,9 +178,11 @@
     // =========================================================================
     // FILE DOWNLOADS (outside Gemini Notebook)
     // =========================================================================
-    function downloadTextFile(filename, content, contentType) {
-      // The leading byte-order mark helps Windows Notepad show accents correctly.
-      const blob = new Blob([`﻿`, content], { type: `${contentType};charset=utf-8` });
+    function downloadTextFile(filename, content, contentType, options) {
+      // The leading byte-order mark helps Windows Notepad show accents correctly
+      // (left out for the JSON feedback files, which are read by the console).
+      const bom = !(options && options.bom === false);
+      const blob = new Blob(bom ? [`﻿`, content] : [content], { type: `${contentType};charset=utf-8` });
       const url = URL.createObjectURL(blob);
       const link = document.createElement(`a`);
       link.href = url;

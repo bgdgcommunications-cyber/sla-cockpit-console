@@ -16,7 +16,7 @@ mkdirSync(OUT, { recursive: true });
 const FROZEN = new Date('2026-11-22T10:00:00+01:00');
 const NEW_PARTS_HIDDEN = [
   '#program-goal', '#sec-intake', '[data-trainer-only]', '[data-student-only]',
-  '#metronome-box', '#life-audit-card', '#tools-card'
+  '#metronome-box', '#life-audit-card', '#tools-card', '.exchange-bar'
 ].join(', ') + ' { display: none !important; }';
 
 const SECTIONS = [

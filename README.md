@@ -4,7 +4,9 @@ A single-file web app for 1:1 English coaching of French-speaking adult professi
 
 ## Which file do I use?
 
-- **`dist/index.html`**: the finished app. Open it in a browser, host it, or send it. This is the only file you need.
+- **`dist/index.html`**: the trainer edition (Trainer Cockpit and Student Portal). This is your file.
+- **`dist/learner.html`**: the learner edition (Student Portal only, starts empty). Give this one to learners.
+- Both are single, self-contained files: open them in a browser, host them, or send them. They exchange feedback files (see TESTING.md, Phase 4).
 - `original.html`: the untouched Gemini Notebook version, kept for reference.
 - `CHANGELOG.md`: what changed, in plain English.
 - `TESTING.md`: a step-by-step checklist to try every feature yourself.
@@ -17,9 +19,12 @@ A single-file web app for 1:1 English coaching of French-speaking adult professi
   - `<!-- @fonts -->`: the three fonts, embedded (SIL Open Font License).
   - `<!-- @vendor lucide -->`: only the Lucide icons used in `src/` (found automatically from `data-lucide="…"`).
   - `<!-- @vendor chart.js -->`: Chart.js.
+  - `<!-- @edition -->`: sets `APP_EDITION` (`trainer` or `learner`).
+  - `<!-- @trainer-edition-only:start/end -->` and `<!-- @learner-edition-only:start/end -->`: blocks kept in only one edition.
+- The build writes both `dist/index.html` (trainer) and `dist/learner.html` (learner) from the same source.
 - JavaScript stays in the original style: global functions, one `appState` object, `render…()` functions. New code goes in its own file in `src/js/` (`dates.js`, `storage.js`, …) and is listed in `src/index.html`.
 - Setup once (needs Node.js 18 or newer): `npm install`
 - Rebuild after any change: `npm run build`
-- Run the automated browser checks (Chrome, Edge, Firefox and WebKit via Playwright): `npm test`
+- Run the automated browser checks (Chrome, Edge, Firefox and WebKit via Playwright): `npm test` (Firefox's test build does not start on every Windows version; `npx playwright test --project=chrome --project=edge --project=webkit` skips it)
   - Firefox and WebKit test browsers: `npx playwright install firefox webkit`
 - Visual comparison with the original, section by section (needs internet for the original's fonts): `node tests/visual-compare.mjs` (add `student` for the Student Portal, and `--align` to hide module 03 in both so the sections below it line up exactly)

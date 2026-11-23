@@ -976,6 +976,26 @@ lucide/dist/esm/lucide.mjs:
       transform: scale(1.3);
     }
 
+    /* Feedback files: slim row under the control bar */
+    .exchange-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-end;
+      gap: var(--space-sm) var(--space-md);
+      margin-top: calc(-1 * var(--space-sm));
+    }
+
+    /* Feedback files: review before importing */
+    .import-review-lines {
+      margin: 0;
+      padding-left: 1.25rem;
+      font-size: 0.875rem;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
     /* Stage 3 Prompt Cue: brief gold highlight on the stage panel */
     #fading-stage-detail {
       transition: background-color var(--dur-short) var(--ease-out), box-shadow var(--dur-short) var(--ease-out);
@@ -1093,6 +1113,13 @@ lucide/dist/esm/lucide.mjs:
       </div>
     </section>
 
+    <!-- A8 FEEDBACK FILES: trainer's pair in the Trainer Cockpit, learner's pair in the Student Portal -->
+    <div class="exchange-bar">
+      <span class="figure-sub" id="exchange-status" role="status"></span>
+      <div class="btn-row" id="exchange-actions"></div>
+      <input type="file" id="import-file-input" accept=".json,application/json" hidden onchange="handleImportFile(this)">
+    </div>
+
     <!-- PROFILE SWITCH CONFIRMATION -->
     <div id="preset-confirm" class="inline-notice is-warning" role="status" aria-live="polite" hidden>
       <span>Loading this profile replaces the current program goal, intake, notes, islands and delayed checks with its sample data.</span>
@@ -1106,6 +1133,19 @@ lucide/dist/esm/lucide.mjs:
     <div id="storage-notice" class="inline-notice is-warning" role="status" hidden>
       <span>This browser is not saving your changes (for example, in a private window). Anything you enter will be lost when you close this tab. Use Export Dossier to keep a copy.</span>
     </div>
+
+
+    <!-- A8 FEEDBACK FILES: result messages and the review step before importing -->
+    <div id="exchange-notice" class="inline-notice" role="status" hidden></div>
+    <section id="import-review" class="figure-card" aria-labelledby="import-review-heading" hidden>
+      <h3 id="import-review-heading" style="margin:0;">Review before importing</h3>
+      <p class="figure-sub" style="margin:0;">Nothing you created will be deleted.</p>
+      <ul id="import-review-lines" class="import-review-lines"></ul>
+      <div class="btn-row">
+        <button type="button" class="btn btn-primary" id="btn-apply-import" onclick="applyPendingImport()">Apply Feedback</button>
+        <button type="button" class="btn btn-secondary" id="btn-cancel-import" onclick="cancelPendingImport()">Cancel</button>
+      </div>
+    </section>
 
     <!-- PERSISTENCE & JUMP NAV -->
     <nav class="jump-nav" aria-label="Workbench modules">
@@ -1692,6 +1732,7 @@ lucide/dist/esm/lucide.mjs:
 
   <api-shim></api-shim>
   <script>
+    const APP_EDITION = `trainer`;
     // =========================================================================
     // LOCAL DATE HELPERS
     // Every date is a calendar day in the user's own time zone, stored as
@@ -1756,6 +1797,12 @@ lucide/dist/esm/lucide.mjs:
       return `${MONTHS_SHORT[date.getMonth()]} ${String(date.getDate()).padStart(2, `0`)}`;
     }
 
+    // "Nov 23, 2026" (used for "Last feedback imported: …")
+    function formatLongDate(iso) {
+      const d = parseLocalIsoDate(iso);
+      return d ? `${MONTHS_SHORT[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}` : String(iso || ``);
+    }
+
     // "23 NOV 2026" (used in the header)
     function formatHeaderDate(date) {
       return `${String(date.getDate()).padStart(2, `0`)} ${MONTHS_SHORT[date.getMonth()].toUpperCase()} ${date.getFullYear()}`;
@@ -1765,8 +1812,10 @@ lucide/dist/esm/lucide.mjs:
     // Inside Gemini Notebook: window.notebookAppApi (unchanged behavior).
     // Everywhere else: this browser's localStorage, saved on every change.
     // =========================================================================
-    const STORAGE_KEY = `sla-cockpit-console:state`;
-    const STATE_SCHEMA_VERSION = 3; // 1: Phase 1 · 2: + program goal, intake, chime · 3: + Life Audit, tools, routine, metronome
+    // The trainer file and the learner file keep separate saved data (A10), so both
+    // can be opened on the same computer without mixing.
+    const STORAGE_KEY = APP_EDITION === `learner` ? `sla-cockpit-console:learner:state` : `sla-cockpit-console:state`;
+    const STATE_SCHEMA_VERSION = 4; // 1: Phase 1 · 2: + goal, intake, chime · 3: + Life Audit, tools, routine, metronome · 4: + feedback-file dates, island author
     let browserStorageStatus = `unknown`; // `notebook` | `ok` | `unavailable`
 
     function hasNotebookApi(method) {
@@ -1857,7 +1906,7 @@ lucide/dist/esm/lucide.mjs:
       const text = v => (v === undefined || v === null ? `` : String(v));
       s.islands = (Array.isArray(s.islands) ? s.islands : base.islands)
         .filter(isPlainObject)
-        .map(i => Object.assign({}, i, { id: text(i.id) || `isl-${Math.random().toString(36).slice(2)}`, title: text(i.title), body: text(i.body), bridge: text(i.bridge), verified: !!i.verified }));
+        .map(i => Object.assign({}, i, { id: text(i.id) || `isl-${Math.random().toString(36).slice(2)}`, title: text(i.title), body: text(i.body), bridge: text(i.bridge), verified: !!i.verified, author: i.author === `learner` ? `learner` : `trainer` }));
       s.delayedQueue = (Array.isArray(s.delayedQueue) ? s.delayedQueue : base.delayedQueue)
         .filter(isPlainObject)
         .map(q => Object.assign({}, q, { id: text(q.id) || `dq-${Math.random().toString(36).slice(2)}`, title: text(q.title), dueDate: text(q.dueDate), status: text(q.status), outcome: text(q.outcome) || `Pending` }));
@@ -1888,6 +1937,11 @@ lucide/dist/esm/lucide.mjs:
         bpm: Number.isInteger(bpm) && bpm >= 40 && bpm <= 160 ? bpm : 60,
         sound: m.sound !== false
       };
+
+      // Added in Phase 4: when feedback / practice files were last imported
+      const validDate = v => (typeof v === `string` && parseLocalIsoDate(v) ? v : null);
+      s.lastFeedbackImportedOn = validDate(saved.lastFeedbackImportedOn);
+      s.lastPracticeImportedOn = validDate(saved.lastPracticeImportedOn);
 
       s.schemaVersion = STATE_SCHEMA_VERSION;
       return s;
@@ -1933,9 +1987,11 @@ lucide/dist/esm/lucide.mjs:
     // =========================================================================
     // FILE DOWNLOADS (outside Gemini Notebook)
     // =========================================================================
-    function downloadTextFile(filename, content, contentType) {
-      // The leading byte-order mark helps Windows Notepad show accents correctly.
-      const blob = new Blob([`﻿`, content], { type: `${contentType};charset=utf-8` });
+    function downloadTextFile(filename, content, contentType, options) {
+      // The leading byte-order mark helps Windows Notepad show accents correctly
+      // (left out for the JSON feedback files, which are read by the console).
+      const bom = !(options && options.bom === false);
+      const blob = new Blob(bom ? [`﻿`, content] : [content], { type: `${contentType};charset=utf-8` });
       const url = URL.createObjectURL(blob);
       const link = document.createElement(`a`);
       link.href = url;
@@ -3019,6 +3075,382 @@ lucide/dist/esm/lucide.mjs:
       persistState();
     }
     // =========================================================================
+    // EDITIONS (A10)
+    // The build writes APP_EDITION into each file: `trainer` (dist/index.html)
+    // or `learner` (dist/learner.html). The learner file has no Trainer Cockpit,
+    // no module 00 and no trainer notes form (removed at build time), starts
+    // empty (Q6), and has a self-evaluation form instead (Q7, wording W36, W44).
+    // =========================================================================
+    const IS_LEARNER_EDITION = APP_EDITION === `learner`;
+
+    // Q6: the learner file starts with no sample-profile data.
+    function applyEmptyLearnerData() {
+      appState.perspective = `student`;
+      appState.cefr = `B2`;
+      appState.track = `20h`;
+      appState.industry = `Finance`;
+      appState.hoursDone = 0;
+      appState.errorCounts = { h_elision: 0, rhythm: 0, adverb: 0, makedo: 0 };
+      appState.islands = [];
+      appState.hiddenIslands = {};
+      appState.delayedQueue = [];
+      appState.notes = [];
+      appState.workplaceDraft = ``;
+      appState.programGoal = createEmptyProgramGoal();
+      appState.intakeDraft = createEmptyIntakeDraft();
+      appState.intakes = [];
+    }
+
+    // W36: shown in the learner file until the first feedback file is imported.
+    function renderLearnerWelcome() {
+      const el = document.getElementById(`learner-welcome`);
+      if (el) el.hidden = !!appState.lastFeedbackImportedOn;
+    }
+
+    // Q7, W44: learner self-evaluation notes, tagged "Self-Evaluation".
+    // They appear in the learner's log and travel to the trainer in the practice file.
+    function addSelfEvaluationNote() {
+      const el = document.getElementById(`input-selfeval-text`);
+      if (!el) return;
+      const text = el.value.trim();
+      if (!text) return;
+      appState.notes.unshift({ date: todayIso(), focus: `Self-Evaluation`, support: `Self-Evaluation`, text: text });
+      el.value = ``;
+      renderDiagnosticNotes();
+      persistState();
+    }
+    // =========================================================================
+    // FEEDBACK FILE EXCHANGE (A8)
+    // Trainer → learner: a "feedback" file. Learner → trainer: a "practice" file.
+    // Plain JSON that the user saves and emails; nothing is sent anywhere.
+    // Importing shows a review first and never deletes the other side's work.
+    // Wording approved by Sam on 2026-11-23 (W38–W43, W45).
+    // =========================================================================
+    const EXCHANGE_FORMATS = { feedback: `sla-cockpit-feedback`, practice: `sla-cockpit-practice` };
+    const EXCHANGE_VERSION = 1;
+    let pendingImport = null; // { kind, clean, plan, lines }
+
+    function trackTitle(track) {
+      return track === `35h` ? `35h Intensive` : `20h Standard`;
+    }
+
+    // Newest first; items with the same date keep their order.
+    function sortByDateDesc(items) {
+      return items
+        .map((item, i) => [item, i])
+        .sort((a, b) => String(b[0].date || ``).localeCompare(String(a[0].date || ``)) || a[1] - b[1])
+        .map(pair => pair[0]);
+    }
+
+    const noteKey = n => `${n.date}|${n.focus}|${n.text}`;
+    const intakeKey = i => `${i.date}|${i.summary}`;
+    const isSelfEvaluation = n => n.support === `Self-Evaluation`;
+
+    function countPhrase(newCount, updatedCount) {
+      const parts = [];
+      if (newCount) parts.push(`${newCount} new`);
+      if (updatedCount) parts.push(`${updatedCount} updated`);
+      return parts.join(`, `);
+    }
+
+    function toolNames(flags) {
+      return COMMUNICATION_TOOLS.filter(t => flags[t.key]).map(t => t.name).join(`, `) || `none`;
+    }
+
+    // -------------------------------------------------------------------------
+    // Buttons and status line (control bar, "Dossier Actions")
+    // -------------------------------------------------------------------------
+    function renderExchangeActions() {
+      const actions = document.getElementById(`exchange-actions`);
+      const status = document.getElementById(`exchange-status`);
+      if (!actions || !status) return;
+      const isTrainer = appState.perspective === `trainer`;
+      if (pendingImport && pendingImport.kind !== (isTrainer ? `practice` : `feedback`)) cancelPendingImport();
+      if (isTrainer) {
+        actions.innerHTML = `
+          <button type="button" class="btn btn-secondary" id="btn-export-feedback" onclick="exportFeedbackFile()">Export Feedback for Learner</button>
+          <button type="button" class="btn btn-secondary" id="btn-import-practice" onclick="startImport('practice')">Import Practice File</button>
+        `;
+        status.textContent = appState.lastPracticeImportedOn
+          ? `Last practice file imported: ${formatLongDate(appState.lastPracticeImportedOn)}`
+          : `Not imported yet`;
+      } else {
+        actions.innerHTML = `
+          <button type="button" class="btn btn-secondary" id="btn-import-feedback" onclick="startImport('feedback')">Import Feedback</button>
+          <button type="button" class="btn btn-secondary" id="btn-export-practice" onclick="exportPracticeFile()">Export Practice File</button>
+        `;
+        status.textContent = appState.lastFeedbackImportedOn
+          ? `Last feedback imported: ${formatLongDate(appState.lastFeedbackImportedOn)}`
+          : `Not imported yet`;
+      }
+    }
+
+    function showExchangeNotice(text, tone) {
+      const el = document.getElementById(`exchange-notice`);
+      if (!el) return;
+      el.textContent = text;
+      el.classList.toggle(`is-warning`, tone === `warning`);
+      el.classList.toggle(`is-positive`, tone === `positive`);
+      el.hidden = !text;
+    }
+
+    // -------------------------------------------------------------------------
+    // Export
+    // -------------------------------------------------------------------------
+    function downloadExchangeFile(filename, kind, data) {
+      const payload = JSON.stringify({
+        format: EXCHANGE_FORMATS[kind],
+        version: EXCHANGE_VERSION,
+        exportedOn: todayIso(),
+        data: data
+      }, null, 2);
+      if (hasNotebookApi(`triggerFileDownload`)) {
+        window.notebookAppApi.triggerFileDownload({ content: payload, contentType: `application/json`, encoding: `UTF-8`, filename: filename });
+        return;
+      }
+      downloadTextFile(filename, payload, `application/json`, { bom: false });
+    }
+
+    // Trainer → learner: program goal, intake summaries, trainer notes, error counts,
+    // islands, delayed checks, session-focus tools, plus level/track/hours (Q8).
+    function exportFeedbackFile() {
+      downloadExchangeFile(`feedback-for-learner_${todayIso()}.json`, `feedback`, {
+        programGoal: appState.programGoal,
+        intakes: appState.intakes,
+        notes: appState.notes.filter(n => !isSelfEvaluation(n)),
+        errorCounts: appState.errorCounts,
+        islands: appState.islands,
+        delayedQueue: appState.delayedQueue,
+        toolFocus: appState.toolFocus,
+        cefr: appState.cefr,
+        track: appState.track,
+        hoursDone: appState.hoursDone
+      });
+    }
+
+    // Learner → trainer: the learner's own island drafts, Life Audit, routine progress,
+    // "Practiced this week" ticks and self-evaluation notes.
+    function exportPracticeFile() {
+      downloadExchangeFile(`practice-file_${todayIso()}.json`, `practice`, {
+        islands: appState.islands.filter(i => i.author === `learner`),
+        lifeAudit: appState.lifeAudit,
+        routine: appState.routine,
+        toolPracticed: appState.toolPracticed,
+        notes: appState.notes.filter(isSelfEvaluation)
+      });
+    }
+
+    // -------------------------------------------------------------------------
+    // Import: choose file → check it → review what will change → apply
+    // -------------------------------------------------------------------------
+    function startImport(kind) {
+      const input = document.getElementById(`import-file-input`);
+      if (!input) return;
+      input.value = ``;
+      input.dataset.kind = kind;
+      input.click();
+    }
+
+    function wrongFileMessage(kind) {
+      return kind === `feedback`
+        ? `This file can't be imported here. Please choose a feedback file exported from the Trainer Cockpit.`
+        : `This file can't be imported here. Please choose a practice file exported from the Student Portal.`;
+    }
+
+    function readFileText(file) {
+      if (typeof file.text === `function`) return file.text();
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(reader.error);
+        reader.readAsText(file);
+      });
+    }
+
+    // A complete, empty state used to check and clean incoming data.
+    function createEmptyExchangeBase() {
+      return Object.assign({}, appState, {
+        islands: [], notes: [], delayedQueue: [], intakes: [], lifeAudit: [],
+        errorCounts: { h_elision: 0, rhythm: 0, adverb: 0, makedo: 0 },
+        programGoal: createEmptyProgramGoal(), toolFocus: {}, toolPracticed: {}
+      });
+    }
+
+    async function handleImportFile(input) {
+      const file = input.files && input.files[0];
+      const kind = input.dataset.kind === `practice` ? `practice` : `feedback`;
+      if (!file) return;
+      showExchangeNotice(``);
+      let raw = null;
+      try {
+        raw = JSON.parse(String(await readFileText(file)).replace(/^﻿/, ``));
+      } catch (e) {
+        raw = null;
+      }
+      input.value = ``;
+      if (!isPlainObject(raw) || raw.format !== EXCHANGE_FORMATS[kind] || !isPlainObject(raw.data)) {
+        cancelPendingImport();
+        showExchangeNotice(wrongFileMessage(kind), `warning`);
+        return;
+      }
+      const has = key => Object.prototype.hasOwnProperty.call(raw.data, key);
+      const clean = migrateSavedState(raw.data, createEmptyExchangeBase());
+      const planned = kind === `feedback` ? planFeedbackImport(clean, has) : planPracticeImport(clean, has);
+      pendingImport = { kind: kind, clean: clean, plan: planned.plan, lines: planned.lines };
+      renderImportReview();
+    }
+
+    function planFeedbackImport(c, has) {
+      const lines = [];
+      const plan = {};
+      if (has(`programGoal`) && !programGoalIsEmpty(c.programGoal) && JSON.stringify(c.programGoal) !== JSON.stringify(appState.programGoal)) {
+        plan.goal = true;
+        lines.push(`Program goal: will be replaced`);
+      }
+      if (has(`intakes`)) {
+        const known = new Set(appState.intakes.map(intakeKey));
+        plan.intakes = c.intakes.filter(i => !known.has(intakeKey(i)));
+        if (plan.intakes.length) lines.push(`Intake summaries: ${plan.intakes.length} new`);
+      }
+      if (has(`notes`)) {
+        const known = new Set(appState.notes.map(noteKey));
+        plan.notes = c.notes.filter(n => !isSelfEvaluation(n) && !known.has(noteKey(n)));
+        if (plan.notes.length) lines.push(`Notes: ${plan.notes.length} new`);
+      }
+      if (has(`islands`)) {
+        const byId = new Map(appState.islands.map(i => [i.id, i]));
+        plan.newIslands = c.islands.filter(i => !byId.has(i.id));
+        plan.updatedIslands = c.islands.filter(i => {
+          const mine = byId.get(i.id);
+          return mine && (mine.title !== i.title || mine.body !== i.body || mine.bridge !== i.bridge || !!mine.verified !== !!i.verified);
+        });
+        const phrase = countPhrase(plan.newIslands.length, plan.updatedIslands.length);
+        if (phrase) lines.push(`Islands: ${phrase}`);
+      }
+      if (has(`delayedQueue`)) {
+        const byId = new Map(appState.delayedQueue.map(q => [q.id, q]));
+        plan.newChecks = c.delayedQueue.filter(q => !byId.has(q.id));
+        plan.updatedChecks = c.delayedQueue.filter(q => {
+          const mine = byId.get(q.id);
+          return mine && (mine.title !== q.title || mine.dueDate !== q.dueDate || mine.outcome !== q.outcome);
+        });
+        const phrase = countPhrase(plan.newChecks.length, plan.updatedChecks.length);
+        if (phrase) lines.push(`Delayed checks: ${phrase}`);
+      }
+      if (has(`errorCounts`)) {
+        const keys = ERROR_TAGS.map(e => e.id);
+        if (keys.some(k => (c.errorCounts[k] || 0) !== (appState.errorCounts[k] || 0))) {
+          plan.errorCounts = true;
+          lines.push(`Error counts: will be updated`);
+        }
+      }
+      if (has(`toolFocus`) && JSON.stringify(pickToolFlags(c.toolFocus)) !== JSON.stringify(pickToolFlags(appState.toolFocus))) {
+        plan.toolFocus = true;
+        lines.push(`Session focus tools: ${toolNames(c.toolFocus)}`);
+      }
+      if ((has(`cefr`) && c.cefr !== appState.cefr) || (has(`track`) && c.track !== appState.track) || (has(`hoursDone`) && c.hoursDone !== appState.hoursDone)) {
+        plan.level = { cefr: has(`cefr`), track: has(`track`), hoursDone: has(`hoursDone`) };
+        lines.push(`Level and track: ${c.cefr} · ${trackTitle(c.track)} · ${c.hoursDone.toFixed(1)}h completed`);
+      }
+      return { plan: plan, lines: lines };
+    }
+
+    function planPracticeImport(c, has) {
+      const lines = [];
+      const plan = {};
+      if (has(`islands`)) {
+        const known = new Set(appState.islands.map(i => i.id));
+        plan.newIslands = c.islands.filter(i => !known.has(i.id));
+        if (plan.newIslands.length) lines.push(`Island drafts: ${plan.newIslands.length} new`);
+      }
+      if (has(`lifeAudit`)) {
+        const known = new Set(appState.lifeAudit.map(e => e.id));
+        plan.audit = c.lifeAudit.filter(e => !known.has(e.id));
+        const n = plan.audit.length;
+        if (n) lines.push(`Life Audit: ${n} new entr${n === 1 ? `y` : `ies`}`);
+      }
+      if (has(`notes`)) {
+        const known = new Set(appState.notes.map(noteKey));
+        plan.notes = c.notes.filter(n => isSelfEvaluation(n) && !known.has(noteKey(n)));
+        if (plan.notes.length) lines.push(`Self-evaluation notes: ${plan.notes.length} new`);
+      }
+      if (has(`routine`) && JSON.stringify(c.routine) !== JSON.stringify(appState.routine)) {
+        plan.routine = true;
+        const done = WEEKLY_ROUTINE.filter(d => c.routine.done[d.day]).length;
+        const started = parseLocalIsoDate(c.routine.weekStartedOn);
+        lines.push(`Weekly routine: ${done} / 5 days done (week started ${started ? formatMonthDay(started) : c.routine.weekStartedOn})`);
+      }
+      if (has(`toolPracticed`) && JSON.stringify(pickToolFlags(c.toolPracticed)) !== JSON.stringify(pickToolFlags(appState.toolPracticed))) {
+        plan.practiced = true;
+        lines.push(`Practiced this week: ${toolNames(c.toolPracticed)}`);
+      }
+      return { plan: plan, lines: lines };
+    }
+
+    function renderImportReview() {
+      const panel = document.getElementById(`import-review`);
+      const list = document.getElementById(`import-review-lines`);
+      const apply = document.getElementById(`btn-apply-import`);
+      if (!panel || !list || !apply || !pendingImport) return;
+      const lines = pendingImport.lines.length ? pendingImport.lines : [`Nothing new in this file.`];
+      list.innerHTML = lines.map(l => `<li>${escapeHtml(l)}</li>`).join(``);
+      apply.textContent = pendingImport.kind === `feedback` ? `Apply Feedback` : `Apply Practice File`;
+      panel.hidden = false;
+      panel.scrollIntoView({ block: `center` });
+      apply.focus();
+    }
+
+    function cancelPendingImport() {
+      pendingImport = null;
+      const panel = document.getElementById(`import-review`);
+      if (panel) panel.hidden = true;
+    }
+
+    function applyPendingImport() {
+      if (!pendingImport) return;
+      const { kind, clean, plan } = pendingImport;
+      let done;
+      if (kind === `feedback`) {
+        if (plan.goal) appState.programGoal = Object.assign(createEmptyProgramGoal(), clean.programGoal);
+        if (plan.intakes && plan.intakes.length) appState.intakes = sortByDateDesc([...plan.intakes, ...appState.intakes]);
+        if (plan.notes && plan.notes.length) appState.notes = sortByDateDesc([...plan.notes, ...appState.notes]);
+        (plan.updatedIslands || []).forEach(i => {
+          const mine = appState.islands.find(x => x.id === i.id);
+          if (mine) Object.assign(mine, { title: i.title, body: i.body, bridge: i.bridge, verified: !!i.verified, tiers: i.tiers });
+        });
+        if (plan.newIslands && plan.newIslands.length) appState.islands = [...plan.newIslands, ...appState.islands];
+        (plan.updatedChecks || []).forEach(q => {
+          const mine = appState.delayedQueue.find(x => x.id === q.id);
+          if (mine) Object.assign(mine, { title: q.title, dueDate: q.dueDate, status: q.status, outcome: q.outcome });
+        });
+        if (plan.newChecks && plan.newChecks.length) appState.delayedQueue = [...plan.newChecks, ...appState.delayedQueue];
+        if (plan.errorCounts) appState.errorCounts = Object.assign({}, clean.errorCounts);
+        if (plan.toolFocus) appState.toolFocus = pickToolFlags(clean.toolFocus);
+        if (plan.level) {
+          if (plan.level.cefr) appState.cefr = clean.cefr;
+          if (plan.level.track) appState.track = clean.track;
+          if (plan.level.hoursDone) appState.hoursDone = clean.hoursDone;
+        }
+        appState.lastFeedbackImportedOn = todayIso();
+        done = `Feedback imported. Your own work was kept.`;
+      } else {
+        if (plan.newIslands && plan.newIslands.length) {
+          const drafts = plan.newIslands.map(i => Object.assign({}, i, { verified: false, author: `learner` }));
+          appState.islands = [...drafts, ...appState.islands];
+        }
+        if (plan.audit && plan.audit.length) appState.lifeAudit = sortByDateDesc([...plan.audit, ...appState.lifeAudit]);
+        if (plan.notes && plan.notes.length) appState.notes = sortByDateDesc([...plan.notes, ...appState.notes]);
+        if (plan.routine) appState.routine = clean.routine;
+        if (plan.practiced) appState.toolPracticed = pickToolFlags(clean.toolPracticed);
+        appState.lastPracticeImportedOn = todayIso();
+        done = `Practice file imported. The learner's islands are marked Draft for you to verify.`;
+      }
+      cancelPendingImport();
+      renderAll();
+      persistState();
+      showExchangeNotice(done, `positive`);
+    }
+    // =========================================================================
     // DATA & EVIDENCE CATALOGUE (All strings use backtick template literals)
     // =========================================================================
     const PRESETS = {
@@ -3365,7 +3797,10 @@ lucide/dist/esm/lucide.mjs:
       toolFocus: {},
       toolPracticed: {},
       routine: createNewRoutineWeek(),
-      metronome: { bpm: 60, sound: true }
+      metronome: { bpm: 60, sound: true },
+      // Added in Phase 4
+      lastFeedbackImportedOn: null,
+      lastPracticeImportedOn: null
     };
 
     // Ephemeral runtime timers (never stored in state)
@@ -3434,6 +3869,8 @@ lucide/dist/esm/lucide.mjs:
       renderHeaderDate();
       syncTopControls();
       applyTrainerOnlyVisibility();
+      renderLearnerWelcome();
+      renderExchangeActions();
       renderProgramGoal();
       renderWeeklyRoutine();
       renderKpis();
@@ -4230,7 +4667,7 @@ lucide/dist/esm/lucide.mjs:
     // HOISTED INTERACTION HANDLERS (Always function declarations)
     // =========================================================================
     function setPerspective(role) {
-      appState.perspective = role;
+      appState.perspective = IS_LEARNER_EDITION ? `student` : role; // the learner file has no Trainer Cockpit
       renderAll();
       persistState();
     }
@@ -4530,7 +4967,8 @@ lucide/dist/esm/lucide.mjs:
         body: body,
         bridge: bridge,
         verified: appState.perspective === `trainer`,
-        tiers: tiers
+        tiers: tiers,
+        author: appState.perspective === `trainer` ? `trainer` : `learner` // A8: learner islands go in the practice file
       });
       tEl.value = ``;
       [`input-island-tier1`, `input-island-tier2`, `input-island-tier3`].forEach(id => {
@@ -4639,7 +5077,7 @@ lucide/dist/esm/lucide.mjs:
       const lines = [
         `ADULT PROFESSIONAL ENGLISH COACHING DOSSIER`,
         `Date: ${todayIso()} | CEFR: ${appState.cefr} | Track: ${appState.track} | Hours: ${appState.hoursDone.toFixed(1)}`,
-        `Profile: ${PRESETS[appState.presetKey] ? PRESETS[appState.presetKey].name : appState.industry}`,
+        `Profile: ${IS_LEARNER_EDITION ? `Learner Edition` : PRESETS[appState.presetKey] ? PRESETS[appState.presetKey].name : appState.industry}`,
         ``,
         `--- PROGRAM GOAL (TOOL T1 NEEDS MATRIX) ---`,
         ...programGoalExportLines(),
@@ -4700,8 +5138,10 @@ lucide/dist/esm/lucide.mjs:
     // INITIALIZATION
     // =========================================================================
     async function initWorkbench() {
-      applyPresetData(`finance`);
+      if (IS_LEARNER_EDITION) applyEmptyLearnerData(); // Q6: the learner file starts empty
+      else applyPresetData(`finance`);
       await loadSavedState();
+      if (IS_LEARNER_EDITION) appState.perspective = `student`;
       renderAll();
       renderStorageNotice();
       if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {

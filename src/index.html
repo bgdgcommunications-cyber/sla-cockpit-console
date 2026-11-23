@@ -31,6 +31,7 @@
 
     <!-- SYMMETRY & CONTEXT CONTROL BAR -->
     <section class="control-bar" aria-label="Program and session configuration">
+      <!-- @trainer-edition-only:start -->
       <div class="control-group">
         <span class="field-label" id="lbl-role-mode">Active Perspective</span>
         <div class="segmented" role="group" aria-labelledby="lbl-role-mode">
@@ -44,6 +45,7 @@
           </button>
         </div>
       </div>
+      <!-- @trainer-edition-only:end -->
 
       <div class="control-group">
         <label class="field-label" for="select-cefr">Target CEFR Level</label>
@@ -62,6 +64,7 @@
         </select>
       </div>
 
+      <!-- @trainer-edition-only:start -->
       <div class="control-group">
         <label class="field-label" for="select-preset">Illustrative Learner Profile</label>
         <select id="select-preset" class="field-select" onchange="requestLearnerPreset(this.value)">
@@ -70,6 +73,7 @@
           <option value="architecture">Amélie B. · Architecture &amp; Urbanism (C1)</option>
         </select>
       </div>
+      <!-- @trainer-edition-only:end -->
 
       <div class="control-group">
         <span class="field-label">Dossier Actions</span>
@@ -78,13 +82,23 @@
             <i data-lucide="download" style="width:15px;height:15px;" aria-hidden="true"></i>
             Export Dossier
           </button>
+          <!-- @trainer-edition-only:start -->
           <button type="button" class="btn btn-secondary btn-sm" id="btn-reset-workspace" onclick="resetWorkspace(this)">
             Reset
           </button>
+          <!-- @trainer-edition-only:end -->
         </div>
       </div>
     </section>
 
+    <!-- A8 FEEDBACK FILES: trainer's pair in the Trainer Cockpit, learner's pair in the Student Portal -->
+    <div class="exchange-bar">
+      <span class="figure-sub" id="exchange-status" role="status"></span>
+      <div class="btn-row" id="exchange-actions"></div>
+      <input type="file" id="import-file-input" accept=".json,application/json" hidden onchange="handleImportFile(this)">
+    </div>
+
+    <!-- @trainer-edition-only:start -->
     <!-- PROFILE SWITCH CONFIRMATION -->
     <div id="preset-confirm" class="inline-notice is-warning" role="status" aria-live="polite" hidden>
       <span>Loading this profile replaces the current program goal, intake, notes, islands and delayed checks with its sample data.</span>
@@ -93,15 +107,37 @@
         <button type="button" class="btn btn-secondary" id="btn-preset-cancel" onclick="cancelLearnerPreset()">Cancel</button>
       </div>
     </div>
+    <!-- @trainer-edition-only:end -->
 
     <!-- BROWSER SAVING WARNING (shown only if this browser refuses to save) -->
     <div id="storage-notice" class="inline-notice is-warning" role="status" hidden>
       <span>This browser is not saving your changes (for example, in a private window). Anything you enter will be lost when you close this tab. Use Export Dossier to keep a copy.</span>
     </div>
 
+    <!-- @learner-edition-only:start -->
+    <!-- LEARNER EDITION WELCOME (until the first feedback file is imported) -->
+    <div id="learner-welcome" class="inline-notice" role="status" hidden>
+      <span>Welcome! Import the feedback file from your trainer to load your program goal, notes and practice items.</span>
+    </div>
+    <!-- @learner-edition-only:end -->
+
+    <!-- A8 FEEDBACK FILES: result messages and the review step before importing -->
+    <div id="exchange-notice" class="inline-notice" role="status" hidden></div>
+    <section id="import-review" class="figure-card" aria-labelledby="import-review-heading" hidden>
+      <h3 id="import-review-heading" style="margin:0;">Review before importing</h3>
+      <p class="figure-sub" style="margin:0;">Nothing you created will be deleted.</p>
+      <ul id="import-review-lines" class="import-review-lines"></ul>
+      <div class="btn-row">
+        <button type="button" class="btn btn-primary" id="btn-apply-import" onclick="applyPendingImport()">Apply Feedback</button>
+        <button type="button" class="btn btn-secondary" id="btn-cancel-import" onclick="cancelPendingImport()">Cancel</button>
+      </div>
+    </section>
+
     <!-- PERSISTENCE & JUMP NAV -->
     <nav class="jump-nav" aria-label="Workbench modules">
+      <!-- @trainer-edition-only:start -->
       <a class="jump-link" href="#sec-intake" data-trainer-only><span class="jump-num">00</span> Diagnostic Intake</a>
+      <!-- @trainer-edition-only:end -->
       <a class="jump-link" href="#sec-caf"><span class="jump-num">01</span> CAF Cognitive Cockpit</a>
       <a class="jump-link" href="#sec-fading"><span class="jump-num">02</span> 4-Stage Support Fading</a>
       <a class="jump-link" href="#sec-fsi"><span class="jump-num">03</span> FSI Drills &amp; Language Islands</a>
@@ -160,6 +196,7 @@
       </div>
     </section>
 
+    <!-- @trainer-edition-only:start -->
     <!-- =================================================================== -->
     <!-- 00. 15-MINUTE DIAGNOSTIC INTAKE PROTOCOL (Trainer Cockpit only)      -->
     <!-- =================================================================== -->
@@ -210,6 +247,7 @@
         <span id="intake-save-msg" role="status" style="font-size:0.8125rem; color:var(--positive);"></span>
       </div>
     </section>
+    <!-- @trainer-edition-only:end -->
 
     <!-- =================================================================== -->
     <!-- 01. COGNITIVE SLA COCKPIT & DYNAMIC CAF BALANCER                     -->
@@ -641,6 +679,7 @@
               <tbody id="diagnostic-notes-body"></tbody>
             </table>
           </div>
+          <!-- @trainer-edition-only:start -->
           <div class="aside-box">
             <h3 id="note-form-title">Add Diagnostic Entry</h3>
             <div style="display:grid; gap:var(--space-sm); margin-top:var(--space-sm);">
@@ -660,6 +699,19 @@
               <button type="button" class="btn btn-primary btn-sm" onclick="addDiagnosticNote()">Save Entry</button>
             </div>
           </div>
+          <!-- @trainer-edition-only:end -->
+          <!-- @learner-edition-only:start -->
+          <div class="aside-box">
+            <h3 id="selfeval-form-title">Add Self-Evaluation Note</h3>
+            <div style="display:grid; gap:var(--space-sm); margin-top:var(--space-sm);">
+              <div class="control-group">
+                <label class="field-label" for="input-selfeval-text">What went well, and what to work on next</label>
+                <textarea id="input-selfeval-text" class="field-textarea"></textarea>
+              </div>
+              <button type="button" class="btn btn-primary" id="btn-save-selfeval" onclick="addSelfEvaluationNote()">Save Note</button>
+            </div>
+          </div>
+          <!-- @learner-edition-only:end -->
         </div>
       </div>
     </section>
@@ -684,6 +736,7 @@
 
   <api-shim></api-shim>
   <script>
+<!-- @edition -->
 <!-- @include js/dates.js -->
 <!-- @include js/storage.js -->
 <!-- @include js/sound.js -->
@@ -694,6 +747,8 @@
 <!-- @include js/tools.js -->
 <!-- @include js/metronome.js -->
 <!-- @include js/routine.js -->
+<!-- @include js/edition.js -->
+<!-- @include js/exchange.js -->
 <!-- @include js/app.js -->
   </script>
 </body>

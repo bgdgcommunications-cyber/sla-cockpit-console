@@ -164,25 +164,54 @@ function replaceMarker(html, marker, replacement) {
   return html.replace(re, () => replacement);
 }
 
+// Two editions are built from the same source (A10):
+//   trainer → dist/index.html   (everything)
+//   learner → dist/learner.html (Student Portal only; trainer-only parts removed)
+// In src/index.html, blocks between
+//   <!-- @trainer-edition-only:start --> … <!-- @trainer-edition-only:end -->
+// are left out of the learner file, and blocks between
+//   <!-- @learner-edition-only:start --> … <!-- @learner-edition-only:end -->
+// are left out of the trainer file. This prevents mistakes; it is not security.
+const EDITIONS = [
+  { id: 'trainer', file: 'index.html' },
+  { id: 'learner', file: 'learner.html', title: 'Adult Professional English Coaching & Practice Workbench · Learner Edition' } // W37
+];
+
+function applyEditionBlocks(html, edition) {
+  const block = (name) => new RegExp(`^[ \\t]*<!-- @${name}:start -->\\n[\\s\\S]*?^[ \\t]*<!-- @${name}:end -->\\n`, 'gm');
+  const markerLines = (name) => new RegExp(`^[ \\t]*<!-- @${name}:(start|end) -->\\n`, 'gm');
+  const drop = edition === 'learner' ? 'trainer-edition-only' : 'learner-edition-only';
+  const keep = edition === 'learner' ? 'learner-edition-only' : 'trainer-edition-only';
+  return html.replace(block(drop), '').replace(markerLines(keep), '');
+}
+
 async function build() {
-  let html = readFileSync(join(SRC, 'index.html'), 'utf8');
-
-  html = html.replace(/^[ \t]*<!-- @include (\S+) -->\n/gm, (_line, relPath) => readSource(relPath));
-  html = replaceMarker(html, '@fonts', buildFontsStyle());
+  const template = readFileSync(join(SRC, 'index.html'), 'utf8');
+  const fonts = buildFontsStyle();
   const lucide = await buildLucideScript();
-  html = replaceMarker(html, '@vendor lucide', lucide.tag);
-  html = replaceMarker(html, '@vendor chart.js', buildChartScript());
-
-  const leftover = /<!-- @(include|fonts|vendor)\b[^>]*-->/.exec(html);
-  if (leftover) throw new Error(`Unexpanded build marker: ${leftover[0]}`);
-  if (/https?:\/\/(fonts\.googleapis|fonts\.gstatic|unpkg|cdn\.jsdelivr)/.test(html)) {
-    throw new Error('The built file still points to an outside website. It must work offline.');
-  }
-
+  const chart = buildChartScript();
   mkdirSync(DIST, { recursive: true });
-  writeFileSync(join(DIST, 'index.html'), html, 'utf8');
-  const kb = (Buffer.byteLength(html, 'utf8') / 1024).toFixed(1);
-  console.log(`Built dist/index.html (${kb} KB). Icons: ${lucide.iconNames.join(', ')}`);
+
+  for (const edition of EDITIONS) {
+    let html = applyEditionBlocks(template, edition.id);
+    html = replaceMarker(html, '@edition', `    const APP_EDITION = \`${edition.id}\`;\n`);
+    html = html.replace(/^[ \t]*<!-- @include (\S+) -->\n/gm, (_line, relPath) => readSource(relPath));
+    html = replaceMarker(html, '@fonts', fonts);
+    html = replaceMarker(html, '@vendor lucide', lucide.tag);
+    html = replaceMarker(html, '@vendor chart.js', chart);
+    if (edition.title) html = html.replace(/<title>[^<]*<\/title>/, () => `<title>${edition.title}</title>`);
+
+    const leftover = /<!-- @(include|fonts|vendor|edition|trainer-edition-only|learner-edition-only)\b[^>]*-->/.exec(html);
+    if (leftover) throw new Error(`Unexpanded build marker in ${edition.file}: ${leftover[0]}`);
+    if (/https?:\/\/(fonts\.googleapis|fonts\.gstatic|unpkg|cdn\.jsdelivr)/.test(html)) {
+      throw new Error(`${edition.file} still points to an outside website. It must work offline.`);
+    }
+
+    writeFileSync(join(DIST, edition.file), html, 'utf8');
+    const kb = (Buffer.byteLength(html, 'utf8') / 1024).toFixed(1);
+    console.log(`Built dist/${edition.file} (${edition.id} edition, ${kb} KB)`);
+  }
+  console.log(`Icons: ${lucide.iconNames.join(', ')}`);
 }
 
 build().catch((err) => {
