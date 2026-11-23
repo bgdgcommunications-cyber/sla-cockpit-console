@@ -334,7 +334,12 @@
       pragmaticTone: `neutral`,
       hoursDone: 6.0,
       delayedQueue: [],
-      notes: []
+      notes: [],
+      // Added in Phase 2
+      programGoal: createEmptyProgramGoal(),
+      intakeDraft: createEmptyIntakeDraft(),
+      intakes: [],
+      chimeOn: true
     };
 
     // Ephemeral runtime timers (never stored in state)
@@ -389,6 +394,11 @@
       appState.delayedQueue = p.delayedQueue.map(d => Object.assign({}, d, { dueDate: shiftIsoDate(d.dueDate, shift) }));
       appState.notes = p.notes.map(n => Object.assign({}, n, { date: shiftIsoDate(n.date, shift) }));
       appState.workplaceDraft = INDUSTRY_WORKBENCH[p.industry].sample;
+      // The program goal and intake belong to the learner, so a new profile starts without them.
+      appState.programGoal = createEmptyProgramGoal();
+      appState.intakeDraft = createEmptyIntakeDraft();
+      appState.intakes = [];
+      resetIntakeRuntime();
     }
 
     // =========================================================================
@@ -397,8 +407,11 @@
     function renderAll() {
       renderHeaderDate();
       syncTopControls();
+      applyTrainerOnlyVisibility();
+      renderProgramGoal();
       renderKpis();
       renderRoleLenses();
+      renderIntakeSection();
       renderCafSection();
       renderFadingSection();
       renderFsiSection();
@@ -410,6 +423,12 @@
       if (window.lucide && typeof window.lucide.createIcons === `function`) {
         window.lucide.createIcons();
       }
+    }
+
+    // Elements marked data-trainer-only (module 00 and its jump link) are hidden in the Student Portal.
+    function applyTrainerOnlyVisibility() {
+      const isTrainer = appState.perspective === `trainer`;
+      document.querySelectorAll(`[data-trainer-only]`).forEach(el => { el.hidden = !isTrainer; });
     }
 
     function renderHeaderDate() {
@@ -755,6 +774,7 @@
                 <li><strong>Tier 2 Model:</strong> Supply brief target contrast, then immediately require a new uncued sentence.</li>
               </ol>
             </div>
+            ${appState.perspective === `trainer` ? renderPromptCueBlock() : ``}
             <div class="btn-row" style="margin-top:var(--space-md);">
               <button type="button" class="btn btn-primary btn-sm" onclick="selectFadingStage(4)">Schedule 14-Day Check &rarr; Stage 4</button>
             </div>
@@ -1374,6 +1394,17 @@
       const item = appState.delayedQueue.find(q => q.id === id);
       if (!item) return;
       item.outcome = outcome;
+      // A3: a failed delayed check sends Support Fading back to Stage 2 (User Guide 3.2).
+      const notice = document.getElementById(`delayed-queue-notice`);
+      if (outcome === `Re-teach`) {
+        appState.fadingStage = 2;
+        if (notice) {
+          notice.textContent = `Re-teach: '${item.title}' was not retained. Support Fading is back at Stage 2 (Independent Execution) for a new changed task.`;
+          notice.hidden = false;
+        }
+      } else if (notice) {
+        notice.hidden = true;
+      }
       renderKpis();
       renderFadingSection();
       persistState();
@@ -1595,16 +1626,6 @@
         return;
       }
       downloadTextFile(filename, lines.join(`\n`), `text/plain`);
-    }
-
-    // Filled in by the Tool T1 Needs Matrix (Phase 2).
-    function programGoalExportLines() {
-      return [`Not recorded yet.`];
-    }
-
-    // Filled in by the Diagnostic Intake (Phase 2).
-    function intakeSummaryExportLines() {
-      return [`Not recorded yet.`];
     }
 
     function resetWorkspace(btn) {

@@ -2,6 +2,41 @@
 
 A plain-English record of what changed in the Executive English SLA Cockpit & Coaching Console, newest first.
 
+## Phase 2: Diagnostic Intake, Program Goal, Prompt Cue (November 23, 2026)
+
+All teaching content and wording were approved by Sam on November 23, 2026 (see `docs/review-phase-2-and-teaching-content.md`).
+
+### A1 Diagnostic Intake (new module 00, Trainer Cockpit only)
+- New first module, "15-Minute Diagnostic Intake Protocol", following User Guide 2.1. It is hidden in the Student Portal.
+- Four phase buttons, each with its own countdown (3, 7, 3 and 2 minutes).
+- **Phase 1:** Syllable Timing and Glottal Elision flags.
+- **Phase 2:** a workplace scenario card for the selected CEFR level (B1, B2 or C1), three 1–5 sliders, and a freezing stopwatch. Click "Learner Freezes" and "Learner Resumes"; it keeps the longest pause in seconds.
+- **Phase 3:** the guide's three contrastive probes, each with a hidden target answer and Correct / Partly / Not yet buttons. "Took a decision" is scored as Partly.
+- **Phase 4:** the Tool T1 Needs Matrix, shared with the Program Goal card.
+- **Save Intake:**
+  - Adds a summary to the Diagnostic Notes log and to Export Dossier.
+  - Adds flagged problems to the matching error counts ("Partly" and "Not yet" both count).
+  - Then locks, so nothing is counted twice. "Start New Intake" clears the form.
+- An intake in progress survives closing the tab.
+
+### A2 Program Goal (Tool T1 Needs Matrix)
+- New "Program Goal" card near the top: Target Audience, Observable Action, Execution Conditions, Mastery Criteria. The guide's examples appear as grey hints.
+- Editable in the Trainer Cockpit; read-only in the Student Portal, with a short message while it is still empty.
+- Included in Export Dossier.
+- Loading a different sample profile now also clears the program goal and intake. The confirmation wording says so.
+
+### A3 Prompt Cue and automatic stage rules
+- **Stage 3, Trainer Cockpit:**
+  - **Prompt Cue** briefly lights the panel gold, plays a soft chime (Chime On / Off is remembered) and starts the 3-second silent pause.
+  - **Self-repaired** schedules the delayed check (7 or 14 days, 14 by default, with an editable task name), logs a "3s Self-Repair" note and moves to Stage 4.
+  - **Needed a model** logs a "Coached Model Needed" note and stays in Stage 3.
+- The Student Portal keeps the plain 3-second timer.
+- **Re-teach** in the scheduler now also sends Support Fading back to Stage 2, with a short notice.
+
+### Checks
+- 108 automated checks pass in Chrome, Edge and WebKit (Safari's engine).
+- Apart from the new card and module, the page is still pixel-identical to the original, except for the Phase 1 status wording.
+
 ## Phase 1: Foundation fixes (November 23, 2026)
 
 ### Saving in this browser (0.1)

@@ -867,6 +867,30 @@ lucide/dist/esm/lucide.mjs:
       user-select: none;
     }
 
+    /* Program Goal · Tool T1 Needs Matrix */
+    .goal-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr));
+      gap: var(--space-md);
+      margin: var(--space-xs) 0 0 0;
+    }
+    textarea.field-textarea.goal-textarea { min-height: 88px; }
+    .goal-readonly dd { margin: 0; }
+    .goal-value {
+      margin: var(--space-xs) 0 0 0;
+      font-size: 0.875rem;
+      white-space: pre-wrap;
+    }
+
+    /* Stage 3 Prompt Cue: brief gold highlight on the stage panel */
+    #fading-stage-detail {
+      transition: background-color var(--dur-short) var(--ease-out), box-shadow var(--dur-short) var(--ease-out);
+    }
+    #fading-stage-detail.is-cued {
+      background: var(--tint-gold);
+      box-shadow: 0 0 0 3px var(--primary-container);
+    }
+
     .footer-dossier {
       border-top: var(--section-rule);
       padding-top: var(--space-lg);
@@ -977,7 +1001,7 @@ lucide/dist/esm/lucide.mjs:
 
     <!-- PROFILE SWITCH CONFIRMATION -->
     <div id="preset-confirm" class="inline-notice is-warning" role="status" aria-live="polite" hidden>
-      <span>Loading this profile replaces the current notes, islands and delayed checks with its samples.</span>
+      <span>Loading this profile replaces the current program goal, intake, notes, islands and delayed checks with its sample data.</span>
       <div class="btn-row">
         <button type="button" class="btn btn-primary" id="btn-preset-confirm" onclick="confirmLearnerPreset()">Load Profile</button>
         <button type="button" class="btn btn-secondary" id="btn-preset-cancel" onclick="cancelLearnerPreset()">Cancel</button>
@@ -991,12 +1015,23 @@ lucide/dist/esm/lucide.mjs:
 
     <!-- PERSISTENCE & JUMP NAV -->
     <nav class="jump-nav" aria-label="Workbench modules">
+      <a class="jump-link" href="#sec-intake" data-trainer-only><span class="jump-num">00</span> Diagnostic Intake</a>
       <a class="jump-link" href="#sec-caf"><span class="jump-num">01</span> CAF Cognitive Cockpit</a>
       <a class="jump-link" href="#sec-fading"><span class="jump-num">02</span> 4-Stage Support Fading</a>
       <a class="jump-link" href="#sec-fsi"><span class="jump-num">03</span> FSI Drills &amp; Language Islands</a>
       <a class="jump-link" href="#sec-workbench"><span class="jump-num">04</span> 70/30 Workplace Workbench</a>
       <a class="jump-link" href="#sec-pacing"><span class="jump-num">05</span> Pacing &amp; Analytics</a>
     </nav>
+
+    <!-- PROGRAM GOAL · TOOL T1 NEEDS MATRIX (editable for trainer, read-only for learner) -->
+    <section id="program-goal" class="figure-card is-accent" aria-labelledby="program-goal-heading">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:var(--space-sm);">
+        <h3 id="program-goal-heading" style="margin:0;">Program Goal</h3>
+        <span class="tag tag-petrol">Tool T1 Needs Matrix</span>
+      </div>
+      <p class="figure-sub" id="program-goal-note" style="margin:0;"></p>
+      <div id="program-goal-body"></div>
+    </section>
 
     <!-- TOP-LINE KPI SUMMARY CARDS -->
     <section class="kpi-grid" aria-label="Program status overview">
@@ -1019,6 +1054,57 @@ lucide/dist/esm/lucide.mjs:
         <span class="field-label">Automated Islands &amp; Buffer</span>
         <div class="value" id="kpi-islands-val">3 Islands · 2.4s</div>
         <div class="figure-sub" id="kpi-islands-sub">Target starter latency &lt; 3.0s</div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 00. 15-MINUTE DIAGNOSTIC INTAKE PROTOCOL (Trainer Cockpit only)      -->
+    <!-- =================================================================== -->
+    <section id="sec-intake" class="section-block" data-trainer-only>
+      <div class="section-header-row">
+        <div class="section-title-group">
+          <span class="index-num">00</span>
+          <h2 class="section-heading">15-Minute Diagnostic Intake Protocol</h2>
+        </div>
+        <span class="tag tag-neutral">Trainer Only · 15 Minutes</span>
+      </div>
+      <p class="section-deck">Run once before a new 20-hour or 35-hour program. Four timed phases replace subjective conversational impressions with a standardized benchmark.</p>
+
+      <div class="role-lens-strip is-trainer">
+        <span><strong>Trainer Cockpit View:</strong> Work through the four phases in order. Flags, scores and probe results reach the Diagnostic Notes log and error counts only when you click Save Intake.</span>
+      </div>
+
+      <div class="pipeline-grid" role="group" aria-label="Diagnostic intake phases">
+        <button type="button" class="stage-node" id="intake-phase-btn-1" onclick="selectIntakePhase(1)">
+          <span class="field-label">Phase 01 · 3 min</span>
+          <strong>Spontaneous Fluency Baseline</strong>
+          <span class="figure-sub">Warm-up on current responsibilities. Monitor prosody; do not interrupt.</span>
+        </button>
+        <button type="button" class="stage-node" id="intake-phase-btn-2" onclick="selectIntakePhase(2)">
+          <span class="field-label">Phase 02 · 7 min</span>
+          <strong>Workplace Scenario Card</strong>
+          <span class="figure-sub">Unassisted dilemma. Score three dimensions and time any freezing.</span>
+        </button>
+        <button type="button" class="stage-node" id="intake-phase-btn-3" onclick="selectIntakePhase(3)">
+          <span class="field-label">Phase 03 · 3 min</span>
+          <strong>Contrastive Hurdle Probe</strong>
+          <span class="figure-sub">Three rapid prompts to test explicit transfer awareness.</span>
+        </button>
+        <button type="button" class="stage-node" id="intake-phase-btn-4" onclick="selectIntakePhase(4)">
+          <span class="field-label">Phase 04 · 2 min</span>
+          <strong>Objective Triangulation (Tool T1)</strong>
+          <span class="figure-sub">Agree the program's capstone workplace outcome.</span>
+        </button>
+      </div>
+
+      <div class="figure-card" id="intake-phase-detail">
+        <!-- Populated dynamically -->
+      </div>
+
+      <div class="btn-row">
+        <button type="button" class="btn btn-primary" id="btn-save-intake" onclick="saveIntake()">Save Intake</button>
+        <button type="button" class="btn btn-secondary" id="btn-new-intake" onclick="startNewIntake()" hidden>Start New Intake</button>
+        <span id="intake-save-msg" role="status" style="font-size:0.8125rem; color:var(--positive);"></span>
       </div>
     </section>
 
@@ -1170,6 +1256,7 @@ lucide/dist/esm/lucide.mjs:
               <tbody id="delayed-queue-body"></tbody>
             </table>
           </div>
+          <div id="delayed-queue-notice" class="inline-notice is-warning" role="status" style="margin-top:var(--space-sm);" hidden></div>
         </div>
       </div>
     </section>
@@ -1489,7 +1576,7 @@ lucide/dist/esm/lucide.mjs:
     // Everywhere else: this browser's localStorage, saved on every change.
     // =========================================================================
     const STORAGE_KEY = `sla-cockpit-console:state`;
-    const STATE_SCHEMA_VERSION = 1;
+    const STATE_SCHEMA_VERSION = 2; // 1: Phase 1 · 2: Phase 2 (program goal, intake, chime)
     let browserStorageStatus = `unknown`; // `notebook` | `ok` | `unavailable`
 
     function hasNotebookApi(method) {
@@ -1588,6 +1675,16 @@ lucide/dist/esm/lucide.mjs:
         .filter(isPlainObject)
         .map(n => Object.assign({}, n, { date: text(n.date), focus: text(n.focus), support: text(n.support), text: text(n.text) }));
 
+      // Added in Phase 2: program goal, diagnostic intake, prompt-cue chime
+      const goal = createEmptyProgramGoal();
+      if (isPlainObject(saved.programGoal)) Object.keys(goal).forEach(k => { goal[k] = text(saved.programGoal[k]); });
+      s.programGoal = goal;
+      s.intakeDraft = migrateIntakeDraft(saved.intakeDraft);
+      s.intakes = (Array.isArray(saved.intakes) ? saved.intakes : [])
+        .filter(isPlainObject)
+        .map(i => ({ date: text(i.date), cefr: text(i.cefr), summary: text(i.summary) }));
+      s.chimeOn = saved.chimeOn !== false;
+
       s.schemaVersion = STATE_SCHEMA_VERSION;
       return s;
     }
@@ -1644,6 +1741,720 @@ lucide/dist/esm/lucide.mjs:
       link.click();
       link.remove();
       setTimeout(() => URL.revokeObjectURL(url), 2000);
+    }
+    // =========================================================================
+    // SOUND
+    // Tones are generated in the browser (Web Audio): no audio files, nothing
+    // downloaded or sent anywhere. Browsers only allow sound after a click,
+    // so these are only called from button handlers.
+    // =========================================================================
+    let sharedAudioContext = null;
+
+    function getAudioContext() {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return null;
+      try {
+        if (!sharedAudioContext) sharedAudioContext = new Ctx();
+        if (sharedAudioContext.state === `suspended`) sharedAudioContext.resume();
+        return sharedAudioContext;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    // A short, soft two-note chime (about half a second), used by the Prompt Cue.
+    function playSoftChime() {
+      const ctx = getAudioContext();
+      if (!ctx) return false;
+      const t = ctx.currentTime + 0.01;
+      [[880, 0.08], [1320, 0.035]].forEach(([freq, peak]) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = `sine`;
+        osc.frequency.setValueAtTime(freq, t);
+        gain.gain.setValueAtTime(0.0001, t);
+        gain.gain.exponentialRampToValueAtTime(peak, t + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.6);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(t);
+        osc.stop(t + 0.65);
+      });
+      return true;
+    }
+    // =========================================================================
+    // PROGRAM GOAL · TOOL T1 NEEDS MATRIX (A2)
+    // Editable in the Trainer Cockpit (card + Intake Phase 4), read-only in
+    // the Student Portal. Hints are the User Guide 2.1 examples.
+    // =========================================================================
+    const PROGRAM_GOAL_FIELDS = [
+      { key: `audience`, label: `Target Audience`, hint: `e.g., Anglo-American C-suite executives, non-native European supplier teams` },
+      { key: `action`, label: `Observable Action`, hint: `e.g., Defend budget discrepancies during quarterly audit calls` },
+      { key: `conditions`, label: `Execution Conditions`, hint: `e.g., Unassisted oral delivery under real-time questioning without notes` },
+      { key: `criteria`, label: `Mastery Criteria`, hint: `e.g., Zero critical adverb placement errors, successful deployment of three pragmatic hedges, and unassisted recovery from listener interruptions` }
+    ];
+
+    function createEmptyProgramGoal() {
+      return { audience: ``, action: ``, conditions: ``, criteria: `` };
+    }
+
+    function programGoalIsEmpty(goal) {
+      return PROGRAM_GOAL_FIELDS.every(f => !String((goal && goal[f.key]) || ``).trim());
+    }
+
+    // The four editable boxes. Used on the Program Goal card and in Intake Phase 4;
+    // both stay in step because each box is tagged with data-goal-field.
+    function programGoalFieldsHtml(idPrefix) {
+      return `
+        <div class="goal-grid">
+          ${PROGRAM_GOAL_FIELDS.map(f => `
+            <div class="control-group">
+              <label class="field-label" for="${idPrefix}-${f.key}">${f.label}</label>
+              <textarea id="${idPrefix}-${f.key}" class="field-textarea goal-textarea" data-goal-field="${f.key}" placeholder="${escapeHtml(f.hint)}" oninput="updateProgramGoalField('${f.key}', this)">${escapeHtml(appState.programGoal[f.key] || ``)}</textarea>
+            </div>
+          `).join(``)}
+        </div>
+      `;
+    }
+
+    function renderProgramGoal() {
+      const note = document.getElementById(`program-goal-note`);
+      const body = document.getElementById(`program-goal-body`);
+      if (!note || !body) return;
+      const goal = appState.programGoal;
+      let noteText = ``;
+
+      if (appState.perspective === `trainer`) {
+        noteText = `Agreed with the learner in Phase 4 of the Diagnostic Intake. Edit any time; the learner sees it read-only.`;
+        body.innerHTML = programGoalFieldsHtml(`goal`);
+      } else if (programGoalIsEmpty(goal)) {
+        noteText = `Your trainer will set your program goal with you in your first session.`;
+        body.innerHTML = ``;
+      } else {
+        body.innerHTML = `
+          <dl class="goal-grid goal-readonly">
+            ${PROGRAM_GOAL_FIELDS.map(f => `
+              <div>
+                <dt class="field-label">${f.label}</dt>
+                <dd class="goal-value">${escapeHtml(String(goal[f.key] || ``).trim() || `—`)}</dd>
+              </div>
+            `).join(``)}
+          </dl>
+        `;
+      }
+      note.textContent = noteText;
+      note.hidden = !noteText;
+    }
+
+    function updateProgramGoalField(key, sourceEl) {
+      appState.programGoal[key] = sourceEl.value;
+      document.querySelectorAll(`[data-goal-field="${key}"]`).forEach(el => {
+        if (el !== sourceEl && el.value !== sourceEl.value) el.value = sourceEl.value;
+      });
+      persistState();
+    }
+
+    // Export Dossier section: "--- PROGRAM GOAL (TOOL T1 NEEDS MATRIX) ---"
+    function programGoalExportLines() {
+      if (programGoalIsEmpty(appState.programGoal)) return [`Not recorded yet.`];
+      return PROGRAM_GOAL_FIELDS.map(f => {
+        const value = String(appState.programGoal[f.key] || ``).replace(/\s*\n\s*/g, ` `).trim();
+        return `${f.label}: ${value || `—`}`;
+      });
+    }
+    // =========================================================================
+    // 00 · 15-MINUTE DIAGNOSTIC INTAKE PROTOCOL (A1, Trainer Cockpit only)
+    // Follows User Guide 2.1. Content approved by Sam on 2026-11-23:
+    // scenario cards T1–T3, probe targets T4–T6, wording W1–W13.
+    // =========================================================================
+    const INTAKE_PHASE_SECONDS = { 1: 180, 2: 420, 3: 180, 4: 120 };
+
+    const INTAKE_PHASE_TITLES = {
+      1: `Phase 01 · Spontaneous Fluency Baseline (3 min)`,
+      2: `Phase 02 · Workplace Scenario Card (7 min)`,
+      3: `Phase 03 · Contrastive Hurdle Probe (3 min)`,
+      4: `Phase 04 · Objective Triangulation, Tool T1 (2 min)`
+    };
+
+    // Phase 1 flags → the matching French-L1 error count on Save Intake
+    const INTAKE_FLAGS = [
+      { key: `syllableTiming`, label: `Syllable Timing`, detail: `syllable-timed flatness`, errorTag: `rhythm`, summary: `syllable timing` },
+      { key: `glottalElision`, label: `Glottal Elision`, detail: `drops initial /h/ ('otel, 'ave)`, errorTag: `h_elision`, summary: `glottal elision` }
+    ];
+
+    // Phase 2 scoring sliders (User Guide 2.1 dimension names)
+    const INTAKE_SCORES = [
+      { key: `intelligibility`, label: `Acoustic Intelligibility & Word Stress`, summary: `intelligibility & word stress` },
+      { key: `structure`, label: `Structural Stability & Adverb Placement`, summary: `structural stability & adverb placement` },
+      { key: `pragmatics`, label: `Pragmatic Softening & Hedging`, summary: `pragmatic softening & hedging` }
+    ];
+
+    // Phase 2 scenario cards, one per CEFR level (T1–T3)
+    const INTAKE_SCENARIOS = {
+      B1: {
+        title: `A Three-Week Delay on an Installation`,
+        situation: `You manage the installation of new office equipment for a client in Manchester. Your supplier delivered the wrong model, so the go-live date moves from March 4 to March 25. The client calls to ask how the project is going.`,
+        task: `Explain what happened and give the new date. Apologize, and offer one thing you can do to help the client in the meantime.`
+      },
+      B2: {
+        title: `A Delayed Client Dashboard`,
+        situation: `Your team is building a reporting dashboard for a client in Chicago. Their IT department took two weeks longer than planned to give you access to the data, and testing then revealed a data-quality problem. Delivery moves three weeks later than agreed. The client's project lead is frustrated and asks who is responsible.`,
+        task: `Explain both causes without blaming the client directly, give the revised timeline, and propose one measure to protect the next milestone. Keep the tone cooperative.`
+      },
+      C1: {
+        title: `Renegotiating a Delayed Go-Live`,
+        situation: `You lead a system migration for a US client. A regulatory review in France has paused the data transfer, pushing the go-live back three weeks. The delay may trigger a late-delivery penalty in the contract, and the client's VP of Operations wants a firm date and an explanation of what went wrong.`,
+        task: `Explain the delay and the uncertainty around the new date, defend how your team handled the issue, and negotiate a way forward (for example, a phased go-live) without committing to a date you cannot guarantee.`
+      }
+    };
+
+    // Phase 3 contrastive probes: User Guide 2.1 wording, targets T4–T6
+    const INTAKE_PROBES = [
+      {
+        key: `makeTake`,
+        prompt: `How would you express 'J'ai pris une décision hier'?`,
+        assesses: `Assessing make vs. take collocation.`,
+        target: `"I made a decision yesterday."`,
+        listenFor: `"I took a decision." Score this as Partly: it is accepted in British English.`,
+        errorTag: `makedo`,
+        addsTo: `Adds to: Make / Do & Faire Calques`,
+        summary: `make vs. take`
+      },
+      {
+        key: `adverb`,
+        prompt: `How would you translate 'J'aime beaucoup cette stratégie'?`,
+        assesses: `Assessing verb-adverb-object syntax.`,
+        target: `"I really like this strategy." or "I like this strategy very much."`,
+        listenFor: `"I like very much this strategy."`,
+        errorTag: `adverb`,
+        addsTo: `Adds to: Adverb Placement`,
+        summary: `verb–adverb–object`
+      },
+      {
+        key: `softening`,
+        prompt: `Softening check: Rephrase 'Send me the audit report before noon' for a senior executive.`,
+        assesses: ``,
+        target: `Any of: "Could you send me the audit report before noon, please?" · "Would it be possible to have the audit report by noon?" · "I was wondering if you could send me the audit report before noon."`,
+        listenFor: `a bare imperative, or "please" added to an otherwise unchanged command.`,
+        errorTag: null,
+        addsTo: `Recorded in the intake summary only.`,
+        summary: `softening`
+      }
+    ];
+
+    const INTAKE_RESULTS = [
+      { key: `correct`, label: `Correct`, summary: `correct` },
+      { key: `partly`, label: `Partly`, summary: `partly` },
+      { key: `notyet`, label: `Not yet`, summary: `not yet` }
+    ];
+
+    function createEmptyIntakeDraft() {
+      return {
+        phase: 1,
+        flags: { syllableTiming: false, glottalElision: false },
+        scores: { intelligibility: 3, structure: 3, pragmatics: 3 },
+        longestPauseSec: 0,
+        pausesTimed: 0,
+        probes: { makeTake: null, adverb: null, softening: null },
+        savedOn: null
+      };
+    }
+
+    // Accepts a saved draft from any version and returns a complete, valid one.
+    function migrateIntakeDraft(saved) {
+      const d = createEmptyIntakeDraft();
+      if (!isPlainObject(saved)) return d;
+      if ([1, 2, 3, 4].includes(saved.phase)) d.phase = saved.phase;
+      if (isPlainObject(saved.flags)) Object.keys(d.flags).forEach(k => { d.flags[k] = !!saved.flags[k]; });
+      if (isPlainObject(saved.scores)) {
+        Object.keys(d.scores).forEach(k => {
+          const n = Number(saved.scores[k]);
+          if (Number.isInteger(n) && n >= 1 && n <= 5) d.scores[k] = n;
+        });
+      }
+      const longest = Number(saved.longestPauseSec);
+      if (Number.isFinite(longest) && longest >= 0) d.longestPauseSec = longest;
+      const count = Number(saved.pausesTimed);
+      if (Number.isInteger(count) && count >= 0) d.pausesTimed = count;
+      if (isPlainObject(saved.probes)) {
+        Object.keys(d.probes).forEach(k => {
+          if (INTAKE_RESULTS.some(r => r.key === saved.probes[k])) d.probes[k] = saved.probes[k];
+        });
+      }
+      if (typeof saved.savedOn === `string` && parseLocalIsoDate(saved.savedOn)) d.savedOn = saved.savedOn;
+      return d;
+    }
+
+    // Ephemeral timers (never saved)
+    const intakeSecondsLeft = Object.assign({}, INTAKE_PHASE_SECONDS);
+    let intakeTimerId = null;
+    let freezeStartedAt = null;
+    let freezeTickId = null;
+    let lastFreezeSec = 0;
+
+    // -------------------------------------------------------------------------
+    // Rendering
+    // -------------------------------------------------------------------------
+    function renderIntakeSection() {
+      if (appState.perspective !== `trainer`) return;
+      const d = appState.intakeDraft;
+      for (let i = 1; i <= 4; i++) {
+        const node = document.getElementById(`intake-phase-btn-${i}`);
+        if (node) {
+          node.classList.toggle(`is-current`, d.phase === i);
+          node.setAttribute(`aria-pressed`, String(d.phase === i));
+        }
+      }
+
+      const detail = document.getElementById(`intake-phase-detail`);
+      if (detail) {
+        const body = d.phase === 1 ? intakePhase1Html(d)
+          : d.phase === 2 ? intakePhase2Html(d)
+          : d.phase === 3 ? intakePhase3Html(d)
+          : intakePhase4Html();
+        detail.innerHTML = `
+          <h3 style="margin:0;">${INTAKE_PHASE_TITLES[d.phase]}</h3>
+          ${body}
+        `;
+      }
+
+      const saveBtn = document.getElementById(`btn-save-intake`);
+      const newBtn = document.getElementById(`btn-new-intake`);
+      const msg = document.getElementById(`intake-save-msg`);
+      if (saveBtn) saveBtn.disabled = !!d.savedOn;
+      if (newBtn) newBtn.hidden = !d.savedOn;
+      if (msg) {
+        msg.textContent = d.savedOn
+          ? `Intake saved on ${d.savedOn}: summary added to the Diagnostic Notes log and error counts updated.`
+          : ``;
+      }
+    }
+
+    function intakeTimerHtml() {
+      const secs = intakeSecondsLeft[appState.intakeDraft.phase];
+      return `
+        <div class="timer-box" style="margin-top:var(--space-md);">
+          <div>
+            <span class="field-label">Phase Countdown</span>
+            <div class="timer-digits ${secs <= 10 ? `is-urgent` : ``}" id="intake-timer-display">${formatSeconds(secs)}</div>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary" id="btn-intake-timer" onclick="toggleIntakeTimer()">${intakeTimerId ? `Pause` : `Start Timer`}</button>
+            <button type="button" class="btn btn-secondary" onclick="resetIntakeTimer()">Reset</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function intakePhase1Html(d) {
+      return `
+        <p style="font-size:0.875rem; color:var(--on-surface-variant); margin:var(--space-xs) 0 0 0;">
+          Ask the learner to introduce their current workplace responsibilities. Do not interrupt. Flag each pattern you hear.
+        </p>
+        ${intakeTimerHtml()}
+        <div class="tagger-grid" style="margin-top:var(--space-md);">
+          ${INTAKE_FLAGS.map(f => {
+            const on = !!d.flags[f.key];
+            return `
+              <button type="button" class="tagger-btn ${on ? `is-selected` : ``}" id="intake-flag-${f.key}" aria-pressed="${on}" onclick="toggleIntakeFlag('${f.key}')">
+                <div style="display:flex; justify-content:space-between; width:100%; align-items:center; gap:var(--space-sm);">
+                  <strong style="font-size:0.875rem;">${f.label}</strong>
+                  <span class="tag ${on ? `tag-error` : `tag-neutral`}">${on ? `Flagged` : `Not flagged`}</span>
+                </div>
+                <span class="figure-sub">${escapeHtml(f.detail)}</span>
+              </button>
+            `;
+          }).join(``)}
+        </div>
+      `;
+    }
+
+    function intakePhase2Html(d) {
+      const scen = INTAKE_SCENARIOS[appState.cefr] || INTAKE_SCENARIOS.B2;
+      return `
+        ${intakeTimerHtml()}
+        <div class="aside-box" style="margin-top:var(--space-md);">
+          <div class="field-label">Scenario Card (CEFR ${appState.cefr})</div>
+          <strong style="display:block; margin:var(--space-xs) 0;" id="intake-scenario-title">${escapeHtml(scen.title)}</strong>
+          <p style="margin:0 0 var(--space-xs) 0; font-size:0.9375rem;">${escapeHtml(scen.situation)}</p>
+          <p style="margin:0; font-size:0.9375rem;"><strong>Your task:</strong> ${escapeHtml(scen.task)}</p>
+          <p style="margin:var(--space-sm) 0 0 0; font-size:0.8125rem; color:var(--error);"><strong>Unassisted:</strong> no notes, no phrase frames, no visual aids.</p>
+        </div>
+        <div style="margin-top:var(--space-md); display:grid; gap:var(--space-sm);">
+          ${INTAKE_SCORES.map(s => `
+            <div class="control-group">
+              <label class="field-label" for="intake-score-${s.key}">${s.label}</label>
+              <div class="slider-row">
+                <input type="range" id="intake-score-${s.key}" min="1" max="5" step="1" value="${d.scores[s.key]}" oninput="updateIntakeScore('${s.key}', this.value)">
+                <span class="mono-readout" id="intake-score-val-${s.key}">${d.scores[s.key]} / 5</span>
+              </div>
+            </div>
+          `).join(``)}
+        </div>
+        <div class="timer-box" style="margin-top:var(--space-md);">
+          <div>
+            <span class="field-label">Cognitive Freezing / Translation Latency</span>
+            <div class="timer-digits" id="intake-freeze-display">${currentFreezeSeconds().toFixed(1)}s</div>
+            <div class="figure-sub" id="intake-freeze-stats">${freezeStatsText(d)}</div>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn ${freezeStartedAt !== null ? `btn-gold` : `btn-primary`}" id="btn-intake-freeze" aria-pressed="${freezeStartedAt !== null}" onclick="toggleIntakeFreeze()">${freezeStartedAt !== null ? `Learner Resumes` : `Learner Freezes`}</button>
+            <button type="button" class="btn btn-secondary" onclick="resetIntakeFreeze()">Reset</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function intakePhase3Html(d) {
+      return `
+        ${intakeTimerHtml()}
+        <div style="display:flex; flex-direction:column; gap:var(--space-sm); margin-top:var(--space-md);">
+          ${INTAKE_PROBES.map((p, i) => `
+            <div class="aside-box">
+              <div class="field-label">Probe ${i + 1}</div>
+              <p style="font-weight:600; margin:var(--space-xs) 0;">“${escapeHtml(p.prompt)}”</p>
+              ${p.assesses ? `<p class="figure-sub" style="margin:0;">(${escapeHtml(p.assesses)})</p>` : ``}
+              <details style="margin-top:var(--space-xs);">
+                <summary style="cursor:pointer; font-size:0.8125rem; font-weight:600; color:var(--secondary);">Reveal Target Answer</summary>
+                <p style="margin:var(--space-xs) 0 0 0; font-weight:600; color:var(--positive);">${escapeHtml(p.target)}</p>
+                <p style="margin:var(--space-xs) 0 0 0; font-size:0.8125rem;"><span class="hl-trap">Listen for:</span> ${escapeHtml(p.listenFor)}</p>
+              </details>
+              <div class="segmented" role="group" aria-label="Probe ${i + 1} result" style="margin-top:var(--space-sm); display:flex;">
+                ${INTAKE_RESULTS.map(r => `
+                  <button type="button" class="seg-btn ${d.probes[p.key] === r.key ? `is-active` : ``}" data-probe="${p.key}" data-result="${r.key}" aria-pressed="${d.probes[p.key] === r.key}" onclick="setIntakeProbe('${p.key}', '${r.key}')">${r.label}</button>
+                `).join(``)}
+              </div>
+              <p class="figure-sub" style="margin:var(--space-xs) 0 0 0;">${escapeHtml(p.addsTo)}</p>
+            </div>
+          `).join(``)}
+        </div>
+      `;
+    }
+
+    function intakePhase4Html() {
+      return `
+        <p style="font-size:0.875rem; color:var(--on-surface-variant); margin:var(--space-xs) 0 0 0;">
+          Complete the Tool T1 Needs Matrix with the learner. It becomes the Program Goal shown at the top of both views.
+        </p>
+        ${intakeTimerHtml()}
+        <div style="margin-top:var(--space-md);">
+          ${programGoalFieldsHtml(`intake-goal`)}
+        </div>
+      `;
+    }
+
+    // -------------------------------------------------------------------------
+    // Phase countdown
+    // -------------------------------------------------------------------------
+    function refreshIntakeTimerUi() {
+      const secs = intakeSecondsLeft[appState.intakeDraft.phase];
+      const disp = document.getElementById(`intake-timer-display`);
+      if (disp) {
+        disp.textContent = formatSeconds(secs);
+        disp.classList.toggle(`is-urgent`, secs <= 10);
+      }
+      const btn = document.getElementById(`btn-intake-timer`);
+      if (btn) btn.textContent = intakeTimerId ? `Pause` : `Start Timer`;
+    }
+
+    function stopIntakeTimer() {
+      if (intakeTimerId) {
+        clearInterval(intakeTimerId);
+        intakeTimerId = null;
+      }
+    }
+
+    function toggleIntakeTimer() {
+      if (intakeTimerId) {
+        stopIntakeTimer();
+        refreshIntakeTimerUi();
+        return;
+      }
+      const phase = appState.intakeDraft.phase;
+      if (intakeSecondsLeft[phase] <= 0) intakeSecondsLeft[phase] = INTAKE_PHASE_SECONDS[phase];
+      intakeTimerId = setInterval(() => {
+        const p = appState.intakeDraft.phase;
+        if (intakeSecondsLeft[p] > 0) intakeSecondsLeft[p] -= 1;
+        if (intakeSecondsLeft[p] <= 0) stopIntakeTimer();
+        refreshIntakeTimerUi();
+      }, 1000);
+      refreshIntakeTimerUi();
+    }
+
+    function resetIntakeTimer() {
+      stopIntakeTimer();
+      const phase = appState.intakeDraft.phase;
+      intakeSecondsLeft[phase] = INTAKE_PHASE_SECONDS[phase];
+      refreshIntakeTimerUi();
+    }
+
+    // -------------------------------------------------------------------------
+    // Freezing stopwatch (Phase 2): keeps the longest pause in seconds
+    // -------------------------------------------------------------------------
+    function currentFreezeSeconds() {
+      if (freezeStartedAt === null) return lastFreezeSec;
+      return Math.floor((performance.now() - freezeStartedAt) / 100) / 10;
+    }
+
+    function freezeStatsText(d) {
+      return `Longest pause: ${d.longestPauseSec.toFixed(1)}s · Pauses timed: ${d.pausesTimed}`;
+    }
+
+    function refreshFreezeUi() {
+      const d = appState.intakeDraft;
+      const disp = document.getElementById(`intake-freeze-display`);
+      if (disp) disp.textContent = `${currentFreezeSeconds().toFixed(1)}s`;
+      const stats = document.getElementById(`intake-freeze-stats`);
+      if (stats) stats.textContent = freezeStatsText(d);
+      const btn = document.getElementById(`btn-intake-freeze`);
+      if (btn) {
+        const running = freezeStartedAt !== null;
+        btn.textContent = running ? `Learner Resumes` : `Learner Freezes`;
+        btn.setAttribute(`aria-pressed`, String(running));
+        btn.classList.toggle(`btn-gold`, running);
+        btn.classList.toggle(`btn-primary`, !running);
+      }
+    }
+
+    function finishFreeze() {
+      if (freezeStartedAt === null) return;
+      const d = appState.intakeDraft;
+      const secs = Math.round((performance.now() - freezeStartedAt) / 100) / 10;
+      clearInterval(freezeTickId);
+      freezeTickId = null;
+      freezeStartedAt = null;
+      lastFreezeSec = secs;
+      d.pausesTimed += 1;
+      d.longestPauseSec = Math.max(d.longestPauseSec, secs);
+    }
+
+    function toggleIntakeFreeze() {
+      if (freezeStartedAt === null) {
+        freezeStartedAt = performance.now();
+        freezeTickId = setInterval(refreshFreezeUi, 100);
+      } else {
+        finishFreeze();
+        persistState();
+      }
+      refreshFreezeUi();
+    }
+
+    function resetIntakeFreeze() {
+      if (freezeTickId) clearInterval(freezeTickId);
+      freezeTickId = null;
+      freezeStartedAt = null;
+      lastFreezeSec = 0;
+      appState.intakeDraft.longestPauseSec = 0;
+      appState.intakeDraft.pausesTimed = 0;
+      refreshFreezeUi();
+      persistState();
+    }
+
+    // -------------------------------------------------------------------------
+    // Handlers
+    // -------------------------------------------------------------------------
+    function selectIntakePhase(n) {
+      stopIntakeTimer();
+      appState.intakeDraft.phase = n;
+      renderIntakeSection();
+      persistState();
+    }
+
+    function toggleIntakeFlag(key) {
+      appState.intakeDraft.flags[key] = !appState.intakeDraft.flags[key];
+      renderIntakeSection();
+      const btn = document.getElementById(`intake-flag-${key}`);
+      if (btn) btn.focus();
+      persistState();
+    }
+
+    function updateIntakeScore(key, val) {
+      appState.intakeDraft.scores[key] = Number(val);
+      const out = document.getElementById(`intake-score-val-${key}`);
+      if (out) out.textContent = `${val} / 5`;
+      persistState();
+    }
+
+    // Updated in place so an open "Reveal Target Answer" stays open.
+    function setIntakeProbe(key, result) {
+      const probes = appState.intakeDraft.probes;
+      probes[key] = probes[key] === result ? null : result;
+      document.querySelectorAll(`[data-probe="${key}"]`).forEach(btn => {
+        const active = btn.dataset.result === probes[key];
+        btn.classList.toggle(`is-active`, active);
+        btn.setAttribute(`aria-pressed`, String(active));
+      });
+      persistState();
+    }
+
+    function buildIntakeSummary(d, cefr) {
+      const phase1 = INTAKE_FLAGS.map(f => `${f.summary} ${d.flags[f.key] ? `flagged` : `not flagged`}`).join(`; `);
+      const scores = INTAKE_SCORES.map(s => `${s.summary} ${d.scores[s.key]}/5`).join(`; `);
+      const pauses = d.pausesTimed > 0
+        ? `longest pause ${d.longestPauseSec.toFixed(1)}s (${d.pausesTimed} pause${d.pausesTimed === 1 ? `` : `s`})`
+        : `no pauses timed`;
+      const phase3 = INTAKE_PROBES.map(p => {
+        const r = INTAKE_RESULTS.find(x => x.key === d.probes[p.key]);
+        return `${p.summary}, ${r ? r.summary : `not scored`}`;
+      }).join(`; `);
+      return `Phase 1: ${phase1}. Phase 2 (${cefr} card): ${scores}; ${pauses}. Phase 3: ${phase3}.`;
+    }
+
+    function saveIntake() {
+      const d = appState.intakeDraft;
+      if (d.savedOn) return; // already saved: never count the same intake twice
+      finishFreeze();
+      const date = todayIso();
+      const summary = buildIntakeSummary(d, appState.cefr);
+
+      const bump = tag => { appState.errorCounts[tag] = (appState.errorCounts[tag] || 0) + 1; };
+      INTAKE_FLAGS.forEach(f => { if (d.flags[f.key]) bump(f.errorTag); });
+      INTAKE_PROBES.forEach(p => {
+        if (p.errorTag && (d.probes[p.key] === `partly` || d.probes[p.key] === `notyet`)) bump(p.errorTag);
+      });
+
+      appState.notes.unshift({ date: date, focus: `Diagnostic Intake (15 min)`, support: `Baseline Intake`, text: summary });
+      appState.intakes.unshift({ date: date, cefr: appState.cefr, summary: summary });
+      d.savedOn = date;
+
+      renderIntakeSection();
+      renderCafSection();
+      renderDiagnosticNotes();
+      renderCharts();
+      persistState();
+    }
+
+    // Stops and clears the intake's running timers (they are never saved).
+    function resetIntakeRuntime() {
+      stopIntakeTimer();
+      Object.assign(intakeSecondsLeft, INTAKE_PHASE_SECONDS);
+      if (freezeTickId) clearInterval(freezeTickId);
+      freezeTickId = null;
+      freezeStartedAt = null;
+      lastFreezeSec = 0;
+    }
+
+    function startNewIntake() {
+      resetIntakeRuntime();
+      appState.intakeDraft = createEmptyIntakeDraft();
+      renderIntakeSection();
+      persistState();
+    }
+
+    // Export Dossier section: "--- DIAGNOSTIC INTAKE SUMMARY ---"
+    function intakeSummaryExportLines() {
+      if (!appState.intakes.length) return [`Not recorded yet.`];
+      return appState.intakes.map(i => `* ${i.date}: ${i.summary}`);
+    }
+    // =========================================================================
+    // STAGE 3 · PROMPT CUE AND AUTOMATIC STAGE RULES (A3, Trainer Cockpit only)
+    // User Guide 3.2: the trainer taps Prompt Cue (subtle chime + highlight),
+    // waits 3.0s for self-repair, then records the outcome. Wording W16–W23.
+    // =========================================================================
+    const DEFAULT_STAGE3_CHECK_TASK = `Delivery options brief (changed prompt, new listener)`;
+    let promptCueHighlightTimer = null;
+
+    // "7 Days (Nov 30)" / "14 Days (Dec 07)": the same labels as Stage 4.
+    function delayWindowOptionsHtml() {
+      return `
+        <option value="7">7 Days (${formatMonthDay(addDays(getToday(), 7))})</option>
+        <option value="14" selected>14 Days (${formatMonthDay(addDays(getToday(), 14))})</option>
+      `;
+    }
+
+    function renderPromptCueBlock() {
+      const chimeOn = appState.chimeOn !== false;
+      return `
+        <div class="aside-box" style="margin-top:var(--space-md);">
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary" id="btn-prompt-cue" onclick="triggerPromptCue()">Prompt Cue</button>
+            <button type="button" class="btn btn-secondary" id="btn-chime-toggle" aria-pressed="${chimeOn}" onclick="toggleChime()">Chime: ${chimeOn ? `On` : `Off`}</button>
+          </div>
+          <p style="font-size:0.8125rem; color:var(--on-surface-variant); margin:var(--space-xs) 0 var(--space-md) 0;">Signals the learner to self-correct, then starts the 3.0s silent pause.</p>
+          <span class="field-label">Outcome after the pause</span>
+          <div style="display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr); gap:var(--space-sm); align-items:end; margin-top:var(--space-xs);">
+            <div class="control-group">
+              <label class="field-label" for="input-s3-task">Delayed Check Task</label>
+              <input type="text" id="input-s3-task" class="field-input" value="${escapeHtml(DEFAULT_STAGE3_CHECK_TASK)}">
+            </div>
+            <div class="control-group">
+              <label class="field-label" for="select-s3-days">Delay Window</label>
+              <select id="select-s3-days" class="field-select">${delayWindowOptionsHtml()}</select>
+            </div>
+          </div>
+          <div class="btn-row" style="margin-top:var(--space-sm);">
+            <button type="button" class="btn btn-petrol" id="btn-self-repaired" onclick="recordStage3Outcome('self')">Self-repaired</button>
+            <button type="button" class="btn btn-secondary" id="btn-needed-model" onclick="recordStage3Outcome('model')">Needed a model</button>
+          </div>
+          <div id="stage3-msg" role="status" style="margin-top:var(--space-xs); font-size:0.8125rem; color:var(--positive);"></div>
+        </div>
+      `;
+    }
+
+    function triggerPromptCue() {
+      const panel = document.getElementById(`fading-stage-detail`);
+      if (panel) {
+        panel.classList.add(`is-cued`);
+        clearTimeout(promptCueHighlightTimer);
+        promptCueHighlightTimer = setTimeout(() => panel.classList.remove(`is-cued`), 1200);
+      }
+      if (appState.chimeOn !== false) playSoftChime();
+      startWaitCue();
+    }
+
+    function toggleChime() {
+      appState.chimeOn = appState.chimeOn === false;
+      const btn = document.getElementById(`btn-chime-toggle`);
+      if (btn) {
+        btn.textContent = `Chime: ${appState.chimeOn ? `On` : `Off`}`;
+        btn.setAttribute(`aria-pressed`, String(appState.chimeOn));
+      }
+      persistState();
+    }
+
+    function recordStage3Outcome(kind) {
+      const today = todayIso();
+      if (kind === `self`) {
+        const taskEl = document.getElementById(`input-s3-task`);
+        const daysEl = document.getElementById(`select-s3-days`);
+        const title = (taskEl && taskEl.value.trim()) || DEFAULT_STAGE3_CHECK_TASK;
+        const days = Number(daysEl && daysEl.value) || 14;
+        const iso = isoDaysFromToday(days);
+        appState.delayedQueue.unshift({
+          id: `dq-${Date.now()}`,
+          title: title,
+          dueDate: iso,
+          status: `Scheduled (${days}d)`,
+          outcome: `Pending`
+        });
+        appState.notes.unshift({
+          date: today,
+          focus: `Stage 3 · Prompt-Before-Tell`,
+          support: `3s Self-Repair`,
+          text: `Self-repaired after the prompt cue. Delayed check scheduled for ${iso}: ${title}.`
+        });
+        resetWaitCue();
+        appState.fadingStage = 4;
+        renderKpis();
+        renderFadingSection();
+        renderDiagnosticNotes();
+        const msg = document.getElementById(`dq-form-msg`);
+        if (msg) {
+          msg.style.color = `var(--positive)`;
+          msg.textContent = `Self-repair logged. Delayed check scheduled for ${iso}. Moved to Stage 4.`;
+        }
+      } else {
+        appState.notes.unshift({
+          date: today,
+          focus: `Stage 3 · Prompt-Before-Tell`,
+          support: `Coached Model Needed`,
+          text: `Needed a model after the prompt cue. Stayed in Stage 3.`
+        });
+        renderDiagnosticNotes();
+        const msg = document.getElementById(`stage3-msg`);
+        if (msg) msg.textContent = `Model logged. Staying in Stage 3: give a new changed sentence, then cue again.`;
+      }
+      persistState();
     }
     // =========================================================================
     // DATA & EVIDENCE CATALOGUE (All strings use backtick template literals)
@@ -1981,7 +2792,12 @@ lucide/dist/esm/lucide.mjs:
       pragmaticTone: `neutral`,
       hoursDone: 6.0,
       delayedQueue: [],
-      notes: []
+      notes: [],
+      // Added in Phase 2
+      programGoal: createEmptyProgramGoal(),
+      intakeDraft: createEmptyIntakeDraft(),
+      intakes: [],
+      chimeOn: true
     };
 
     // Ephemeral runtime timers (never stored in state)
@@ -2036,6 +2852,11 @@ lucide/dist/esm/lucide.mjs:
       appState.delayedQueue = p.delayedQueue.map(d => Object.assign({}, d, { dueDate: shiftIsoDate(d.dueDate, shift) }));
       appState.notes = p.notes.map(n => Object.assign({}, n, { date: shiftIsoDate(n.date, shift) }));
       appState.workplaceDraft = INDUSTRY_WORKBENCH[p.industry].sample;
+      // The program goal and intake belong to the learner, so a new profile starts without them.
+      appState.programGoal = createEmptyProgramGoal();
+      appState.intakeDraft = createEmptyIntakeDraft();
+      appState.intakes = [];
+      resetIntakeRuntime();
     }
 
     // =========================================================================
@@ -2044,8 +2865,11 @@ lucide/dist/esm/lucide.mjs:
     function renderAll() {
       renderHeaderDate();
       syncTopControls();
+      applyTrainerOnlyVisibility();
+      renderProgramGoal();
       renderKpis();
       renderRoleLenses();
+      renderIntakeSection();
       renderCafSection();
       renderFadingSection();
       renderFsiSection();
@@ -2057,6 +2881,12 @@ lucide/dist/esm/lucide.mjs:
       if (window.lucide && typeof window.lucide.createIcons === `function`) {
         window.lucide.createIcons();
       }
+    }
+
+    // Elements marked data-trainer-only (module 00 and its jump link) are hidden in the Student Portal.
+    function applyTrainerOnlyVisibility() {
+      const isTrainer = appState.perspective === `trainer`;
+      document.querySelectorAll(`[data-trainer-only]`).forEach(el => { el.hidden = !isTrainer; });
     }
 
     function renderHeaderDate() {
@@ -2402,6 +3232,7 @@ lucide/dist/esm/lucide.mjs:
                 <li><strong>Tier 2 Model:</strong> Supply brief target contrast, then immediately require a new uncued sentence.</li>
               </ol>
             </div>
+            ${appState.perspective === `trainer` ? renderPromptCueBlock() : ``}
             <div class="btn-row" style="margin-top:var(--space-md);">
               <button type="button" class="btn btn-primary btn-sm" onclick="selectFadingStage(4)">Schedule 14-Day Check &rarr; Stage 4</button>
             </div>
@@ -3021,6 +3852,17 @@ lucide/dist/esm/lucide.mjs:
       const item = appState.delayedQueue.find(q => q.id === id);
       if (!item) return;
       item.outcome = outcome;
+      // A3: a failed delayed check sends Support Fading back to Stage 2 (User Guide 3.2).
+      const notice = document.getElementById(`delayed-queue-notice`);
+      if (outcome === `Re-teach`) {
+        appState.fadingStage = 2;
+        if (notice) {
+          notice.textContent = `Re-teach: '${item.title}' was not retained. Support Fading is back at Stage 2 (Independent Execution) for a new changed task.`;
+          notice.hidden = false;
+        }
+      } else if (notice) {
+        notice.hidden = true;
+      }
       renderKpis();
       renderFadingSection();
       persistState();
@@ -3242,16 +4084,6 @@ lucide/dist/esm/lucide.mjs:
         return;
       }
       downloadTextFile(filename, lines.join(`\n`), `text/plain`);
-    }
-
-    // Filled in by the Tool T1 Needs Matrix (Phase 2).
-    function programGoalExportLines() {
-      return [`Not recorded yet.`];
-    }
-
-    // Filled in by the Diagnostic Intake (Phase 2).
-    function intakeSummaryExportLines() {
-      return [`Not recorded yet.`];
     }
 
     function resetWorkspace(btn) {

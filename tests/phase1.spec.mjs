@@ -96,7 +96,7 @@ test.describe('0.1 saving', () => {
     expect(state.schemaVersion).toBeUndefined(); // nothing rewritten until the user changes something
     await page.locator('#btn-caf-accuracy').click();
     const after = await savedState(page);
-    expect(after.schemaVersion).toBe(1);
+    expect(after.schemaVersion).toBe(2);
     expect(after.errorCounts.makedo).toBeGreaterThanOrEqual(0);
 
     // Unreadable saved data: the app starts from the sample profile instead of breaking
@@ -148,7 +148,7 @@ test.describe('profile switch confirmation', () => {
     await page.selectOption('#select-preset', 'law');
     const notice = page.locator('#preset-confirm');
     await expect(notice).toBeVisible();
-    await expect(notice).toContainText('Loading this profile replaces the current notes, islands and delayed checks with its samples.');
+    await expect(notice).toContainText('Loading this profile replaces the current program goal, intake, notes, islands and delayed checks with its sample data.');
     await expect(page.locator('#diagnostic-notes-body')).toContainText('My own note.');
 
     await page.locator('#btn-preset-cancel').click();

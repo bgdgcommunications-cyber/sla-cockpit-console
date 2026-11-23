@@ -87,7 +87,7 @@
 
     <!-- PROFILE SWITCH CONFIRMATION -->
     <div id="preset-confirm" class="inline-notice is-warning" role="status" aria-live="polite" hidden>
-      <span>Loading this profile replaces the current notes, islands and delayed checks with its samples.</span>
+      <span>Loading this profile replaces the current program goal, intake, notes, islands and delayed checks with its sample data.</span>
       <div class="btn-row">
         <button type="button" class="btn btn-primary" id="btn-preset-confirm" onclick="confirmLearnerPreset()">Load Profile</button>
         <button type="button" class="btn btn-secondary" id="btn-preset-cancel" onclick="cancelLearnerPreset()">Cancel</button>
@@ -101,12 +101,23 @@
 
     <!-- PERSISTENCE & JUMP NAV -->
     <nav class="jump-nav" aria-label="Workbench modules">
+      <a class="jump-link" href="#sec-intake" data-trainer-only><span class="jump-num">00</span> Diagnostic Intake</a>
       <a class="jump-link" href="#sec-caf"><span class="jump-num">01</span> CAF Cognitive Cockpit</a>
       <a class="jump-link" href="#sec-fading"><span class="jump-num">02</span> 4-Stage Support Fading</a>
       <a class="jump-link" href="#sec-fsi"><span class="jump-num">03</span> FSI Drills &amp; Language Islands</a>
       <a class="jump-link" href="#sec-workbench"><span class="jump-num">04</span> 70/30 Workplace Workbench</a>
       <a class="jump-link" href="#sec-pacing"><span class="jump-num">05</span> Pacing &amp; Analytics</a>
     </nav>
+
+    <!-- PROGRAM GOAL · TOOL T1 NEEDS MATRIX (editable for trainer, read-only for learner) -->
+    <section id="program-goal" class="figure-card is-accent" aria-labelledby="program-goal-heading">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:var(--space-sm);">
+        <h3 id="program-goal-heading" style="margin:0;">Program Goal</h3>
+        <span class="tag tag-petrol">Tool T1 Needs Matrix</span>
+      </div>
+      <p class="figure-sub" id="program-goal-note" style="margin:0;"></p>
+      <div id="program-goal-body"></div>
+    </section>
 
     <!-- TOP-LINE KPI SUMMARY CARDS -->
     <section class="kpi-grid" aria-label="Program status overview">
@@ -129,6 +140,57 @@
         <span class="field-label">Automated Islands &amp; Buffer</span>
         <div class="value" id="kpi-islands-val">3 Islands · 2.4s</div>
         <div class="figure-sub" id="kpi-islands-sub">Target starter latency &lt; 3.0s</div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 00. 15-MINUTE DIAGNOSTIC INTAKE PROTOCOL (Trainer Cockpit only)      -->
+    <!-- =================================================================== -->
+    <section id="sec-intake" class="section-block" data-trainer-only>
+      <div class="section-header-row">
+        <div class="section-title-group">
+          <span class="index-num">00</span>
+          <h2 class="section-heading">15-Minute Diagnostic Intake Protocol</h2>
+        </div>
+        <span class="tag tag-neutral">Trainer Only · 15 Minutes</span>
+      </div>
+      <p class="section-deck">Run once before a new 20-hour or 35-hour program. Four timed phases replace subjective conversational impressions with a standardized benchmark.</p>
+
+      <div class="role-lens-strip is-trainer">
+        <span><strong>Trainer Cockpit View:</strong> Work through the four phases in order. Flags, scores and probe results reach the Diagnostic Notes log and error counts only when you click Save Intake.</span>
+      </div>
+
+      <div class="pipeline-grid" role="group" aria-label="Diagnostic intake phases">
+        <button type="button" class="stage-node" id="intake-phase-btn-1" onclick="selectIntakePhase(1)">
+          <span class="field-label">Phase 01 · 3 min</span>
+          <strong>Spontaneous Fluency Baseline</strong>
+          <span class="figure-sub">Warm-up on current responsibilities. Monitor prosody; do not interrupt.</span>
+        </button>
+        <button type="button" class="stage-node" id="intake-phase-btn-2" onclick="selectIntakePhase(2)">
+          <span class="field-label">Phase 02 · 7 min</span>
+          <strong>Workplace Scenario Card</strong>
+          <span class="figure-sub">Unassisted dilemma. Score three dimensions and time any freezing.</span>
+        </button>
+        <button type="button" class="stage-node" id="intake-phase-btn-3" onclick="selectIntakePhase(3)">
+          <span class="field-label">Phase 03 · 3 min</span>
+          <strong>Contrastive Hurdle Probe</strong>
+          <span class="figure-sub">Three rapid prompts to test explicit transfer awareness.</span>
+        </button>
+        <button type="button" class="stage-node" id="intake-phase-btn-4" onclick="selectIntakePhase(4)">
+          <span class="field-label">Phase 04 · 2 min</span>
+          <strong>Objective Triangulation (Tool T1)</strong>
+          <span class="figure-sub">Agree the program's capstone workplace outcome.</span>
+        </button>
+      </div>
+
+      <div class="figure-card" id="intake-phase-detail">
+        <!-- Populated dynamically -->
+      </div>
+
+      <div class="btn-row">
+        <button type="button" class="btn btn-primary" id="btn-save-intake" onclick="saveIntake()">Save Intake</button>
+        <button type="button" class="btn btn-secondary" id="btn-new-intake" onclick="startNewIntake()" hidden>Start New Intake</button>
+        <span id="intake-save-msg" role="status" style="font-size:0.8125rem; color:var(--positive);"></span>
       </div>
     </section>
 
@@ -280,6 +342,7 @@
               <tbody id="delayed-queue-body"></tbody>
             </table>
           </div>
+          <div id="delayed-queue-notice" class="inline-notice is-warning" role="status" style="margin-top:var(--space-sm);" hidden></div>
         </div>
       </div>
     </section>
@@ -527,6 +590,10 @@
   <script>
 <!-- @include js/dates.js -->
 <!-- @include js/storage.js -->
+<!-- @include js/sound.js -->
+<!-- @include js/program-goal.js -->
+<!-- @include js/intake.js -->
+<!-- @include js/prompt-cue.js -->
 <!-- @include js/app.js -->
   </script>
 </body>

@@ -12,14 +12,17 @@ import { APP_URL, ORIGINAL_URL } from './helpers.mjs';
 const OUT = join(process.cwd(), 'test-results', 'visual');
 mkdirSync(OUT, { recursive: true });
 const FROZEN = new Date('2026-11-22T10:00:00+01:00');
+// Parts added after the original (Program Goal card, module 00) are hidden so the rest can be compared pixel by pixel.
+const NEW_PARTS_HIDDEN = '#program-goal, #sec-intake, [data-trainer-only] { display: none !important; }';
 
-async function shoot(browser, url, name, { offline, setup }) {
+async function shoot(browser, url, name, { offline, setup, hideNew }) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, timezoneId: 'Europe/Paris', offline });
   const page = await context.newPage();
   await page.clock.setFixedTime(FROZEN);
   await page.goto(url, { waitUntil: 'networkidle' });
   await page.evaluate(async () => { await document.fonts.ready; });
   await page.waitForFunction(() => document.querySelectorAll('svg.lucide').length >= 5);
+  if (hideNew) await page.addStyleTag({ content: NEW_PARTS_HIDDEN });
   if (setup) await setup(page);
   await page.addStyleTag({ content: '*{animation:none!important;transition:none!important;caret-color:transparent!important}' });
   await page.waitForTimeout(800); // let chart animations settle
@@ -44,7 +47,7 @@ const setups = {
 };
 const browser = await chromium.launch({ channel: 'chrome' });
 const before = await shoot(browser, ORIGINAL_URL, 'original-online', { offline: false, setup: setups[scenario] });
-const after = await shoot(browser, APP_URL, 'new-offline', { offline: true, setup: setups[scenario] });
+const after = await shoot(browser, APP_URL, 'new-offline', { offline: true, setup: setups[scenario], hideNew: true });
 await browser.close();
 
 const width = Math.min(before.width, after.width);

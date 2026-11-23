@@ -40,5 +40,40 @@ A plain-English list you can follow to check every feature yourself. Each phase 
 3. ✅ Icons appear (for example the download arrow on Export Dossier), both charts in module 05 are drawn, and the headings use the same serif font as usual.
 4. Turn Wi-Fi back on.
 
+---
+
+## Phase 2: Diagnostic Intake, Program Goal, Prompt Cue
+
+### A1 Diagnostic Intake (Trainer Cockpit)
+1. In the Trainer Cockpit, click **00 Diagnostic Intake** in the module links.
+2. **Phase 01:** click **Start Timer** (it counts down from 03:00), then click **Syllable Timing**. ✅ It turns blue and says "Flagged".
+3. **Phase 02:** ✅ The scenario card matches the CEFR level at the top (B2: "A Delayed Client Dashboard"). Move the sliders. Click **Learner Freezes**, wait a few seconds, then click **Learner Resumes**. ✅ "Longest pause" shows the seconds.
+4. **Phase 03:** click **Reveal Target Answer** on Probe 1. ✅ "I made a decision yesterday." appears. Mark the probes, for example Not yet, Partly, Correct.
+5. **Phase 04:** fill in the four fields. ✅ The same text appears in the Program Goal card at the top.
+6. Click **Save Intake**.
+   - ✅ A green line confirms the save.
+   - ✅ A "Diagnostic Intake (15 min) · Baseline Intake" entry appears at the top of the Diagnostic Notes log (module 05).
+   - ✅ The error-count chart rises for each flagged item.
+   - ✅ **Save Intake** is now greyed out.
+7. Click **Export Dossier**. ✅ The file shows the program goal and the intake summary.
+8. Click **Student Portal**. ✅ Module 00 and its link are gone.
+
+### A2 Program Goal
+1. In the Trainer Cockpit, type in the four Program Goal boxes.
+2. Switch to **Student Portal**. ✅ The goal shows as plain text that can't be edited.
+3. Close and reopen the file. ✅ The goal is still there.
+
+### A3 Prompt Cue and stage rules
+1. In module 02, click **Stage 03**.
+2. Click **Prompt Cue**. ✅ The panel flashes gold, a soft chime plays, and the 3.0s countdown starts. **Chime: Off** silences it.
+3. Click **Self-repaired**.
+   - ✅ The stage moves to 4.
+   - ✅ A new check named "Delivery options brief (changed prompt, new listener)" appears at the top of the scheduler, due exactly 14 days from today.
+4. Go back to Stage 03 and click **Needed a model**. ✅ A note is logged and you stay in Stage 3.
+5. In the scheduler, click **Re-teach** on any check. ✅ A notice appears and the stage returns to 2.
+6. In the **Student Portal**, Stage 03 shows only the 3-second timer, with no Prompt Cue or outcome buttons.
+
+---
+
 ### Browsers
 Repeat a few of the checks above in each browser you or your learners use. Automated checks already passed in **Chrome**, **Edge** and **Safari's engine (WebKit)**. **Firefox** could not be tested automatically on this computer, so please try it by hand if your learners use Firefox. On a Mac, try **Safari** by hand as well.

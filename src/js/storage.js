@@ -4,7 +4,7 @@
     // Everywhere else: this browser's localStorage, saved on every change.
     // =========================================================================
     const STORAGE_KEY = `sla-cockpit-console:state`;
-    const STATE_SCHEMA_VERSION = 1;
+    const STATE_SCHEMA_VERSION = 2; // 1: Phase 1 · 2: Phase 2 (program goal, intake, chime)
     let browserStorageStatus = `unknown`; // `notebook` | `ok` | `unavailable`
 
     function hasNotebookApi(method) {
@@ -102,6 +102,16 @@
       s.notes = (Array.isArray(s.notes) ? s.notes : base.notes)
         .filter(isPlainObject)
         .map(n => Object.assign({}, n, { date: text(n.date), focus: text(n.focus), support: text(n.support), text: text(n.text) }));
+
+      // Added in Phase 2: program goal, diagnostic intake, prompt-cue chime
+      const goal = createEmptyProgramGoal();
+      if (isPlainObject(saved.programGoal)) Object.keys(goal).forEach(k => { goal[k] = text(saved.programGoal[k]); });
+      s.programGoal = goal;
+      s.intakeDraft = migrateIntakeDraft(saved.intakeDraft);
+      s.intakes = (Array.isArray(saved.intakes) ? saved.intakes : [])
+        .filter(isPlainObject)
+        .map(i => ({ date: text(i.date), cefr: text(i.cefr), summary: text(i.summary) }));
+      s.chimeOn = saved.chimeOn !== false;
 
       s.schemaVersion = STATE_SCHEMA_VERSION;
       return s;

@@ -770,6 +770,30 @@
       user-select: none;
     }
 
+    /* Program Goal · Tool T1 Needs Matrix */
+    .goal-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr));
+      gap: var(--space-md);
+      margin: var(--space-xs) 0 0 0;
+    }
+    textarea.field-textarea.goal-textarea { min-height: 88px; }
+    .goal-readonly dd { margin: 0; }
+    .goal-value {
+      margin: var(--space-xs) 0 0 0;
+      font-size: 0.875rem;
+      white-space: pre-wrap;
+    }
+
+    /* Stage 3 Prompt Cue: brief gold highlight on the stage panel */
+    #fading-stage-detail {
+      transition: background-color var(--dur-short) var(--ease-out), box-shadow var(--dur-short) var(--ease-out);
+    }
+    #fading-stage-detail.is-cued {
+      background: var(--tint-gold);
+      box-shadow: 0 0 0 3px var(--primary-container);
+    }
+
     .footer-dossier {
       border-top: var(--section-rule);
       padding-top: var(--space-lg);
