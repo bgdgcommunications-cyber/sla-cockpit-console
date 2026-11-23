@@ -882,6 +882,100 @@ lucide/dist/esm/lucide.mjs:
       white-space: pre-wrap;
     }
 
+    /* Language Island builder: combined passage preview */
+    .island-preview {
+      background: var(--surface-container-low);
+      border: var(--card-border);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+      font-size: 0.875rem;
+      min-height: 44px;
+      white-space: pre-wrap;
+    }
+
+    /* The 7 Communication Tools */
+    .tools-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+      gap: var(--space-sm);
+      margin-top: var(--space-xs);
+    }
+    .tool-card {
+      background: var(--surface-container-low);
+      border: var(--card-border);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+    .tool-card.is-focus {
+      box-shadow: inset 0 3px 0 var(--primary-container);
+      border-color: var(--outline);
+    }
+    .tool-card > .btn, .tool-card > .check-row { margin-top: auto; align-self: flex-start; }
+    .tool-example {
+      margin: 0;
+      font-size: 0.875rem;
+      font-style: italic;
+      color: var(--secondary);
+      background: var(--tint-petrol);
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--rounded);
+    }
+
+    /* Tick boxes with a 44-pixel touch target */
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      min-height: 44px;
+      cursor: pointer;
+      font-size: 0.875rem;
+    }
+    .check-row input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      flex: 0 0 auto;
+      accent-color: var(--secondary);
+      cursor: pointer;
+    }
+
+    /* Weekly routine (Student Portal) */
+    .routine-days {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      margin-top: var(--space-xs);
+    }
+    .routine-day {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      padding: var(--space-xs) var(--space-xs) var(--space-xs) var(--space-sm);
+      border: var(--card-border);
+      border-radius: var(--rounded);
+      background: var(--surface-container-low);
+    }
+    .routine-day.is-done { background: var(--tint-positive); }
+    .routine-day .jump-link { min-height: 44px; }
+
+    /* Metronome pulse */
+    .metronome-dot {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--surface-container-high);
+      border: var(--control-border);
+      transition: background-color 60ms linear, transform 60ms linear;
+    }
+    .metronome-dot.is-beat {
+      background: var(--primary-container);
+      transform: scale(1.3);
+    }
+
     /* Stage 3 Prompt Cue: brief gold highlight on the stage panel */
     #fading-stage-detail {
       transition: background-color var(--dur-short) var(--ease-out), box-shadow var(--dur-short) var(--ease-out);
@@ -1031,6 +1125,23 @@ lucide/dist/esm/lucide.mjs:
       </div>
       <p class="figure-sub" id="program-goal-note" style="margin:0;"></p>
       <div id="program-goal-body"></div>
+    </section>
+
+    <!-- A7 WEEKLY PRACTICE ROUTINE (Student Portal only) -->
+    <section id="routine-card" class="figure-card" aria-labelledby="routine-heading" data-student-only hidden>
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:var(--space-sm);">
+        <div>
+          <h3 id="routine-heading" style="margin:0;">This Week's Practice Routine</h3>
+          <span class="figure-sub" id="routine-week"></span>
+        </div>
+        <div class="btn-row">
+          <span class="tag tag-petrol" id="routine-progress"></span>
+          <button type="button" class="btn btn-secondary" id="btn-new-week" onclick="startNewRoutineWeek()">Start New Week</button>
+        </div>
+      </div>
+      <div id="routine-days" class="routine-days">
+        <!-- Populated dynamically -->
+      </div>
     </section>
 
     <!-- TOP-LINE KPI SUMMARY CARDS -->
@@ -1292,6 +1403,26 @@ lucide/dist/esm/lucide.mjs:
           <div id="fsi-drill-stage" style="margin-top: var(--space-md);">
             <!-- Populated dynamically -->
           </div>
+
+          <!-- A6 Rhythm Metronome -->
+          <div class="aside-box" id="metronome-box" style="margin-top: var(--space-md);">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:var(--space-sm);">
+              <h3 style="margin:0;">Rhythm Metronome</h3>
+              <span class="metronome-dot" id="metronome-dot" aria-hidden="true"></span>
+            </div>
+            <p style="font-size:0.8125rem; color:var(--on-surface-variant); margin:var(--space-xs) 0 var(--space-sm) 0;">Drill on the beat: land each stressed syllable on the click to train English stress timing.</p>
+            <div class="control-group">
+              <label class="field-label" for="slider-bpm">Speed (Beats per Minute)</label>
+              <div class="slider-row">
+                <input type="range" id="slider-bpm" min="40" max="160" step="1" value="60" oninput="setMetronomeBpm(this.value)">
+                <span class="mono-readout" id="val-bpm">60 bpm</span>
+              </div>
+            </div>
+            <div class="btn-row" style="margin-top:var(--space-sm);">
+              <button type="button" class="btn btn-primary" id="btn-metronome" aria-pressed="false" onclick="toggleMetronome()">Start</button>
+              <button type="button" class="btn btn-secondary" id="btn-metronome-sound" aria-pressed="true" onclick="toggleMetronomeSound()">Sound: On</button>
+            </div>
+          </div>
         </div>
 
         <!-- Right: Language Island Builder & Interlocutor Bridges -->
@@ -1312,9 +1443,26 @@ lucide/dist/esm/lucide.mjs:
                 <label class="field-label" for="input-island-title">Island Topic (3–5 Sentences Max)</label>
                 <input type="text" id="input-island-title" class="field-input" placeholder="e.g., Q4 Audit Risk Summary">
               </div>
+              <p class="figure-sub" style="margin:0;">The tiers you fill are joined into one passage. Two tiers are enough; all three are optional.</p>
               <div class="control-group">
-                <label class="field-label" for="input-island-body">Verified Target-Language Passage</label>
-                <textarea id="input-island-body" class="field-textarea" placeholder="Write 3–5 concise sentences using structures you control automatically..."></textarea>
+                <label class="field-label" for="input-island-tier1">Tier 1 · Core Facts</label>
+                <textarea id="input-island-tier1" class="field-textarea island-tier" placeholder="Crisp, factual statements about your company, your role or the technical setup." oninput="updateIslandPreview()"></textarea>
+              </div>
+              <div class="control-group">
+                <label class="field-label" for="input-island-tier2">Tier 2 · Narrative Incident</label>
+                <textarea id="input-island-tier2" class="field-textarea island-tier" placeholder="A short anecdote or case: a past challenge and how it was resolved." oninput="updateIslandPreview()"></textarea>
+              </div>
+              <div class="control-group">
+                <label class="field-label" for="input-island-tier3">Tier 3 · Strategic Viewpoint</label>
+                <textarea id="input-island-tier3" class="field-textarea island-tier" placeholder="A mature, forward-looking view on your industry or your organization's direction." oninput="updateIslandPreview()"></textarea>
+              </div>
+              <div class="control-group">
+                <div style="display:flex; justify-content:space-between; align-items:baseline; gap:var(--space-sm);">
+                  <span class="field-label">Combined Passage</span>
+                  <span class="mono-readout" id="island-sentence-count" style="min-width:auto;">0 sentences</span>
+                </div>
+                <div class="island-preview" id="island-combined-preview" aria-live="polite"></div>
+                <div class="inline-notice is-warning" id="island-sentence-warning" role="status" hidden></div>
               </div>
               <div class="control-group">
                 <label class="field-label" for="input-island-bridge">Interlocutor Bridge / Baiting Question (Shifting Gears)</label>
@@ -1329,6 +1477,48 @@ lucide/dist/esm/lucide.mjs:
               </div>
             </div>
           </div>
+        </div>
+      </div>
+
+      <!-- A4 Life Audit (Language Island Studio, Step 1) -->
+      <div class="figure-card" id="life-audit-card">
+        <h3 style="margin:0;">Life Audit (3 Business Days)</h3>
+        <p style="font-size:0.875rem; color:var(--on-surface-variant); margin:0;">Over three business days, note the moments when you needed English at work: the situation, who you were talking to, and what you needed to say. Recurring moments make the best Language Islands.</p>
+        <div class="split-grid-5-7" style="margin-top:var(--space-sm);">
+          <div class="aside-box">
+            <div style="display:grid; gap:var(--space-sm);">
+              <div class="control-group">
+                <label class="field-label" for="input-audit-situation">Situation</label>
+                <input type="text" id="input-audit-situation" class="field-input">
+              </div>
+              <div class="control-group">
+                <label class="field-label" for="input-audit-who">Who With</label>
+                <input type="text" id="input-audit-who" class="field-input">
+              </div>
+              <div class="control-group">
+                <label class="field-label" for="input-audit-said">What I Needed to Say</label>
+                <textarea id="input-audit-said" class="field-textarea"></textarea>
+              </div>
+              <div class="btn-row">
+                <button type="button" class="btn btn-primary" id="btn-add-audit" onclick="addLifeAuditEntry()">Add to Life Audit</button>
+              </div>
+            </div>
+          </div>
+          <div id="life-audit-list" style="display:flex; flex-direction:column; gap:var(--space-sm);">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+      </div>
+
+      <!-- A5 The 7 Communication Tools (Language Island Studio, Step 4) -->
+      <div class="figure-card" id="tools-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:var(--space-sm);">
+          <h3 style="margin:0;">The 7 Communication Tools</h3>
+          <span class="tag tag-petrol">Shekhtman (2013/2021)</span>
+        </div>
+        <p style="font-size:0.875rem; color:var(--on-surface-variant); margin:0;">Tactical cards that help you keep control of the conversation.</p>
+        <div class="tools-grid" id="tools-grid">
+          <!-- Populated dynamically -->
         </div>
       </div>
     </section>
@@ -1576,7 +1766,7 @@ lucide/dist/esm/lucide.mjs:
     // Everywhere else: this browser's localStorage, saved on every change.
     // =========================================================================
     const STORAGE_KEY = `sla-cockpit-console:state`;
-    const STATE_SCHEMA_VERSION = 2; // 1: Phase 1 · 2: Phase 2 (program goal, intake, chime)
+    const STATE_SCHEMA_VERSION = 3; // 1: Phase 1 · 2: + program goal, intake, chime · 3: + Life Audit, tools, routine, metronome
     let browserStorageStatus = `unknown`; // `notebook` | `ok` | `unavailable`
 
     function hasNotebookApi(method) {
@@ -1685,6 +1875,20 @@ lucide/dist/esm/lucide.mjs:
         .map(i => ({ date: text(i.date), cefr: text(i.cefr), summary: text(i.summary) }));
       s.chimeOn = saved.chimeOn !== false;
 
+      // Added in Phase 3: Life Audit, 7 Tools marks, weekly routine, metronome
+      s.lifeAudit = (Array.isArray(saved.lifeAudit) ? saved.lifeAudit : [])
+        .filter(isPlainObject)
+        .map(e => ({ id: text(e.id) || `audit-${Math.random().toString(36).slice(2)}`, date: text(e.date), situation: text(e.situation), who: text(e.who), said: text(e.said) }));
+      s.toolFocus = pickToolFlags(saved.toolFocus);
+      s.toolPracticed = pickToolFlags(saved.toolPracticed);
+      s.routine = migrateRoutine(saved.routine);
+      const m = isPlainObject(saved.metronome) ? saved.metronome : {};
+      const bpm = Number(m.bpm);
+      s.metronome = {
+        bpm: Number.isInteger(bpm) && bpm >= 40 && bpm <= 160 ? bpm : 60,
+        sound: m.sound !== false
+      };
+
       s.schemaVersion = STATE_SCHEMA_VERSION;
       return s;
     }
@@ -1760,6 +1964,25 @@ lucide/dist/esm/lucide.mjs:
       } catch (e) {
         return null;
       }
+    }
+
+    // A short, crisp click for the metronome (about 50 milliseconds).
+    function playMetronomeClick() {
+      const ctx = getAudioContext();
+      if (!ctx) return false;
+      const t = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = `sine`;
+      osc.frequency.setValueAtTime(1000, t);
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(0.15, t + 0.002);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.06);
+      return true;
     }
 
     // A short, soft two-note chime (about half a second), used by the Prompt Cue.
@@ -2457,6 +2680,345 @@ lucide/dist/esm/lucide.mjs:
       persistState();
     }
     // =========================================================================
+    // LANGUAGE ISLAND STUDIO (A4): Life Audit + three-tier island builder
+    // User Guide 3.3, Steps 1–3. Wording approved by Sam on 2026-11-23
+    // (T14–T17, W25–W29).
+    // =========================================================================
+
+    // Words ending in a period that do not end a sentence
+    const SENTENCE_ABBREVIATIONS = new Set([
+      `e.g.`, `i.e.`, `etc.`, `vs.`, `approx.`, `mr.`, `mrs.`, `ms.`, `dr.`, `st.`, `no.`,
+      `inc.`, `ltd.`, `co.`, `corp.`, `dept.`, `u.s.`, `u.k.`, `a.m.`, `p.m.`, `fig.`, `ref.`
+    ]);
+
+    // A guide only: counts sentence endings (. ! ?), skipping common
+    // abbreviations and decimals; an unfinished last sentence also counts.
+    function countSentences(text) {
+      const tokens = String(text || ``).trim().split(/\s+/).filter(Boolean);
+      let count = 0;
+      tokens.forEach((token, i) => {
+        const bare = token.replace(/["'”’)\]]+$/, ``);
+        if (/[.!?…]$/.test(bare) && !SENTENCE_ABBREVIATIONS.has(bare.toLowerCase())) count += 1;
+        else if (i === tokens.length - 1) count += 1;
+      });
+      return count;
+    }
+
+    function readIslandTiers() {
+      const val = id => {
+        const el = document.getElementById(id);
+        return el ? el.value.trim() : ``;
+      };
+      return { core: val(`input-island-tier1`), narrative: val(`input-island-tier2`), viewpoint: val(`input-island-tier3`) };
+    }
+
+    function combineIslandTiers(tiers) {
+      return [tiers.core, tiers.narrative, tiers.viewpoint].map(t => String(t || ``).trim()).filter(Boolean).join(` `);
+    }
+
+    function sentenceGuidance(n) {
+      if (n === 0 || (n >= 3 && n <= 5)) return ``;
+      return `This passage has ${n} sentence${n === 1 ? `` : `s`}. Islands work best with 3–5, so they stay automatic under pressure.`;
+    }
+
+    // Live "Combined Passage" preview, sentence counter and 3–5 sentence guidance.
+    function updateIslandPreview() {
+      const passage = combineIslandTiers(readIslandTiers());
+      const n = countSentences(passage);
+      const preview = document.getElementById(`island-combined-preview`);
+      if (preview) preview.textContent = passage;
+      const counter = document.getElementById(`island-sentence-count`);
+      if (counter) counter.textContent = `${n} sentence${n === 1 ? `` : `s`}`;
+      const warn = document.getElementById(`island-sentence-warning`);
+      if (warn) {
+        const text = sentenceGuidance(n);
+        warn.textContent = text;
+        warn.hidden = !text;
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // Life Audit
+    // -------------------------------------------------------------------------
+    function renderLifeAudit() {
+      const list = document.getElementById(`life-audit-list`);
+      if (!list) return;
+      if (!appState.lifeAudit.length) {
+        list.innerHTML = `<div class="inline-notice">No Life Audit entries yet.</div>`;
+        return;
+      }
+      list.innerHTML = appState.lifeAudit.map(e => `
+        <div class="island-card" id="audit-${escapeHtml(e.id)}">
+          <div style="display:flex; align-items:baseline; gap:var(--space-sm); flex-wrap:wrap;">
+            <span class="mono-readout" style="min-width:auto; text-align:left;">${escapeHtml(e.date)}</span>
+            <strong>${escapeHtml(e.situation || `—`)}</strong>
+          </div>
+          ${e.who ? `<div style="font-size:0.875rem;"><span class="field-label" style="display:inline;">Who With:</span> ${escapeHtml(e.who)}</div>` : ``}
+          ${e.said ? `<div style="font-size:0.875rem;"><span class="field-label" style="display:inline;">What I Needed to Say:</span> ${escapeHtml(e.said)}</div>` : ``}
+          <div class="btn-row">
+            <button type="button" class="btn btn-secondary" onclick="turnAuditIntoIsland('${escapeHtml(e.id)}')">Turn into Island</button>
+            <button type="button" class="btn btn-secondary" onclick="removeLifeAuditEntry('${escapeHtml(e.id)}')">Remove</button>
+          </div>
+        </div>
+      `).join(``);
+    }
+
+    function addLifeAuditEntry() {
+      const field = id => document.getElementById(id);
+      const situation = field(`input-audit-situation`).value.trim();
+      const who = field(`input-audit-who`).value.trim();
+      const said = field(`input-audit-said`).value.trim();
+      if (!situation && !who && !said) return;
+      appState.lifeAudit.unshift({ id: `audit-${Date.now()}`, date: todayIso(), situation: situation, who: who, said: said });
+      [`input-audit-situation`, `input-audit-who`, `input-audit-said`].forEach(id => { field(id).value = ``; });
+      renderLifeAudit();
+      persistState();
+    }
+
+    function removeLifeAuditEntry(id) {
+      appState.lifeAudit = appState.lifeAudit.filter(e => e.id !== id);
+      renderLifeAudit();
+      persistState();
+    }
+
+    // Copies an entry into the island builder: Situation → topic, "What I Needed to Say" → Tier 1.
+    function turnAuditIntoIsland(id) {
+      const entry = appState.lifeAudit.find(e => e.id === id);
+      if (!entry) return;
+      const set = (elId, value) => {
+        const el = document.getElementById(elId);
+        if (el) el.value = value;
+      };
+      set(`input-island-title`, entry.situation);
+      set(`input-island-tier1`, entry.said);
+      set(`input-island-tier2`, ``);
+      set(`input-island-tier3`, ``);
+      set(`input-island-bridge`, ``);
+      updateIslandPreview();
+      const msg = document.getElementById(`island-form-msg`);
+      if (msg) {
+        msg.style.color = `var(--secondary)`;
+        msg.textContent = `Copied into the island builder: shape it into 3–5 sentences and add a bridge question.`;
+      }
+      const tier1 = document.getElementById(`input-island-tier1`);
+      if (tier1) {
+        tier1.scrollIntoView({ block: `center` });
+        tier1.focus();
+      }
+    }
+    // =========================================================================
+    // THE 7 COMMUNICATION TOOLS (A5)
+    // Purposes from User Guide 3.3 Step 4; example phrases approved by Sam on
+    // 2026-11-23 (T8–T12; Shift Gears and Say What? are the guide's own).
+    // Trainer stars "Session focus" (several allowed); learner ticks
+    // "Practiced this week" (cleared by Start New Week).
+    // =========================================================================
+    const COMMUNICATION_TOOLS = [
+      { key: `showYourStuff`, name: `Show Your Stuff`, purpose: `Steer discussions toward pre-automated islands.`, example: `"That's a great question. It's exactly what we faced on our Lyon project last year."` },
+      { key: `shiftGears`, name: `Shift Gears`, purpose: `Transition smoothly from unfamiliar territory using bridges.`, example: `"That raises an interesting parallel with our Q3 infrastructure..."` },
+      { key: `simplify`, name: `Simplify, Simplify`, purpose: `Replace complex, fragile vocabulary with rock-solid automated phrasing under live fire.`, example: `"Put simply, it cost more because it took longer."` },
+      { key: `breakAway`, name: `Break Away`, purpose: `Deliberately abandon French syntax when feeling trapped.`, example: `"Let me put that another way."` },
+      { key: `embellish`, name: `Embellish It`, purpose: `Expand telegraphic answers into persuasive executive monologues.`, example: `"Yes, and to give you some context, this is the third quarter in a row that we've hit that target."` },
+      { key: `baiting`, name: `Baiting`, purpose: `Plant provocative conversational hooks that prompt the listener to ask about an island.`, example: `"We learned that lesson the hard way in Singapore last year."` },
+      { key: `sayWhat`, name: `Say What?`, purpose: `Deploy automatic cognitive buffer phrases to buy 1.0 second of processing time.`, example: `"Allow me to frame this in context..."` }
+    ];
+
+    // Keeps only known tools set to true (used when loading saved data).
+    function pickToolFlags(obj) {
+      const out = {};
+      if (isPlainObject(obj)) COMMUNICATION_TOOLS.forEach(t => { if (obj[t.key] === true) out[t.key] = true; });
+      return out;
+    }
+
+    function renderCommunicationTools() {
+      const grid = document.getElementById(`tools-grid`);
+      if (!grid) return;
+      const isTrainer = appState.perspective === `trainer`;
+      grid.innerHTML = COMMUNICATION_TOOLS.map(t => {
+        const focus = !!appState.toolFocus[t.key];
+        const practiced = !!appState.toolPracticed[t.key];
+        return `
+          <div class="tool-card ${focus ? `is-focus` : ``}" id="tool-${t.key}">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:var(--space-xs); flex-wrap:wrap;">
+              <strong>${escapeHtml(t.name)}</strong>
+              ${!isTrainer && focus ? `<span class="tag">★ Session focus</span>` : ``}
+              ${isTrainer && practiced ? `<span class="tag tag-positive">✓ Practiced this week</span>` : ``}
+            </div>
+            <p class="figure-sub" style="margin:0;">${escapeHtml(t.purpose)}</p>
+            <p class="tool-example">${escapeHtml(t.example)}</p>
+            ${isTrainer
+              ? `<button type="button" class="btn btn-secondary" id="tool-focus-${t.key}" aria-pressed="${focus}" onclick="toggleToolFocus('${t.key}')">${focus ? `★ Session focus` : `☆ Focus this session`}</button>`
+              : `<label class="check-row"><input type="checkbox" id="tool-practiced-${t.key}" ${practiced ? `checked` : ``} onchange="toggleToolPracticed('${t.key}', this.checked)"> Practiced this week</label>`}
+          </div>
+        `;
+      }).join(``);
+    }
+
+    function toggleToolFocus(key) {
+      if (appState.toolFocus[key]) delete appState.toolFocus[key];
+      else appState.toolFocus[key] = true;
+      renderCommunicationTools();
+      const btn = document.getElementById(`tool-focus-${key}`);
+      if (btn) btn.focus();
+      persistState();
+    }
+
+    function toggleToolPracticed(key, checked) {
+      if (checked) appState.toolPracticed[key] = true;
+      else delete appState.toolPracticed[key];
+      persistState();
+    }
+    // =========================================================================
+    // RHYTHM METRONOME (A6, module 03)
+    // 40–160 beats per minute, visual pulse, sound on/off (wording W33).
+    // Each beat is scheduled against the clock, not the previous beat, so small
+    // timer delays never add up: 60 bpm stays at one beat per second.
+    // =========================================================================
+    const METRONOME_MIN_BPM = 40;
+    const METRONOME_MAX_BPM = 160;
+    let metronomeTimerId = null;
+    let metronomeNextAt = 0;
+    let metronomePulseTimer = null;
+
+    function renderMetronome() {
+      const m = appState.metronome;
+      const slider = document.getElementById(`slider-bpm`);
+      if (slider && Number(slider.value) !== m.bpm) slider.value = m.bpm;
+      const readout = document.getElementById(`val-bpm`);
+      if (readout) readout.textContent = `${m.bpm} bpm`;
+      const startBtn = document.getElementById(`btn-metronome`);
+      if (startBtn) {
+        startBtn.textContent = metronomeTimerId ? `Stop` : `Start`;
+        startBtn.setAttribute(`aria-pressed`, String(!!metronomeTimerId));
+      }
+      const soundBtn = document.getElementById(`btn-metronome-sound`);
+      if (soundBtn) {
+        soundBtn.textContent = `Sound: ${m.sound ? `On` : `Off`}`;
+        soundBtn.setAttribute(`aria-pressed`, String(m.sound));
+      }
+    }
+
+    function setMetronomeBpm(val) {
+      const bpm = Math.round(Number(val));
+      appState.metronome.bpm = Math.min(METRONOME_MAX_BPM, Math.max(METRONOME_MIN_BPM, Number.isFinite(bpm) ? bpm : 60));
+      renderMetronome();
+      persistState();
+    }
+
+    function metronomeBeat() {
+      const dot = document.getElementById(`metronome-dot`);
+      if (dot) {
+        dot.classList.add(`is-beat`);
+        clearTimeout(metronomePulseTimer);
+        metronomePulseTimer = setTimeout(() => dot.classList.remove(`is-beat`), 110);
+      }
+      if (appState.metronome.sound) playMetronomeClick();
+    }
+
+    function metronomeTick() {
+      metronomeBeat();
+      const interval = 60000 / appState.metronome.bpm;
+      metronomeNextAt += interval;
+      const now = performance.now();
+      if (now - metronomeNextAt > interval) metronomeNextAt = now + interval; // after a background pause, don't catch up in a burst
+      metronomeTimerId = setTimeout(metronomeTick, Math.max(0, metronomeNextAt - now));
+    }
+
+    function startMetronome() {
+      if (metronomeTimerId) return;
+      if (appState.metronome.sound) getAudioContext(); // unlock sound inside the click
+      metronomeNextAt = performance.now();
+      metronomeTick();
+      renderMetronome();
+    }
+
+    function stopMetronome() {
+      clearTimeout(metronomeTimerId);
+      metronomeTimerId = null;
+      renderMetronome();
+    }
+
+    function toggleMetronome() {
+      if (metronomeTimerId) stopMetronome();
+      else startMetronome();
+    }
+
+    function toggleMetronomeSound() {
+      appState.metronome.sound = !appState.metronome.sound;
+      if (appState.metronome.sound) getAudioContext();
+      renderMetronome();
+      persistState();
+    }
+    // =========================================================================
+    // WEEKLY PRACTICE ROUTINE (A7, Student Portal only)
+    // User Guide section 4, five-day sequence. Wording approved by Sam on
+    // 2026-11-23 (T13, W34). Start New Week also clears the 7 Tools
+    // "Practiced this week" ticks (Q5).
+    // =========================================================================
+    const WEEKLY_ROUTINE = [
+      { day: 1, when: `Day 1 · After your session`, task: `Review your trainer's notes and tagged errors.`, href: `#sec-pacing`, link: `Go to 05 Pacing & Analytics` },
+      { day: 2, when: `Day 2 · 15 minutes`, task: `Substitution and expansion drills.`, href: `#sec-fsi`, link: `Go to 03 FSI Drills & Language Islands` },
+      { day: 3, when: `Day 3 · 15 minutes`, task: `Script, polish and rehearse your next Language Island.`, href: `#sec-fsi`, link: `Go to 03 FSI Drills & Language Islands` },
+      { day: 4, when: `Day 4 · 15 minutes`, task: `Softening and contrastive practice.`, href: `#sec-workbench`, link: `Go to 04 70/30 Workplace Workbench` },
+      { day: 5, when: `Day 5 · Before your next session`, task: `Prepare a real workplace text (an email, a slide, talking points) to bring to your session.`, href: `#sec-workbench`, link: `Go to 04 70/30 Workplace Workbench` }
+    ];
+
+    function createNewRoutineWeek() {
+      return { weekStartedOn: todayIso(), done: { 1: false, 2: false, 3: false, 4: false, 5: false } };
+    }
+
+    function migrateRoutine(saved) {
+      const r = createNewRoutineWeek();
+      if (!isPlainObject(saved)) return r;
+      if (typeof saved.weekStartedOn === `string` && parseLocalIsoDate(saved.weekStartedOn)) r.weekStartedOn = saved.weekStartedOn;
+      if (isPlainObject(saved.done)) WEEKLY_ROUTINE.forEach(d => { r.done[d.day] = saved.done[d.day] === true; });
+      return r;
+    }
+
+    function routineDoneCount() {
+      return WEEKLY_ROUTINE.filter(d => appState.routine.done[d.day]).length;
+    }
+
+    function renderRoutineProgress() {
+      const progress = document.getElementById(`routine-progress`);
+      if (progress) progress.textContent = `${routineDoneCount()} / 5 days done`;
+    }
+
+    function renderWeeklyRoutine() {
+      if (appState.perspective !== `student`) return;
+      const r = appState.routine;
+      const week = document.getElementById(`routine-week`);
+      if (week) week.textContent = `Week started ${formatMonthDay(parseLocalIsoDate(r.weekStartedOn) || getToday())}`;
+      renderRoutineProgress();
+      const list = document.getElementById(`routine-days`);
+      if (!list) return;
+      list.innerHTML = WEEKLY_ROUTINE.map(d => `
+        <div class="routine-day ${r.done[d.day] ? `is-done` : ``}" id="routine-row-${d.day}">
+          <label class="check-row">
+            <input type="checkbox" id="routine-day-${d.day}" ${r.done[d.day] ? `checked` : ``} onchange="toggleRoutineDay(${d.day}, this.checked)">
+            <span><strong>${escapeHtml(d.when)}:</strong> ${escapeHtml(d.task)}</span>
+          </label>
+          <a class="jump-link" href="${d.href}">${escapeHtml(d.link)}</a>
+        </div>
+      `).join(``);
+    }
+
+    function toggleRoutineDay(day, checked) {
+      appState.routine.done[day] = !!checked;
+      const row = document.getElementById(`routine-row-${day}`);
+      if (row) row.classList.toggle(`is-done`, !!checked);
+      renderRoutineProgress();
+      persistState();
+    }
+
+    function startNewRoutineWeek() {
+      appState.routine = createNewRoutineWeek();
+      appState.toolPracticed = {};
+      renderWeeklyRoutine();
+      renderCommunicationTools();
+      persistState();
+    }
+    // =========================================================================
     // DATA & EVIDENCE CATALOGUE (All strings use backtick template literals)
     // =========================================================================
     const PRESETS = {
@@ -2797,7 +3359,13 @@ lucide/dist/esm/lucide.mjs:
       programGoal: createEmptyProgramGoal(),
       intakeDraft: createEmptyIntakeDraft(),
       intakes: [],
-      chimeOn: true
+      chimeOn: true,
+      // Added in Phase 3
+      lifeAudit: [],
+      toolFocus: {},
+      toolPracticed: {},
+      routine: createNewRoutineWeek(),
+      metronome: { bpm: 60, sound: true }
     };
 
     // Ephemeral runtime timers (never stored in state)
@@ -2867,6 +3435,7 @@ lucide/dist/esm/lucide.mjs:
       syncTopControls();
       applyTrainerOnlyVisibility();
       renderProgramGoal();
+      renderWeeklyRoutine();
       renderKpis();
       renderRoleLenses();
       renderIntakeSection();
@@ -2874,6 +3443,10 @@ lucide/dist/esm/lucide.mjs:
       renderFadingSection();
       renderFsiSection();
       renderIslands();
+      updateIslandPreview();
+      renderLifeAudit();
+      renderCommunicationTools();
+      renderMetronome();
       renderWorkbenchSection();
       renderPacingSection();
       renderDiagnosticNotes();
@@ -2883,10 +3456,12 @@ lucide/dist/esm/lucide.mjs:
       }
     }
 
-    // Elements marked data-trainer-only (module 00 and its jump link) are hidden in the Student Portal.
+    // data-trainer-only (module 00 and its link) shows in the Trainer Cockpit only;
+    // data-student-only (the weekly routine) shows in the Student Portal only.
     function applyTrainerOnlyVisibility() {
       const isTrainer = appState.perspective === `trainer`;
       document.querySelectorAll(`[data-trainer-only]`).forEach(el => { el.hidden = !isTrainer; });
+      document.querySelectorAll(`[data-student-only]`).forEach(el => { el.hidden = isTrainer; });
     }
 
     function renderHeaderDate() {
@@ -2941,7 +3516,7 @@ lucide/dist/esm/lucide.mjs:
           : `<strong>Student Portal View:</strong> Complete the changed task using only the factual brief, use the 3.0s pause timer to self-repair before viewing hints, and check your 14-day review queue.`,
         'role-lens-fsi': isTrainer
           ? `<strong>Trainer Cockpit View:</strong> Run rapid-fire pattern drills to bypass L1 translation, verify student-drafted Islands for natural collocations, and test Baiting transitions.`
-          : `<strong>Student Portal View:</strong> Beat the 3.0-second starter timer to break the mental translation habit, and toggle "Hide Passage" to rehearse your Language Islands from memory.`,
+          : `<strong>Student Portal View:</strong> Beat the 3.0-second starter timer to break the mental translation habit, and use "Practice Recall" to rehearse your Language Islands from memory.`,
         'role-lens-workbench': isTrainer
           ? `<strong>Trainer Cockpit View:</strong> Audit the learner’s authentic workplace text for French-L1 traps (make/do, depuis, false friends) and calibrate pragmatic hedging.`
           : `<strong>Student Portal View:</strong> Paste your upcoming real email or meeting talking points to inspect L1 traps and test three levels of English professional softening.`
@@ -3924,14 +4499,15 @@ lucide/dist/esm/lucide.mjs:
 
     function addLanguageIsland() {
       const tEl = document.getElementById(`input-island-title`);
-      const bEl = document.getElementById(`input-island-body`);
       const brEl = document.getElementById(`input-island-bridge`);
       const msgEl = document.getElementById(`island-form-msg`);
-      if (!tEl || !bEl || !brEl) return;
+      if (!tEl || !brEl) return;
 
+      // A4: the passage is the three tiers joined together; the bridge is required (no automatic default).
       const title = tEl.value.trim();
-      const body = bEl.value.trim();
-      const bridge = brEl.value.trim() || `How does your team handle this scenario?`;
+      const tiers = readIslandTiers();
+      const body = combineIslandTiers(tiers);
+      const bridge = brEl.value.trim();
 
       if (!title || body.length < 15) {
         if (msgEl) {
@@ -3940,16 +4516,29 @@ lucide/dist/esm/lucide.mjs:
         }
         return;
       }
+      if (!bridge) {
+        if (msgEl) {
+          msgEl.style.color = `var(--error)`;
+          msgEl.textContent = `Add an interlocutor bridge question. Every island should end by handing the conversation back to your listener.`;
+        }
+        brEl.focus();
+        return;
+      }
       appState.islands.unshift({
         id: `isl-${Date.now()}`,
         title: title,
         body: body,
         bridge: bridge,
-        verified: appState.perspective === `trainer`
+        verified: appState.perspective === `trainer`,
+        tiers: tiers
       });
       tEl.value = ``;
-      bEl.value = ``;
+      [`input-island-tier1`, `input-island-tier2`, `input-island-tier3`].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = ``;
+      });
       brEl.value = ``;
+      updateIslandPreview();
       if (msgEl) {
         msgEl.style.color = `var(--positive)`;
         msgEl.textContent = `Island saved.`;

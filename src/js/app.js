@@ -339,7 +339,13 @@
       programGoal: createEmptyProgramGoal(),
       intakeDraft: createEmptyIntakeDraft(),
       intakes: [],
-      chimeOn: true
+      chimeOn: true,
+      // Added in Phase 3
+      lifeAudit: [],
+      toolFocus: {},
+      toolPracticed: {},
+      routine: createNewRoutineWeek(),
+      metronome: { bpm: 60, sound: true }
     };
 
     // Ephemeral runtime timers (never stored in state)
@@ -409,6 +415,7 @@
       syncTopControls();
       applyTrainerOnlyVisibility();
       renderProgramGoal();
+      renderWeeklyRoutine();
       renderKpis();
       renderRoleLenses();
       renderIntakeSection();
@@ -416,6 +423,10 @@
       renderFadingSection();
       renderFsiSection();
       renderIslands();
+      updateIslandPreview();
+      renderLifeAudit();
+      renderCommunicationTools();
+      renderMetronome();
       renderWorkbenchSection();
       renderPacingSection();
       renderDiagnosticNotes();
@@ -425,10 +436,12 @@
       }
     }
 
-    // Elements marked data-trainer-only (module 00 and its jump link) are hidden in the Student Portal.
+    // data-trainer-only (module 00 and its link) shows in the Trainer Cockpit only;
+    // data-student-only (the weekly routine) shows in the Student Portal only.
     function applyTrainerOnlyVisibility() {
       const isTrainer = appState.perspective === `trainer`;
       document.querySelectorAll(`[data-trainer-only]`).forEach(el => { el.hidden = !isTrainer; });
+      document.querySelectorAll(`[data-student-only]`).forEach(el => { el.hidden = isTrainer; });
     }
 
     function renderHeaderDate() {
@@ -483,7 +496,7 @@
           : `<strong>Student Portal View:</strong> Complete the changed task using only the factual brief, use the 3.0s pause timer to self-repair before viewing hints, and check your 14-day review queue.`,
         'role-lens-fsi': isTrainer
           ? `<strong>Trainer Cockpit View:</strong> Run rapid-fire pattern drills to bypass L1 translation, verify student-drafted Islands for natural collocations, and test Baiting transitions.`
-          : `<strong>Student Portal View:</strong> Beat the 3.0-second starter timer to break the mental translation habit, and toggle "Hide Passage" to rehearse your Language Islands from memory.`,
+          : `<strong>Student Portal View:</strong> Beat the 3.0-second starter timer to break the mental translation habit, and use "Practice Recall" to rehearse your Language Islands from memory.`,
         'role-lens-workbench': isTrainer
           ? `<strong>Trainer Cockpit View:</strong> Audit the learner’s authentic workplace text for French-L1 traps (make/do, depuis, false friends) and calibrate pragmatic hedging.`
           : `<strong>Student Portal View:</strong> Paste your upcoming real email or meeting talking points to inspect L1 traps and test three levels of English professional softening.`
@@ -1466,14 +1479,15 @@
 
     function addLanguageIsland() {
       const tEl = document.getElementById(`input-island-title`);
-      const bEl = document.getElementById(`input-island-body`);
       const brEl = document.getElementById(`input-island-bridge`);
       const msgEl = document.getElementById(`island-form-msg`);
-      if (!tEl || !bEl || !brEl) return;
+      if (!tEl || !brEl) return;
 
+      // A4: the passage is the three tiers joined together; the bridge is required (no automatic default).
       const title = tEl.value.trim();
-      const body = bEl.value.trim();
-      const bridge = brEl.value.trim() || `How does your team handle this scenario?`;
+      const tiers = readIslandTiers();
+      const body = combineIslandTiers(tiers);
+      const bridge = brEl.value.trim();
 
       if (!title || body.length < 15) {
         if (msgEl) {
@@ -1482,16 +1496,29 @@
         }
         return;
       }
+      if (!bridge) {
+        if (msgEl) {
+          msgEl.style.color = `var(--error)`;
+          msgEl.textContent = `Add an interlocutor bridge question. Every island should end by handing the conversation back to your listener.`;
+        }
+        brEl.focus();
+        return;
+      }
       appState.islands.unshift({
         id: `isl-${Date.now()}`,
         title: title,
         body: body,
         bridge: bridge,
-        verified: appState.perspective === `trainer`
+        verified: appState.perspective === `trainer`,
+        tiers: tiers
       });
       tEl.value = ``;
-      bEl.value = ``;
+      [`input-island-tier1`, `input-island-tier2`, `input-island-tier3`].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = ``;
+      });
       brEl.value = ``;
+      updateIslandPreview();
       if (msgEl) {
         msgEl.style.color = `var(--positive)`;
         msgEl.textContent = `Island saved.`;

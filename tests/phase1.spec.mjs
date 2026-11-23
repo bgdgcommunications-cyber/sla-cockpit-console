@@ -45,7 +45,7 @@ test.describe('0.1 saving', () => {
     await page.fill('#input-note-text', 'Held a 90-second turn without L1 translation.');
     await page.locator('button', { hasText: 'Save Entry' }).click();
     await page.fill('#input-island-title', 'Saved island');
-    await page.fill('#input-island-body', 'This island should still be here after reopening the file.');
+    await page.fill('#input-island-tier1', 'This island should still be here after reopening the file.');
     await page.fill('#input-island-bridge', 'Does your team see it too?');
     await page.locator('button', { hasText: 'Save Island' }).click();
     await page.locator('#btn-role-student').click();
@@ -96,7 +96,7 @@ test.describe('0.1 saving', () => {
     expect(state.schemaVersion).toBeUndefined(); // nothing rewritten until the user changes something
     await page.locator('#btn-caf-accuracy').click();
     const after = await savedState(page);
-    expect(after.schemaVersion).toBe(2);
+    expect(after.schemaVersion).toBe(3);
     expect(after.errorCounts.makedo).toBeGreaterThanOrEqual(0);
 
     // Unreadable saved data: the app starts from the sample profile instead of breaking

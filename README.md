@@ -22,4 +22,4 @@ A single-file web app for 1:1 English coaching of French-speaking adult professi
 - Rebuild after any change: `npm run build`
 - Run the automated browser checks (Chrome, Edge, Firefox and WebKit via Playwright): `npm test`
   - Firefox and WebKit test browsers: `npx playwright install firefox webkit`
-- Visual comparison with the original (needs internet for the original's fonts): `node tests/visual-compare.mjs`
+- Visual comparison with the original, section by section (needs internet for the original's fonts): `node tests/visual-compare.mjs` (add `student` for the Student Portal, and `--align` to hide module 03 in both so the sections below it line up exactly)

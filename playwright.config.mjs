@@ -6,6 +6,7 @@ import { defineConfig } from '@playwright/test';
 export default defineConfig({
   testDir: './tests',
   testMatch: /.*\.spec\.mjs/,
+  outputDir: 'test-results/playwright', // keeps test-results/visual (screenshots) between runs
   timeout: 60000,
   fullyParallel: true,
   workers: 4,

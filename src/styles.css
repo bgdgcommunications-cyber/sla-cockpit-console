@@ -785,6 +785,100 @@
       white-space: pre-wrap;
     }
 
+    /* Language Island builder: combined passage preview */
+    .island-preview {
+      background: var(--surface-container-low);
+      border: var(--card-border);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+      font-size: 0.875rem;
+      min-height: 44px;
+      white-space: pre-wrap;
+    }
+
+    /* The 7 Communication Tools */
+    .tools-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+      gap: var(--space-sm);
+      margin-top: var(--space-xs);
+    }
+    .tool-card {
+      background: var(--surface-container-low);
+      border: var(--card-border);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+    .tool-card.is-focus {
+      box-shadow: inset 0 3px 0 var(--primary-container);
+      border-color: var(--outline);
+    }
+    .tool-card > .btn, .tool-card > .check-row { margin-top: auto; align-self: flex-start; }
+    .tool-example {
+      margin: 0;
+      font-size: 0.875rem;
+      font-style: italic;
+      color: var(--secondary);
+      background: var(--tint-petrol);
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--rounded);
+    }
+
+    /* Tick boxes with a 44-pixel touch target */
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      min-height: 44px;
+      cursor: pointer;
+      font-size: 0.875rem;
+    }
+    .check-row input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      flex: 0 0 auto;
+      accent-color: var(--secondary);
+      cursor: pointer;
+    }
+
+    /* Weekly routine (Student Portal) */
+    .routine-days {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      margin-top: var(--space-xs);
+    }
+    .routine-day {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      padding: var(--space-xs) var(--space-xs) var(--space-xs) var(--space-sm);
+      border: var(--card-border);
+      border-radius: var(--rounded);
+      background: var(--surface-container-low);
+    }
+    .routine-day.is-done { background: var(--tint-positive); }
+    .routine-day .jump-link { min-height: 44px; }
+
+    /* Metronome pulse */
+    .metronome-dot {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--surface-container-high);
+      border: var(--control-border);
+      transition: background-color 60ms linear, transform 60ms linear;
+    }
+    .metronome-dot.is-beat {
+      background: var(--primary-container);
+      transform: scale(1.3);
+    }
+
     /* Stage 3 Prompt Cue: brief gold highlight on the stage panel */
     #fading-stage-detail {
       transition: background-color var(--dur-short) var(--ease-out), box-shadow var(--dur-short) var(--ease-out);

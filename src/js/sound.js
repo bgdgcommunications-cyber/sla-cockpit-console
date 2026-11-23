@@ -18,6 +18,25 @@
       }
     }
 
+    // A short, crisp click for the metronome (about 50 milliseconds).
+    function playMetronomeClick() {
+      const ctx = getAudioContext();
+      if (!ctx) return false;
+      const t = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = `sine`;
+      osc.frequency.setValueAtTime(1000, t);
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(0.15, t + 0.002);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.06);
+      return true;
+    }
+
     // A short, soft two-note chime (about half a second), used by the Prompt Cue.
     function playSoftChime() {
       const ctx = getAudioContext();

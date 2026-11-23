@@ -1,6 +1,8 @@
 # For your review: Phase 3 plan
 
-Prepared November 23, 2026. Nothing here is built yet. The teaching content for Phase 3 (T8–T17, and Q3 "Practice Recall") was approved with Phase 2. What's left is the plan, the new on-screen wording (W25–W35) and two decisions (Q4, Q5).
+Prepared November 23, 2026.
+
+> **Approved by Sam on November 23, 2026: all items as written.** Q4: several focus tools can be starred at once. Q5: Start New Week also clears the "Practiced this week" ticks. The teaching content for Phase 3 (T8–T17, and Q3 "Practice Recall") was approved with Phase 2. What's left is the plan, the new on-screen wording (W25–W35) and two decisions (Q4, Q5).
 
 **How to reply:** "Approve all", or list the numbers you want changed.
 

@@ -118,7 +118,8 @@ test('03 FSI drills and language islands', async ({ page }) => {
   await page.locator('button', { hasText: 'Save Island' }).click();
   await expect(page.locator('#island-form-msg')).toHaveText('Enter a topic title and at least 15 characters for the passage.');
   await page.fill('#input-island-title', 'New island');
-  await page.fill('#input-island-body', 'A short passage about the project.');
+  await page.fill('#input-island-tier1', 'A short passage about the project.');
+  await page.fill('#input-island-bridge', 'How does your team plan projects?');
   await page.locator('button', { hasText: 'Save Island' }).click();
   await expect(page.locator('#island-count-tag')).toHaveText('4 Islands');
 });

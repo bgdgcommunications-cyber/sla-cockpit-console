@@ -75,5 +75,36 @@ A plain-English list you can follow to check every feature yourself. Each phase 
 
 ---
 
+## Phase 3: Island Studio, 7 Tools, Metronome, Weekly Routine
+
+### A4 Life Audit and island builder (module 03)
+1. Scroll to **Life Audit (3 Business Days)**. Fill in Situation, Who With and What I Needed to Say, then click **Add to Life Audit**. ✅ The entry appears with today's date.
+2. Click **Turn into Island**. ✅ The island builder fills in: topic = Situation, Tier 1 = What I Needed to Say.
+3. Type something in **Tier 2**. ✅ The **Combined Passage** shows both tiers joined, with a sentence count.
+4. Leave the bridge empty and click **Save Island**. ✅ A message asks for an interlocutor bridge question, and nothing is saved.
+5. Type a bridge question and click **Save Island** again. ✅ The island is saved at the top of the list.
+6. Type 7 short sentences across the tiers. ✅ A warning suggests 3–5 sentences, but you can still save.
+
+### A5 The 7 Communication Tools (module 03)
+1. In the Trainer Cockpit, click **☆ Focus this session** on one or two tools. ✅ They show "★ Session focus".
+2. Switch to **Student Portal**. ✅ The starred tools show a "★ Session focus" badge. Tick **Practiced this week** on one.
+3. Close and reopen the file. ✅ Both the stars and the tick are still there.
+
+### A6 Rhythm Metronome (module 03)
+1. Under the pattern drills, leave the speed at **60 bpm** and click **Start**. ✅ One click and one gold pulse per second.
+2. Click **Sound: On** to switch it off. ✅ The pulse continues silently.
+3. Move the slider. ✅ The speed changes straight away. Click **Stop**.
+
+### A7 Weekly routine (Student Portal)
+1. Switch to **Student Portal**. ✅ "This Week's Practice Routine" appears under the Program Goal. It doesn't appear in the Trainer Cockpit.
+2. Tick two days. ✅ The progress shows "2 / 5 days done". Click a "Go to…" link: ✅ the page jumps to that module.
+3. Close and reopen the file. ✅ Still ticked.
+4. Click **Start New Week**. ✅ All ticks clear, including "Practiced this week" on the 7 Tools.
+
+### A9 Wording
+1. In the **Student Portal**, read the guidance strip in module 03. ✅ It says "Practice Recall", matching the island buttons.
+
+---
+
 ### Browsers
 Repeat a few of the checks above in each browser you or your learners use. Automated checks already passed in **Chrome**, **Edge** and **Safari's engine (WebKit)**. **Firefox** could not be tested automatically on this computer, so please try it by hand if your learners use Firefox. On a Mac, try **Safari** by hand as well.

@@ -2,6 +2,47 @@
 
 A plain-English record of what changed in the Executive English SLA Cockpit & Coaching Console, newest first.
 
+## Phase 3: Island Studio, 7 Tools, Metronome, Weekly Routine (November 23, 2026)
+
+Plan, wording and decisions approved by Sam on November 23, 2026 (see `docs/review-phase-3.md`).
+
+### A4 Language Island Studio (module 03)
+- **Life Audit (3 Business Days):** a new card where learners note Situation, Who With and What I Needed to Say. Entries are dated automatically.
+  - **Turn into Island** copies an entry into the island builder: the situation becomes the topic, and what they needed to say becomes Tier 1.
+- **Three-tier builder:** the single passage box is now Tier 1 Core Facts, Tier 2 Narrative Incident and Tier 3 Strategic Viewpoint.
+  - A live **Combined Passage** preview joins them, with a sentence counter.
+  - Outside 3–5 sentences, a gentle warning appears; it never blocks saving.
+- **The bridge question is now required.** The automatic default bridge is gone; leaving it empty shows a clear message.
+- Existing islands keep working exactly as before.
+
+### A5 The 7 Communication Tools (module 03)
+- Seven cards, each with its purpose from the User Guide and an example phrase.
+- **Trainer Cockpit:** "☆ Focus this session" stars one or several tools.
+- **Student Portal:** the learner sees the starred tools and ticks "Practiced this week". You see "✓ Practiced this week" on those cards.
+
+### A6 Rhythm Metronome (module 03)
+- Under the pattern drills:
+  - speed 40–160 beats per minute
+  - Start / Stop
+  - a pulsing dot
+  - Sound On / Off
+- Measured at 60 bpm: one beat per second. The speed and the sound setting are remembered.
+
+### A7 Weekly practice routine (Student Portal only)
+- "This Week's Practice Routine" sits under the Program Goal.
+  - It shows the five days from the User Guide, each with a tick box and a link to its module, plus progress ("2 / 5 days done").
+  - **Start New Week** clears the ticks, including the 7 Tools "Practiced this week" ticks.
+
+### A9 Small fixes
+- The Student Portal guidance in module 03 now says "Practice Recall", matching the button.
+
+### Not cleared by sample profiles or Reset
+- Loading another sample profile, or Reset, doesn't touch the Life Audit, the 7 Tools marks, the weekly routine or the metronome settings. The confirmation message lists exactly what it replaces.
+
+### Checks
+- 144 automated checks pass in Chrome, Edge and WebKit (Safari's engine).
+- Module 03 has new parts. Every other module is still pixel-identical to the original, apart from the Phase 1 status wording.
+
 ## Phase 2: Diagnostic Intake, Program Goal, Prompt Cue (November 23, 2026)
 
 All teaching content and wording were approved by Sam on November 23, 2026 (see `docs/review-phase-2-and-teaching-content.md`).

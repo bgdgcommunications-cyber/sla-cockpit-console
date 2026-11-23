@@ -4,7 +4,7 @@
     // Everywhere else: this browser's localStorage, saved on every change.
     // =========================================================================
     const STORAGE_KEY = `sla-cockpit-console:state`;
-    const STATE_SCHEMA_VERSION = 2; // 1: Phase 1 · 2: Phase 2 (program goal, intake, chime)
+    const STATE_SCHEMA_VERSION = 3; // 1: Phase 1 · 2: + program goal, intake, chime · 3: + Life Audit, tools, routine, metronome
     let browserStorageStatus = `unknown`; // `notebook` | `ok` | `unavailable`
 
     function hasNotebookApi(method) {
@@ -112,6 +112,20 @@
         .filter(isPlainObject)
         .map(i => ({ date: text(i.date), cefr: text(i.cefr), summary: text(i.summary) }));
       s.chimeOn = saved.chimeOn !== false;
+
+      // Added in Phase 3: Life Audit, 7 Tools marks, weekly routine, metronome
+      s.lifeAudit = (Array.isArray(saved.lifeAudit) ? saved.lifeAudit : [])
+        .filter(isPlainObject)
+        .map(e => ({ id: text(e.id) || `audit-${Math.random().toString(36).slice(2)}`, date: text(e.date), situation: text(e.situation), who: text(e.who), said: text(e.said) }));
+      s.toolFocus = pickToolFlags(saved.toolFocus);
+      s.toolPracticed = pickToolFlags(saved.toolPracticed);
+      s.routine = migrateRoutine(saved.routine);
+      const m = isPlainObject(saved.metronome) ? saved.metronome : {};
+      const bpm = Number(m.bpm);
+      s.metronome = {
+        bpm: Number.isInteger(bpm) && bpm >= 40 && bpm <= 160 ? bpm : 60,
+        sound: m.sound !== false
+      };
 
       s.schemaVersion = STATE_SCHEMA_VERSION;
       return s;

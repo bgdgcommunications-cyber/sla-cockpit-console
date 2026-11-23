@@ -119,6 +119,23 @@
       <div id="program-goal-body"></div>
     </section>
 
+    <!-- A7 WEEKLY PRACTICE ROUTINE (Student Portal only) -->
+    <section id="routine-card" class="figure-card" aria-labelledby="routine-heading" data-student-only hidden>
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:var(--space-sm);">
+        <div>
+          <h3 id="routine-heading" style="margin:0;">This Week's Practice Routine</h3>
+          <span class="figure-sub" id="routine-week"></span>
+        </div>
+        <div class="btn-row">
+          <span class="tag tag-petrol" id="routine-progress"></span>
+          <button type="button" class="btn btn-secondary" id="btn-new-week" onclick="startNewRoutineWeek()">Start New Week</button>
+        </div>
+      </div>
+      <div id="routine-days" class="routine-days">
+        <!-- Populated dynamically -->
+      </div>
+    </section>
+
     <!-- TOP-LINE KPI SUMMARY CARDS -->
     <section class="kpi-grid" aria-label="Program status overview">
       <div class="figure-card is-accent">
@@ -378,6 +395,26 @@
           <div id="fsi-drill-stage" style="margin-top: var(--space-md);">
             <!-- Populated dynamically -->
           </div>
+
+          <!-- A6 Rhythm Metronome -->
+          <div class="aside-box" id="metronome-box" style="margin-top: var(--space-md);">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:var(--space-sm);">
+              <h3 style="margin:0;">Rhythm Metronome</h3>
+              <span class="metronome-dot" id="metronome-dot" aria-hidden="true"></span>
+            </div>
+            <p style="font-size:0.8125rem; color:var(--on-surface-variant); margin:var(--space-xs) 0 var(--space-sm) 0;">Drill on the beat: land each stressed syllable on the click to train English stress timing.</p>
+            <div class="control-group">
+              <label class="field-label" for="slider-bpm">Speed (Beats per Minute)</label>
+              <div class="slider-row">
+                <input type="range" id="slider-bpm" min="40" max="160" step="1" value="60" oninput="setMetronomeBpm(this.value)">
+                <span class="mono-readout" id="val-bpm">60 bpm</span>
+              </div>
+            </div>
+            <div class="btn-row" style="margin-top:var(--space-sm);">
+              <button type="button" class="btn btn-primary" id="btn-metronome" aria-pressed="false" onclick="toggleMetronome()">Start</button>
+              <button type="button" class="btn btn-secondary" id="btn-metronome-sound" aria-pressed="true" onclick="toggleMetronomeSound()">Sound: On</button>
+            </div>
+          </div>
         </div>
 
         <!-- Right: Language Island Builder & Interlocutor Bridges -->
@@ -398,9 +435,26 @@
                 <label class="field-label" for="input-island-title">Island Topic (3–5 Sentences Max)</label>
                 <input type="text" id="input-island-title" class="field-input" placeholder="e.g., Q4 Audit Risk Summary">
               </div>
+              <p class="figure-sub" style="margin:0;">The tiers you fill are joined into one passage. Two tiers are enough; all three are optional.</p>
               <div class="control-group">
-                <label class="field-label" for="input-island-body">Verified Target-Language Passage</label>
-                <textarea id="input-island-body" class="field-textarea" placeholder="Write 3–5 concise sentences using structures you control automatically..."></textarea>
+                <label class="field-label" for="input-island-tier1">Tier 1 · Core Facts</label>
+                <textarea id="input-island-tier1" class="field-textarea island-tier" placeholder="Crisp, factual statements about your company, your role or the technical setup." oninput="updateIslandPreview()"></textarea>
+              </div>
+              <div class="control-group">
+                <label class="field-label" for="input-island-tier2">Tier 2 · Narrative Incident</label>
+                <textarea id="input-island-tier2" class="field-textarea island-tier" placeholder="A short anecdote or case: a past challenge and how it was resolved." oninput="updateIslandPreview()"></textarea>
+              </div>
+              <div class="control-group">
+                <label class="field-label" for="input-island-tier3">Tier 3 · Strategic Viewpoint</label>
+                <textarea id="input-island-tier3" class="field-textarea island-tier" placeholder="A mature, forward-looking view on your industry or your organization's direction." oninput="updateIslandPreview()"></textarea>
+              </div>
+              <div class="control-group">
+                <div style="display:flex; justify-content:space-between; align-items:baseline; gap:var(--space-sm);">
+                  <span class="field-label">Combined Passage</span>
+                  <span class="mono-readout" id="island-sentence-count" style="min-width:auto;">0 sentences</span>
+                </div>
+                <div class="island-preview" id="island-combined-preview" aria-live="polite"></div>
+                <div class="inline-notice is-warning" id="island-sentence-warning" role="status" hidden></div>
               </div>
               <div class="control-group">
                 <label class="field-label" for="input-island-bridge">Interlocutor Bridge / Baiting Question (Shifting Gears)</label>
@@ -415,6 +469,48 @@
               </div>
             </div>
           </div>
+        </div>
+      </div>
+
+      <!-- A4 Life Audit (Language Island Studio, Step 1) -->
+      <div class="figure-card" id="life-audit-card">
+        <h3 style="margin:0;">Life Audit (3 Business Days)</h3>
+        <p style="font-size:0.875rem; color:var(--on-surface-variant); margin:0;">Over three business days, note the moments when you needed English at work: the situation, who you were talking to, and what you needed to say. Recurring moments make the best Language Islands.</p>
+        <div class="split-grid-5-7" style="margin-top:var(--space-sm);">
+          <div class="aside-box">
+            <div style="display:grid; gap:var(--space-sm);">
+              <div class="control-group">
+                <label class="field-label" for="input-audit-situation">Situation</label>
+                <input type="text" id="input-audit-situation" class="field-input">
+              </div>
+              <div class="control-group">
+                <label class="field-label" for="input-audit-who">Who With</label>
+                <input type="text" id="input-audit-who" class="field-input">
+              </div>
+              <div class="control-group">
+                <label class="field-label" for="input-audit-said">What I Needed to Say</label>
+                <textarea id="input-audit-said" class="field-textarea"></textarea>
+              </div>
+              <div class="btn-row">
+                <button type="button" class="btn btn-primary" id="btn-add-audit" onclick="addLifeAuditEntry()">Add to Life Audit</button>
+              </div>
+            </div>
+          </div>
+          <div id="life-audit-list" style="display:flex; flex-direction:column; gap:var(--space-sm);">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+      </div>
+
+      <!-- A5 The 7 Communication Tools (Language Island Studio, Step 4) -->
+      <div class="figure-card" id="tools-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:var(--space-sm);">
+          <h3 style="margin:0;">The 7 Communication Tools</h3>
+          <span class="tag tag-petrol">Shekhtman (2013/2021)</span>
+        </div>
+        <p style="font-size:0.875rem; color:var(--on-surface-variant); margin:0;">Tactical cards that help you keep control of the conversation.</p>
+        <div class="tools-grid" id="tools-grid">
+          <!-- Populated dynamically -->
         </div>
       </div>
     </section>
@@ -594,6 +690,10 @@
 <!-- @include js/program-goal.js -->
 <!-- @include js/intake.js -->
 <!-- @include js/prompt-cue.js -->
+<!-- @include js/island-studio.js -->
+<!-- @include js/tools.js -->
+<!-- @include js/metronome.js -->
+<!-- @include js/routine.js -->
 <!-- @include js/app.js -->
   </script>
 </body>
