@@ -2,6 +2,16 @@
 
 A plain-English record of what changed in the Executive English SLA Cockpit & Coaching Console, newest first.
 
+## Session length for the hours counter (November 24, 2026)
+
+Requested by Sam for a pilot with 60-minute weekly sessions on Teams.
+
+- Module 05 has a new **Session Length** choice next to **Log Completed Block**, shown on the 20h track: **60 minutes** or **75 minutes** (75 stays the default, as before).
+- With 60 minutes, each Log Completed Block adds 1 hour, so 20 sessions reach exactly 20 hours. The summary figure reads "1h/wk · 60m weekly".
+- The 35h track is unchanged (45-minute blocks).
+- The setting travels to the learner in the feedback file.
+- 231 automated checks pass in Chrome, Edge and WebKit.
+
 ## New learner (blank) (November 24, 2026)
 
 Requested by Sam so another trainer can pilot the cockpit with a real learner.

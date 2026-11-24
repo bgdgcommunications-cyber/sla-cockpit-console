@@ -665,6 +665,14 @@
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:var(--space-sm); margin-bottom:var(--space-sm);">
           <h3 style="margin:0;" id="pacing-blueprint-title">Session Cognitive Block Architecture</h3>
           <div class="btn-row">
+            <!-- Session length for the 20h track: each Log Completed Block adds 1 hour (60 min) or 1.25 hours (75 min) -->
+            <div class="control-group session-length-group" id="session-length-group">
+              <label class="field-label" for="select-session-length">Session Length</label>
+              <select id="select-session-length" class="field-select" onchange="setSessionMinutes(this.value)">
+                <option value="60">60 minutes</option>
+                <option value="75">75 minutes</option>
+              </select>
+            </div>
             <button type="button" class="btn btn-secondary btn-sm" onclick="logCompletedBlock()">
               <i data-lucide="check-circle-2" style="width:15px;height:15px;" aria-hidden="true"></i>
               Log Completed Block

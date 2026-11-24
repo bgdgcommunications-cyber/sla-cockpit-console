@@ -351,6 +351,7 @@
       lastPracticeImportedOn: null,
       // Added in Phase 5
       recordWithCountdown: false,
+      sessionMinutes: 75, // 20h track: 60- or 75-minute weekly sessions (hours counter)
       speechCheck: { enabled: false, noticeAccepted: false }
     };
 
@@ -564,7 +565,9 @@
       const trackTitle = appState.track === `35h` ? `35h Intensive` : `20h Standard`;
       const trackDetail = appState.track === `35h`
         ? `${appState.hoursDone.toFixed(1)}h / ${totalHours}h · 3+h/wk · 45m cognitive blocks`
-        : `${appState.hoursDone.toFixed(1)}h / ${totalHours}h · 1–1.5h/wk · 75m weekly`;
+        : appState.sessionMinutes === 60
+          ? `${appState.hoursDone.toFixed(1)}h / ${totalHours}h · 1h/wk · 60m weekly`
+          : `${appState.hoursDone.toFixed(1)}h / ${totalHours}h · 1–1.5h/wk · 75m weekly`;
 
       const tv = document.getElementById(`kpi-track-val`);
       const ts = document.getElementById(`kpi-track-sub`);
@@ -1108,6 +1111,11 @@
     }
 
     function renderPacingSection() {
+      // Session Length applies to the 20h track only (the 35h track logs 45-minute blocks).
+      const lengthGroup = document.getElementById(`session-length-group`);
+      if (lengthGroup) lengthGroup.hidden = appState.track === `35h`;
+      const lengthSelect = document.getElementById(`select-session-length`);
+      if (lengthSelect) lengthSelect.value = String(appState.sessionMinutes);
       const tag = document.getElementById(`pacing-track-tag`);
       const title = document.getElementById(`pacing-blueprint-title`);
       const strip = document.getElementById(`pacing-block-strip`);
@@ -1663,8 +1671,15 @@
       persistState();
     }
 
+    function setSessionMinutes(value) {
+      appState.sessionMinutes = Number(value) === 60 ? 60 : 75;
+      renderKpis();
+      renderPacingSection();
+      persistState();
+    }
+
     function logCompletedBlock() {
-      const inc = appState.track === `35h` ? 0.75 : 1.25;
+      const inc = appState.track === `35h` ? 0.75 : appState.sessionMinutes / 60;
       const cap = appState.track === `35h` ? 35 : 20;
       appState.hoursDone = Math.min(cap, appState.hoursDone + inc);
       renderKpis();

@@ -103,7 +103,8 @@
         toolFocus: appState.toolFocus,
         cefr: appState.cefr,
         track: appState.track,
-        hoursDone: appState.hoursDone
+        hoursDone: appState.hoursDone,
+        sessionMinutes: appState.sessionMinutes
       });
     }
 
@@ -227,8 +228,8 @@
         plan.toolFocus = true;
         lines.push(`Session focus tools: ${toolNames(c.toolFocus)}`);
       }
-      if ((has(`cefr`) && c.cefr !== appState.cefr) || (has(`track`) && c.track !== appState.track) || (has(`hoursDone`) && c.hoursDone !== appState.hoursDone)) {
-        plan.level = { cefr: has(`cefr`), track: has(`track`), hoursDone: has(`hoursDone`) };
+      if ((has(`cefr`) && c.cefr !== appState.cefr) || (has(`track`) && c.track !== appState.track) || (has(`hoursDone`) && c.hoursDone !== appState.hoursDone) || (has(`sessionMinutes`) && c.sessionMinutes !== appState.sessionMinutes)) {
+        plan.level = { cefr: has(`cefr`), track: has(`track`), hoursDone: has(`hoursDone`), sessionMinutes: has(`sessionMinutes`) };
         lines.push(`Level and track: ${c.cefr} · ${trackTitle(c.track)} · ${c.hoursDone.toFixed(1)}h completed`);
       }
       return { plan: plan, lines: lines };
@@ -309,6 +310,7 @@
           if (plan.level.cefr) appState.cefr = clean.cefr;
           if (plan.level.track) appState.track = clean.track;
           if (plan.level.hoursDone) appState.hoursDone = clean.hoursDone;
+          if (plan.level.sessionMinutes) appState.sessionMinutes = clean.sessionMinutes;
         }
         appState.lastFeedbackImportedOn = todayIso();
         done = `Feedback imported. Your own work was kept.`;

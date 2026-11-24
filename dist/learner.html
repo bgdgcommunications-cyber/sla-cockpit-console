@@ -976,6 +976,10 @@ lucide/dist/esm/lucide.mjs:
       transform: scale(1.3);
     }
 
+    /* Session Length (20h track) next to Log Completed Block */
+    .session-length-group { flex-direction: row; align-items: center; gap: var(--space-sm); }
+    .session-length-group .field-select { width: auto; }
+
     /* Feedback files: slim row under the control bar */
     .exchange-bar {
       display: flex;
@@ -1641,6 +1645,14 @@ lucide/dist/esm/lucide.mjs:
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:var(--space-sm); margin-bottom:var(--space-sm);">
           <h3 style="margin:0;" id="pacing-blueprint-title">Session Cognitive Block Architecture</h3>
           <div class="btn-row">
+            <!-- Session length for the 20h track: each Log Completed Block adds 1 hour (60 min) or 1.25 hours (75 min) -->
+            <div class="control-group session-length-group" id="session-length-group">
+              <label class="field-label" for="select-session-length">Session Length</label>
+              <select id="select-session-length" class="field-select" onchange="setSessionMinutes(this.value)">
+                <option value="60">60 minutes</option>
+                <option value="75">75 minutes</option>
+              </select>
+            </div>
             <button type="button" class="btn btn-secondary btn-sm" onclick="logCompletedBlock()">
               <i data-lucide="check-circle-2" style="width:15px;height:15px;" aria-hidden="true"></i>
               Log Completed Block
@@ -1807,7 +1819,7 @@ lucide/dist/esm/lucide.mjs:
     // The trainer file and the learner file keep separate saved data (A10), so both
     // can be opened on the same computer without mixing.
     const STORAGE_KEY = APP_EDITION === `learner` ? `sla-cockpit-console:learner:state` : `sla-cockpit-console:state`;
-    const STATE_SCHEMA_VERSION = 5; // 1: Phase 1 · 2: + goal, intake, chime · 3: + Life Audit, tools, routine, metronome · 4: + feedback-file dates, island author · 5: + recording and speech-check settings
+    const STATE_SCHEMA_VERSION = 6; // 1: Phase 1 · 2: + goal, intake, chime · 3: + Life Audit, tools, routine, metronome · 4: + feedback-file dates, island author · 5: + recording and speech-check settings · 6: + session length
     let browserStorageStatus = `unknown`; // `notebook` | `ok` | `unavailable`
 
     function hasNotebookApi(method) {
@@ -1934,6 +1946,9 @@ lucide/dist/esm/lucide.mjs:
       const validDate = v => (typeof v === `string` && parseLocalIsoDate(v) ? v : null);
       s.lastFeedbackImportedOn = validDate(saved.lastFeedbackImportedOn);
       s.lastPracticeImportedOn = validDate(saved.lastPracticeImportedOn);
+
+      // Added after the build: session length on the 20h track (60 or 75 minutes)
+      s.sessionMinutes = Number(saved.sessionMinutes) === 60 ? 60 : 75;
 
       // Added in Phase 5: record with the countdown; speech-to-text switch (off by default)
       s.recordWithCountdown = saved.recordWithCountdown === true;
@@ -3230,7 +3245,8 @@ lucide/dist/esm/lucide.mjs:
         toolFocus: appState.toolFocus,
         cefr: appState.cefr,
         track: appState.track,
-        hoursDone: appState.hoursDone
+        hoursDone: appState.hoursDone,
+        sessionMinutes: appState.sessionMinutes
       });
     }
 
@@ -3354,8 +3370,8 @@ lucide/dist/esm/lucide.mjs:
         plan.toolFocus = true;
         lines.push(`Session focus tools: ${toolNames(c.toolFocus)}`);
       }
-      if ((has(`cefr`) && c.cefr !== appState.cefr) || (has(`track`) && c.track !== appState.track) || (has(`hoursDone`) && c.hoursDone !== appState.hoursDone)) {
-        plan.level = { cefr: has(`cefr`), track: has(`track`), hoursDone: has(`hoursDone`) };
+      if ((has(`cefr`) && c.cefr !== appState.cefr) || (has(`track`) && c.track !== appState.track) || (has(`hoursDone`) && c.hoursDone !== appState.hoursDone) || (has(`sessionMinutes`) && c.sessionMinutes !== appState.sessionMinutes)) {
+        plan.level = { cefr: has(`cefr`), track: has(`track`), hoursDone: has(`hoursDone`), sessionMinutes: has(`sessionMinutes`) };
         lines.push(`Level and track: ${c.cefr} · ${trackTitle(c.track)} · ${c.hoursDone.toFixed(1)}h completed`);
       }
       return { plan: plan, lines: lines };
@@ -3436,6 +3452,7 @@ lucide/dist/esm/lucide.mjs:
           if (plan.level.cefr) appState.cefr = clean.cefr;
           if (plan.level.track) appState.track = clean.track;
           if (plan.level.hoursDone) appState.hoursDone = clean.hoursDone;
+          if (plan.level.sessionMinutes) appState.sessionMinutes = clean.sessionMinutes;
         }
         appState.lastFeedbackImportedOn = todayIso();
         done = `Feedback imported. Your own work was kept.`;
@@ -4683,6 +4700,7 @@ lucide/dist/esm/lucide.mjs:
       lastPracticeImportedOn: null,
       // Added in Phase 5
       recordWithCountdown: false,
+      sessionMinutes: 75, // 20h track: 60- or 75-minute weekly sessions (hours counter)
       speechCheck: { enabled: false, noticeAccepted: false }
     };
 
@@ -4896,7 +4914,9 @@ lucide/dist/esm/lucide.mjs:
       const trackTitle = appState.track === `35h` ? `35h Intensive` : `20h Standard`;
       const trackDetail = appState.track === `35h`
         ? `${appState.hoursDone.toFixed(1)}h / ${totalHours}h · 3+h/wk · 45m cognitive blocks`
-        : `${appState.hoursDone.toFixed(1)}h / ${totalHours}h · 1–1.5h/wk · 75m weekly`;
+        : appState.sessionMinutes === 60
+          ? `${appState.hoursDone.toFixed(1)}h / ${totalHours}h · 1h/wk · 60m weekly`
+          : `${appState.hoursDone.toFixed(1)}h / ${totalHours}h · 1–1.5h/wk · 75m weekly`;
 
       const tv = document.getElementById(`kpi-track-val`);
       const ts = document.getElementById(`kpi-track-sub`);
@@ -5440,6 +5460,11 @@ lucide/dist/esm/lucide.mjs:
     }
 
     function renderPacingSection() {
+      // Session Length applies to the 20h track only (the 35h track logs 45-minute blocks).
+      const lengthGroup = document.getElementById(`session-length-group`);
+      if (lengthGroup) lengthGroup.hidden = appState.track === `35h`;
+      const lengthSelect = document.getElementById(`select-session-length`);
+      if (lengthSelect) lengthSelect.value = String(appState.sessionMinutes);
       const tag = document.getElementById(`pacing-track-tag`);
       const title = document.getElementById(`pacing-blueprint-title`);
       const strip = document.getElementById(`pacing-block-strip`);
@@ -5995,8 +6020,15 @@ lucide/dist/esm/lucide.mjs:
       persistState();
     }
 
+    function setSessionMinutes(value) {
+      appState.sessionMinutes = Number(value) === 60 ? 60 : 75;
+      renderKpis();
+      renderPacingSection();
+      persistState();
+    }
+
     function logCompletedBlock() {
-      const inc = appState.track === `35h` ? 0.75 : 1.25;
+      const inc = appState.track === `35h` ? 0.75 : appState.sessionMinutes / 60;
       const cap = appState.track === `35h` ? 35 : 20;
       appState.hoursDone = Math.min(cap, appState.hoursDone + inc);
       renderKpis();

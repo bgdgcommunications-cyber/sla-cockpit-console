@@ -172,6 +172,12 @@ A plain-English list you can follow to check every feature yourself. Each phase 
 
 ---
 
+## Session length (20h track)
+1. In module 05, set **Session Length** to **60 minutes**. ✅ The summary figure reads "… · 1h/wk · 60m weekly".
+2. Click **Log Completed Block**. ✅ The hours go up by 1.0.
+
+---
+
 ## Checks only you can do
 
 The automated checks can't cover these, so please try them by hand:

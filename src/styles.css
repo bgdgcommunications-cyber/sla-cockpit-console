@@ -879,6 +879,10 @@
       transform: scale(1.3);
     }
 
+    /* Session Length (20h track) next to Log Completed Block */
+    .session-length-group { flex-direction: row; align-items: center; gap: var(--space-sm); }
+    .session-length-group .field-select { width: auto; }
+
     /* Feedback files: slim row under the control bar */
     .exchange-bar {
       display: flex;
