@@ -71,7 +71,7 @@
       pick(`perspective`, [`trainer`, `student`]);
       pick(`cefr`, [`B1`, `B2`, `C1`]);
       pick(`track`, [`20h`, `35h`]);
-      pick(`presetKey`, Object.keys(PRESETS));
+      pick(`presetKey`, [...Object.keys(PRESETS), `blank`]);
       pick(`cafMode`, [`fluency`, `accuracy`, `complexity`]);
       pick(`selectedErrorTag`, ERROR_TAGS.map(e => e.id));
       pick(`fadingStage`, [1, 2, 3, 4]);

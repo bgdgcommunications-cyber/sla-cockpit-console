@@ -328,6 +328,16 @@
       persistState();
     }
 
+    // "New learner (blank)" starts with no recordings in this file.
+    async function clearAllRecordings() {
+      stopPlayback();
+      recordingCache.clear();
+      recorderMessages.clear();
+      const store = await recordingsStore(`readwrite`);
+      if (store) await requestDone(store.clear());
+      recorderConfigs.forEach((_cfg, place) => refreshRecorder(place));
+    }
+
     // Island download names: island_<topic>_<date>
     function islandFileStem(island) {
       const slug = String(island.title || ``).toLowerCase().normalize(`NFD`).replace(/[̀-ͯ]/g, ``)

@@ -395,7 +395,40 @@
       saveStateToBrowser();
     }
 
+    // "New learner (blank)": a clean record for a real learner. The CEFR level,
+    // track and domain already chosen in the control bar are kept.
+    const BLANK_PROFILE_KEY = `blank`;
+    const BLANK_PROFILE_NAME = `New learner`;
+
+    function applyBlankLearnerData() {
+      appState.presetKey = BLANK_PROFILE_KEY;
+      appState.hoursDone = 0;
+      appState.errorCounts = { h_elision: 0, rhythm: 0, adverb: 0, makedo: 0 };
+      appState.islands = [];
+      appState.hiddenIslands = {};
+      appState.delayedQueue = [];
+      appState.notes = [];
+      appState.workplaceDraft = ``;
+      appState.fsiBufferHits = 0;
+      appState.fsiBufferTotal = 0;
+      appState.programGoal = createEmptyProgramGoal();
+      appState.intakeDraft = createEmptyIntakeDraft();
+      appState.intakes = [];
+      appState.lifeAudit = [];
+      appState.toolFocus = {};
+      appState.toolPracticed = {};
+      appState.routine = createNewRoutineWeek();
+      appState.lastFeedbackImportedOn = null;
+      appState.lastPracticeImportedOn = null;
+      resetIntakeRuntime();
+      clearAllRecordings();
+    }
+
     function applyPresetData(key) {
+      if (key === BLANK_PROFILE_KEY) {
+        applyBlankLearnerData();
+        return;
+      }
       const p = PRESETS[key] || PRESETS.finance;
       appState.presetKey = key;
       appState.cefr = p.cefr;
@@ -486,6 +519,12 @@
       if (selPreset) selPreset.value = pendingPresetKey || appState.presetKey;
       const presetConfirm = document.getElementById(`preset-confirm`);
       if (presetConfirm) presetConfirm.hidden = !pendingPresetKey;
+      const presetConfirmText = document.getElementById(`preset-confirm-text`);
+      if (presetConfirmText) {
+        presetConfirmText.textContent = pendingPresetKey === BLANK_PROFILE_KEY
+          ? `Starting a new learner clears the current program goal, intake, notes, islands, delayed checks, Life Audit, 7 Tools marks, weekly routine and recordings in this file.`
+          : `Loading this profile replaces the current program goal, intake, notes, islands and delayed checks with its sample data.`;
+      }
 
       const selInd = document.getElementById(`select-industry`);
       if (selInd) selInd.value = appState.industry;
@@ -1655,7 +1694,7 @@
       const lines = [
         `ADULT PROFESSIONAL ENGLISH COACHING DOSSIER`,
         `Date: ${todayIso()} | CEFR: ${appState.cefr} | Track: ${appState.track} | Hours: ${appState.hoursDone.toFixed(1)}`,
-        `Profile: ${IS_LEARNER_EDITION ? `Learner Edition` : PRESETS[appState.presetKey] ? PRESETS[appState.presetKey].name : appState.industry}`,
+        `Profile: ${IS_LEARNER_EDITION ? `Learner Edition` : appState.presetKey === BLANK_PROFILE_KEY ? BLANK_PROFILE_NAME : PRESETS[appState.presetKey] ? PRESETS[appState.presetKey].name : appState.industry}`,
         ``,
         `--- PROGRAM GOAL (TOOL T1 NEEDS MATRIX) ---`,
         ...programGoalExportLines(),

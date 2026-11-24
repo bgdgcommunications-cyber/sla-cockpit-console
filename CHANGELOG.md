@@ -2,6 +2,16 @@
 
 A plain-English record of what changed in the Executive English SLA Cockpit & Coaching Console, newest first.
 
+## New learner (blank) (November 24, 2026)
+
+Requested by Sam so another trainer can pilot the cockpit with a real learner.
+
+- The Illustrative Learner Profile menu now starts with **New learner (blank)**. It gives a clean record: no sample notes, islands, delayed checks, error counts, hours, Life Audit, 7 Tools marks, routine ticks or recordings. The CEFR level, track and domain already chosen in the control bar are kept.
+- Choosing it asks for confirmation first: "Starting a new learner clears the current program goal, intake, notes, islands, delayed checks, Life Audit, 7 Tools marks, weekly routine and recordings in this file."
+- Reset keeps a blank learner blank. Export Dossier shows "Profile: New learner", and the first feedback file carries no sample data.
+- The three sample profiles still work for demos.
+- 222 automated checks pass in Chrome, Edge and WebKit.
+
 ## Phase 5: Voice recording, speech-to-text, upload and masking (November 23, 2026)
 
 Plan, wording and decisions approved by Sam on November 23, 2026 (see `docs/review-phase-5.md`).

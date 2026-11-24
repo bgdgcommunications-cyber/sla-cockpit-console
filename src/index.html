@@ -68,6 +68,7 @@
       <div class="control-group">
         <label class="field-label" for="select-preset">Illustrative Learner Profile</label>
         <select id="select-preset" class="field-select" onchange="requestLearnerPreset(this.value)">
+          <option value="blank">New learner (blank)</option>
           <option value="finance">Claire M. · Corporate Finance (B2)</option>
           <option value="law">Julien L. · Commercial Law (B1)</option>
           <option value="architecture">Amélie B. · Architecture &amp; Urbanism (C1)</option>
@@ -101,7 +102,7 @@
     <!-- @trainer-edition-only:start -->
     <!-- PROFILE SWITCH CONFIRMATION -->
     <div id="preset-confirm" class="inline-notice is-warning" role="status" aria-live="polite" hidden>
-      <span>Loading this profile replaces the current program goal, intake, notes, islands and delayed checks with its sample data.</span>
+      <span id="preset-confirm-text">Loading this profile replaces the current program goal, intake, notes, islands and delayed checks with its sample data.</span>
       <div class="btn-row">
         <button type="button" class="btn btn-primary" id="btn-preset-confirm" onclick="confirmLearnerPreset()">Load Profile</button>
         <button type="button" class="btn btn-secondary" id="btn-preset-cancel" onclick="cancelLearnerPreset()">Cancel</button>

@@ -165,6 +165,13 @@ A plain-English list you can follow to check every feature yourself. Each phase 
 
 ---
 
+## New learner (blank)
+1. In the Trainer Cockpit, set the **CEFR level** and **track** for your learner. Then choose **New learner (blank)** in Illustrative Learner Profile and click **Load Profile**.
+2. ✅ No islands, notes or delayed checks; 0.0h completed; an empty Program Goal. The CEFR level and track you chose are kept.
+3. Close and reopen the file. ✅ Still blank (plus anything you've added since).
+
+---
+
 ## Checks only you can do
 
 The automated checks can't cover these, so please try them by hand:
