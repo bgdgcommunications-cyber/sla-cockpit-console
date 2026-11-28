@@ -4,7 +4,7 @@ A plain-English record of what changed in the Executive English SLA Cockpit & Co
 
 ## Roleplay Practice, Phase 1: server connection (November 28, 2026, not live yet)
 
-Requested by Sam: a business English roleplay module for practice between sessions, also usable as a demo for training organizations. This first phase adds only the behind-the-scenes connection to Google's Gemini AI; there are no new screens yet.
+Requested by Sam: a business English roleplay app for practice between sessions, also usable as a demo for training organizations. Decided the same day: a standalone app that works with the Cockpit (learner links, a Practice a Roleplay button, and Import Roleplay Results in the Trainer Cockpit), rather than a module inside it. This first phase adds only the behind-the-scenes connection to Google's Gemini AI; there are no new screens yet.
 
 - New `netlify.toml` and a Netlify server function at `/api/roleplay`. It holds the Gemini key (never sent to the browser), checks an access code, limits message length and the number of messages, and stores nothing.
 - Five jobs: create a scenario card, play the character, say the last message more simply, give sentence starters, and write encouraging, CEFR-based feedback.

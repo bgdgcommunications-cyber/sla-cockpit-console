@@ -1,6 +1,9 @@
-# Netlify hosting for the SLA Cockpit (added with the Roleplay Practice module).
+# Netlify hosting for the Roleplay Practice app (a standalone app that works
+# with the SLA Cockpit; decided by Sam on November 28, 2026).
 #
-# - The site serves the finished files in dist/ (trainer and learner editions).
+# - The site serves the finished files in dist/. In Phase 2 the Roleplay
+#   Practice page becomes the main address; the Cockpit editions stay offline
+#   files, as before.
 # - The Roleplay Practice server function lives in netlify/functions/ and is
 #   reached at /api/roleplay. It holds the Gemini key, which never reaches
 #   the browser.
