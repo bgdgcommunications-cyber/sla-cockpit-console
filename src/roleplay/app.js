@@ -55,8 +55,13 @@
       rpEl(`rp-scenario`).hidden = !ready || !rpState.scenario;
       if (ready && !rpState.scenario) rpRenderSetup();
       if (ready && rpState.scenario) rpRenderScenario();
-      if (ready && rpState.scenario) rpRenderChat();
-      else rpEl(`rp-chat`).hidden = true;
+      if (ready && rpState.scenario) {
+        rpRenderChat();
+        rpRenderFeedback();
+      } else {
+        rpEl(`rp-chat`).hidden = true;
+        rpEl(`rp-feedback`).hidden = true;
+      }
     }
 
     function rpRenderSetup() {
@@ -304,6 +309,7 @@
         rpApplyCardView();
       });
       rpInitChat();
+      rpInitFeedback();
 
       // A link pasted into a tab where the app is already open.
       window.addEventListener(`hashchange`, () => {

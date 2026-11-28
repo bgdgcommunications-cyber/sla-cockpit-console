@@ -349,6 +349,7 @@
       // Added in Phase 4
       lastFeedbackImportedOn: null,
       lastPracticeImportedOn: null,
+      roleplays: [], // Completed Roleplays imported from the Roleplay Practice app
       // Added in Phase 5
       recordWithCountdown: false,
       sessionMinutes: 75, // 20h track: 60- or 75-minute weekly sessions (hours counter)
@@ -476,6 +477,7 @@
       renderPacingSection();
       renderDiagnosticNotes();
       renderCharts();
+      renderRoleplayResults();
       if (window.lucide && typeof window.lucide.createIcons === `function`) {
         window.lucide.createIcons();
       }

@@ -176,6 +176,12 @@ A plain-English list you can follow to check every feature yourself. Each phase 
 1. In module 05, set **Session Length** to **60 minutes**. ✅ The summary figure reads "… · 1h/wk · 60m weekly".
 2. Click **Log Completed Block**. ✅ The hours go up by 1.0.
 
+## Roleplay Practice results (Trainer Cockpit)
+1. Click **Import Roleplay Results** and choose a results file downloaded from the Roleplay Practice app. ✅ "Roleplay imported: [title]." and the **Completed Roleplays** panel appears.
+2. Open the entry. ✅ How it went, Things to work on, the trainer note and the full transcript are shown.
+3. Import the same file again. ✅ "This roleplay is already in Completed Roleplays."
+4. Click **Remove**, then **Confirm Remove**. ✅ The entry disappears; with none left, the panel is hidden.
+
 ---
 
 ## Checks only you can do
@@ -190,6 +196,7 @@ The automated checks can't cover these, so please try them by hand:
 - **Your real microphone and speakers:** the recording quality, the Prompt Cue chime and the metronome click (volume and tone).
 - **The real speech service:** how well it understands your learners' accents.
 - **The hosted version** (once you choose Netlify): open the link and repeat the Phase 1 saving check. On a hosted page the microphone works the same way.
+- **Roleplay Practice with the real Gemini AI** (once the key and access code are set up): create a scenario at each level, have a full conversation, try Say That More Simply and Give Me a Hint, get feedback, then print it (or save as PDF) and download the results.
 - **Inside Gemini Notebook,** if you still use it: saving and Export Dossier should work there; the microphone may be blocked.
 
 ---

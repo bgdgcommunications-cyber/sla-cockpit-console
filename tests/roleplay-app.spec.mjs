@@ -3,7 +3,7 @@
 // stand-in for the server, so no AI credits are used and nothing leaves the computer.
 import { test as base, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -259,6 +259,15 @@ test('works on a phone-sized screen without sideways scrolling', async ({ page, 
 // ---------------------------------------------------------------------------
 // Phase 3: the conversation
 // ---------------------------------------------------------------------------
+const FEEDBACK = {
+  summary: 'You stayed polite and clearly explained the delay.',
+  strengths: ['You apologized clearly: "I\'m sorry for the delay."', 'You offered a new date.'],
+  canDo: [{ scale: 'Goal-oriented online transactions and collaboration', statement: 'You can explain a problem and agree on a solution.' }],
+  priorities: [{ learnerSaid: 'I call about your order', betterVersion: "I'm calling about your order", why: 'Use -ing for something happening now.' }],
+  nextStep: 'Offer two options next time.',
+  trainerNote: 'Present simple for ongoing actions (L1 transfer); work on progressive aspect.'
+};
+
 function chatServer(api, overrides = {}) {
   let replies = 0;
   api.answer = (body) => {
@@ -267,6 +276,7 @@ function chatServer(api, overrides = {}) {
     if (body.task === 'reply') { replies += 1; return { json: { text: `Reply ${replies}`, ended: false } }; }
     if (body.task === 'rephrase') return { json: { text: 'Is there any news about our order?' } };
     if (body.task === 'hint') return { json: { starters: ["I'm calling to…", 'Unfortunately, the…'] } };
+    if (body.task === 'feedback') return { json: { feedback: FEEDBACK } };
     return { json: { ok: true } };
   };
 }
@@ -455,4 +465,168 @@ test('the conversation fits a phone screen', async ({ page, api }) => {
   await expect(page.locator('#rp-transcript li')).toHaveCount(3);
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
+});
+
+// ---------------------------------------------------------------------------
+// Phase 4: feedback report, results file, printing
+// ---------------------------------------------------------------------------
+async function playOneTurn(page, text = 'I call about your order') {
+  await page.getByRole('button', { name: 'Start Roleplay' }).click();
+  await page.locator('#rp-message').fill(text);
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect(page.locator('#rp-transcript li')).toHaveCount(3);
+}
+
+test('End and Get Feedback shows the report with the approved headings', async ({ page, api }) => {
+  chatServer(api);
+  await openWithScenario(page);
+  await playOneTurn(page);
+  await page.getByRole('button', { name: 'End and Get Feedback' }).click();
+
+  const report = page.locator('#rp-feedback');
+  await expect(report).toBeVisible();
+  for (const heading of ['How it went', 'What you did well', 'What you can do', 'Things to work on', 'Next time, try this']) {
+    await expect(report.getByRole('heading', { name: heading, exact: true })).toBeVisible();
+  }
+  await expect(page.locator('#rp-f-summary')).toHaveText(FEEDBACK.summary);
+  await expect(page.locator('#rp-f-strengths li')).toHaveCount(2);
+  await expect(page.locator('#rp-f-cando li')).toContainText('Goal-oriented online transactions and collaboration');
+  await expect(report.locator('thead')).toContainText('You wrote');
+  await expect(report.locator('thead')).toContainText('A more natural way');
+  await expect(page.locator('#rp-f-priorities tr td').nth(1)).toHaveText("I'm calling about your order");
+  await expect(page.locator('#rp-f-next')).toHaveText('Offer two options next time.');
+  // Learners don't see the trainer note (Q21).
+  await expect(page.locator('#rp-f-trainer-block')).toBeHidden();
+  await expect(page.getByText('Your roleplay is saved in this browser until you start a new one.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Get Feedback' })).toBeHidden();
+
+  expect(api.requests.at(-1)).toMatchObject({ task: 'feedback', level: 'B1', messages: [
+    { role: 'learner', text: 'I call about your order' }, { role: 'character', text: 'Reply 1' }] });
+
+  // The transcript sits behind "Full transcript"; the report survives a reload.
+  await page.getByText('Full transcript').click();
+  await expect(page.locator('#rp-f-transcript li')).toHaveCount(3);
+  await page.reload();
+  await expect(page.locator('#rp-f-summary')).toHaveText(FEEDBACK.summary);
+});
+
+test('feedback follows automatically when the character ends the conversation', async ({ page, api }) => {
+  chatServer(api, { reply: () => ({ json: { text: 'Thanks, goodbye!', ended: true } }) });
+  await openWithScenario(page);
+  await playOneTurn(page);
+  await expect(page.locator('#rp-feedback')).toBeVisible();
+  expect(api.requests.at(-1).task).toBe('feedback');
+});
+
+test('feedback needs at least one message from the learner', async ({ page, api }) => {
+  chatServer(api);
+  await openWithScenario(page);
+  await page.getByRole('button', { name: 'Start Roleplay' }).click();
+  const before = api.requests.length;
+  await page.getByRole('button', { name: 'End and Get Feedback' }).click();
+  await expect(page.locator('#rp-status')).toHaveText('Write at least one message before asking for feedback.');
+  await expect(page.locator('#rp-send-form')).toBeVisible();
+  expect(api.requests.length).toBe(before);
+});
+
+test('if feedback fails, Get Feedback tries again', async ({ page, api }) => {
+  let fail = true;
+  chatServer(api, { feedback: () => (fail ? { status: 503, json: { error: 'busy' } } : { json: { feedback: FEEDBACK } }) });
+  await openWithScenario(page);
+  await playOneTurn(page);
+  await page.getByRole('button', { name: 'End and Get Feedback' }).click();
+  await expect(page.locator('#rp-status')).toHaveText('The AI service is busy right now. Please wait a minute and try again.');
+  await expect(page.getByText('The conversation has ended.')).toBeVisible();
+  await expect(page.locator('#rp-feedback')).toBeHidden();
+  fail = false;
+  await page.getByRole('button', { name: 'Get Feedback' }).click();
+  await expect(page.locator('#rp-feedback')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Get Feedback' })).toBeHidden();
+});
+
+test('trainer mode shows the trainer note', async ({ page, api }) => {
+  chatServer(api);
+  await openWithScenario(page);
+  await page.goto(`${APP}?mode=trainer`);
+  await playOneTurn(page);
+  await page.getByRole('button', { name: 'End and Get Feedback' }).click();
+  await expect(page.locator('#rp-f-trainer-block')).toBeVisible();
+  await expect(page.getByText('Trainer note (not shown to the learner)')).toBeVisible();
+  await expect(page.locator('#rp-f-trainer')).toHaveText(FEEDBACK.trainerNote);
+});
+
+test('Download Results saves a results file the Cockpit can read', async ({ page, api }) => {
+  chatServer(api);
+  await openWithScenario(page);
+  await playOneTurn(page);
+  await page.getByRole('button', { name: 'End and Get Feedback' }).click();
+  await expect(page.locator('#rp-feedback')).toBeVisible();
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Download Results' }).click()
+  ]);
+  expect(download.suggestedFilename()).toMatch(/^roleplay-results_\d{4}-\d{2}-\d{2}_late-delivery-call\.json$/);
+  const file = JSON.parse(readFileSync(await download.path(), 'utf8'));
+  expect(file.format).toBe('roleplay-practice-results');
+  expect(file.version).toBe(1);
+  expect(file.data.level).toBe('B1');
+  expect(file.data.scenario.title).toBe(SCENARIO.title);
+  expect(file.data.messages).toHaveLength(3);
+  expect(file.data.messages[0]).toEqual({ role: 'character', text: SCENARIO.openingLine, opening: true });
+  expect(file.data.feedback.trainerNote).toBe(FEEDBACK.trainerNote);
+  expect(file.data.id).toMatch(/^rp-/);
+  expect(file.data.completedOn).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+});
+
+test('Print or Save as PDF prints the full card, the report and the transcript', async ({ page, api }) => {
+  chatServer(api);
+  await openWithScenario(page);
+  await playOneTurn(page);
+  await page.getByRole('button', { name: 'End and Get Feedback' }).click();
+  await expect(page.locator('#rp-feedback')).toBeVisible();
+
+  await page.evaluate(() => { window.printCalls = 0; window.print = () => { window.printCalls += 1; }; });
+  await page.getByRole('button', { name: 'Print or Save as PDF' }).click();
+  expect(await page.evaluate(() => window.printCalls)).toBe(1);
+
+  await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.locator('#rp-v-setting')).toBeVisible();          // full card
+  await expect(page.locator('#rp-f-transcript li').first()).toBeVisible(); // transcript open
+  await expect(page.locator('#rp-chat')).toBeHidden();               // no chat controls on paper
+  await expect(page.getByRole('button', { name: 'Download Results' })).toBeHidden();
+  await page.emulateMedia({ media: 'screen' });
+  await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+  await expect(page.locator('#rp-v-setting')).toBeHidden();          // back to the compact card
+});
+
+test('round trip: results downloaded from the app import into the Trainer Cockpit', async ({ page, api, browser }) => {
+  chatServer(api);
+  await openWithScenario(page);
+  await playOneTurn(page);
+  await page.getByRole('button', { name: 'End and Get Feedback' }).click();
+  await expect(page.locator('#rp-feedback')).toBeVisible();
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Download Results' }).click()
+  ]);
+  const resultsPath = await download.path();
+
+  // The trainer opens the Cockpit file on their own computer and imports it.
+  const trainerContext = await browser.newContext();
+  const cockpit = await trainerContext.newPage();
+  const errors = [];
+  cockpit.on('pageerror', (err) => errors.push(err.message));
+  await cockpit.goto(pathToFileURL(join(ROOT, 'dist', 'index.html')).href);
+  const [chooser] = await Promise.all([cockpit.waitForEvent('filechooser'), cockpit.locator('#btn-import-roleplay').click()]);
+  await chooser.setFiles(resultsPath);
+  await expect(cockpit.locator('#exchange-notice')).toHaveText('Roleplay imported: Late delivery call.');
+  const entry = cockpit.locator('#roleplay-results details.rr-entry');
+  await entry.locator('summary').click();
+  await expect(entry).toContainText(FEEDBACK.summary);
+  await expect(entry).toContainText(FEEDBACK.trainerNote);
+  await expect(entry.locator('.rr-transcript li').first()).toHaveText(`Dana Brooks: ${SCENARIO.openingLine}`);
+  await expect(entry.locator('.rr-transcript li')).toHaveCount(3);
+  expect(errors).toEqual([]);
+  await trainerContext.close();
 });

@@ -6,7 +6,7 @@
     // The trainer file and the learner file keep separate saved data (A10), so both
     // can be opened on the same computer without mixing.
     const STORAGE_KEY = APP_EDITION === `learner` ? `sla-cockpit-console:learner:state` : `sla-cockpit-console:state`;
-    const STATE_SCHEMA_VERSION = 6; // 1: Phase 1 · 2: + goal, intake, chime · 3: + Life Audit, tools, routine, metronome · 4: + feedback-file dates, island author · 5: + recording and speech-check settings · 6: + session length
+    const STATE_SCHEMA_VERSION = 7; // 1: Phase 1 · 2: + goal, intake, chime · 3: + Life Audit, tools, routine, metronome · 4: + feedback-file dates, island author · 5: + recording and speech-check settings · 6: + session length · 7: + completed roleplays
     let browserStorageStatus = `unknown`; // `notebook` | `ok` | `unavailable`
 
     function hasNotebookApi(method) {
@@ -141,6 +141,9 @@
       s.recordWithCountdown = saved.recordWithCountdown === true;
       const sc = isPlainObject(saved.speechCheck) ? saved.speechCheck : {};
       s.speechCheck = { enabled: sc.enabled === true && sc.noticeAccepted === true, noticeAccepted: sc.noticeAccepted === true };
+
+      // Added with Roleplay Practice: results imported from the app (Trainer Cockpit)
+      s.roleplays = cleanRoleplayList(saved.roleplays);
 
       s.schemaVersion = STATE_SCHEMA_VERSION;
       return s;

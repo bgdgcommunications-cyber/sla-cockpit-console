@@ -4,7 +4,7 @@
     // End and Get Feedback, Start Again. The feedback report comes in Phase 4.
     // =========================================================================
 
-    // Wording added in Phase 3, for Sam's approval (W81–W86).
+    // Wording added in Phase 3 (W81–W86), approved by Sam on November 28, 2026.
     const RP_CHAT_TEXT = {
       you: `You`,                                       // W81
       simplerTag: `More simply`,                        // W82
@@ -17,8 +17,11 @@
     function rpStartRoleplay() {
       rpCardExpanded = false;
       rpState.conversation = {
+        id: rpNewId(),
         messages: [{ role: `character`, text: rpState.scenario.openingLine, opening: true }],
-        ended: false
+        ended: false,
+        completedOn: ``,
+        feedback: null
       };
       rpSaveState();
       rpClearStatus();
@@ -65,6 +68,9 @@
 
       rpEl(`rp-send-form`).hidden = conv.ended;
       rpEl(`rp-ended`).hidden = !conv.ended;
+      rpEl(`rp-get-feedback`).hidden = !conv.ended || !!conv.feedback || rpBusy || rpLearnerTurns(conv) < 1;
+      rpEl(`rp-get-feedback`).disabled = rpBusy;
+      rpEl(`rp-restart`).disabled = rpBusy;
       rpEl(`rp-typing`).hidden = !rpBusy;
       rpEl(`rp-typing`).textContent = RP_CHAT_TEXT.typing(rpState.scenario.characterName);
       [`rp-send`, `rp-simpler`, `rp-hint`, `rp-end`].forEach(id => { rpEl(id).disabled = rpBusy; });
@@ -125,6 +131,8 @@
         rpSetBusy(false);
         if (!conv.ended && rpState.accessCode) input.focus();
       }
+      // The character closed the conversation: the feedback report follows straight away.
+      if (conv.ended && !conv.feedback && rpState.accessCode) rpRequestFeedback();
     }
 
     // ---- Say That More Simply (R4) ------------------------------------------------
@@ -183,15 +191,19 @@
     }
 
     // ---- End and Get Feedback ---------------------------------------------------------
-    // Phase 3 ends the conversation; Phase 4 adds the feedback report here.
     function rpEndRoleplay() {
       const conv = rpState.conversation;
       if (!conv || rpBusy) return;
+      if (rpLearnerTurns(conv) < 1) {
+        rpShowStatus(RP_FEEDBACK_TEXT.needMessage, `error`);
+        rpEl(`rp-message`).focus();
+        return;
+      }
       conv.ended = true;
       rpSaveState();
       rpHideHints();
       rpClearStatus();
-      rpRenderChat();
+      rpRequestFeedback();
     }
 
     // Enter sends; Shift+Enter makes a new line.
@@ -211,4 +223,5 @@
       rpEl(`rp-hint`).addEventListener(`click`, rpHint);
       rpEl(`rp-end`).addEventListener(`click`, rpEndRoleplay);
       rpEl(`rp-restart`).addEventListener(`click`, rpRestartRoleplay);
+      rpEl(`rp-get-feedback`).addEventListener(`click`, rpRequestFeedback);
     }

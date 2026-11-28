@@ -67,3 +67,10 @@ The approved instructions are in `netlify/roleplay/prompts.mjs`.
 - **W79.** "Checking…"
 - **W80.** "Example: B1, sales manager. A client is unhappy about a late delivery and wants a discount."
 - **Labels:** "Practice a real workplace conversation in English, then get encouraging feedback." · "Your level" · "Trainer mode" · "Trainer brief" · **Create Scenario** · **New Scenario** · **Edit Scenario** · **Save Changes** · "Learner link" · "Roleplay Practice can only start once you've accepted this notice." · footer "Grounded in second language acquisition research and the CEFR Companion Volume (Council of Europe, 2020)"
+
+## Phase 3 wording (W81–W86)
+
+> **Approved by Sam on November 28, 2026, as written.**
+
+- **W81.** "You" · **W82.** "More simply" · **W83.** "[Character] is typing…" · **W84.** "Show full scenario" / "Hide full scenario" · **W85.** "The conversation has ended."
+- **W86.** **Start Roleplay** · **Start Again** · "Conversation" · "Sentence starters" · "Press Enter to send, Shift+Enter for a new line." · "Your message" (screen readers)

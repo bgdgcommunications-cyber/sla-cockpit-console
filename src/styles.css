@@ -992,3 +992,32 @@
         scroll-behavior: auto !important;
       }
     }
+
+    /* Roleplay Practice results (Trainer Cockpit, "Completed Roleplays") */
+    .rr-list { display: grid; gap: var(--space-sm); margin-top: var(--space-xs); }
+    .rr-entry { border: var(--card-border); border-radius: var(--rounded); background: var(--background); }
+    .rr-entry > summary {
+      cursor: pointer;
+      padding: var(--space-sm) var(--space-md);
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs) var(--space-md);
+      align-items: baseline;
+    }
+    .rr-title { font-weight: 700; }
+    .rr-body { padding: 0 var(--space-md) var(--space-md); display: grid; gap: var(--space-sm); }
+    .rr-block h4 {
+      margin: 0 0 2px 0;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface-variant);
+    }
+    .rr-block p { margin: 0; }
+    .rr-block ul, .rr-transcript { margin: 0; padding-left: 1.2em; display: grid; gap: 2px; }
+    .rr-transcript { white-space: pre-wrap; overflow-wrap: anywhere; }
+    .rr-table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+    .rr-table th, .rr-table td { text-align: left; vertical-align: top; padding: var(--space-xs) var(--space-sm); border-bottom: var(--card-border); }
+    .rr-table th { font-weight: 600; color: var(--on-surface-variant); }

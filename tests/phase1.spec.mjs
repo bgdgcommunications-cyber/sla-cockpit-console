@@ -96,7 +96,7 @@ test.describe('0.1 saving', () => {
     expect(state.schemaVersion).toBeUndefined(); // nothing rewritten until the user changes something
     await page.locator('#btn-caf-accuracy').click();
     const after = await savedState(page);
-    expect(after.schemaVersion).toBe(6);
+    expect(after.schemaVersion).toBe(7);
     expect(after.errorCounts.makedo).toBeGreaterThanOrEqual(0);
 
     // Unreadable saved data: the app starts from the sample profile instead of breaking

@@ -49,6 +49,7 @@
         actions.innerHTML = `
           <button type="button" class="btn btn-secondary" id="btn-export-feedback" onclick="exportFeedbackFile()">Export Feedback for Learner</button>
           <button type="button" class="btn btn-secondary" id="btn-import-practice" onclick="startImport('practice')">Import Practice File</button>
+          <button type="button" class="btn btn-secondary" id="btn-import-roleplay" onclick="startRoleplayImport()">Import Roleplay Results</button>
         `;
         status.textContent = appState.lastPracticeImportedOn
           ? `Last practice file imported: ${formatLongDate(appState.lastPracticeImportedOn)}`
@@ -57,6 +58,7 @@
         actions.innerHTML = `
           <button type="button" class="btn btn-secondary" id="btn-import-feedback" onclick="startImport('feedback')">Import Feedback</button>
           <button type="button" class="btn btn-secondary" id="btn-export-practice" onclick="exportPracticeFile()">Export Practice File</button>
+          ${roleplayAppLink() ? `<button type="button" class="btn btn-petrol" id="btn-practice-roleplay" onclick="openRoleplayPractice()">Practice a Roleplay</button>` : ``}
         `;
         status.textContent = appState.lastFeedbackImportedOn
           ? `Last feedback imported: ${formatLongDate(appState.lastFeedbackImportedOn)}`

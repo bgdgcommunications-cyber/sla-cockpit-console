@@ -97,6 +97,9 @@
       <span class="figure-sub" id="exchange-status" role="status"></span>
       <div class="btn-row" id="exchange-actions"></div>
       <input type="file" id="import-file-input" accept=".json,application/json" hidden onchange="handleImportFile(this)">
+      <!-- @trainer-edition-only:start -->
+      <input type="file" id="import-roleplay-input" accept=".json,application/json" hidden onchange="handleRoleplayImport(this)">
+      <!-- @trainer-edition-only:end -->
     </div>
 
     <!-- @trainer-edition-only:start -->
@@ -133,6 +136,14 @@
         <button type="button" class="btn btn-secondary" id="btn-cancel-import" onclick="cancelPendingImport()">Cancel</button>
       </div>
     </section>
+
+    <!-- @trainer-edition-only:start -->
+    <!-- ROLEPLAY PRACTICE: results imported from the standalone app (Q18, W74) -->
+    <section id="roleplay-results" class="figure-card rr-section" aria-labelledby="roleplay-results-heading" hidden>
+      <h3 id="roleplay-results-heading" style="margin:0;">Completed Roleplays</h3>
+      <div id="roleplay-results-list" class="rr-list"></div>
+    </section>
+    <!-- @trainer-edition-only:end -->
 
     <!-- PERSISTENCE & JUMP NAV -->
     <nav class="jump-nav" aria-label="Workbench modules">
@@ -792,6 +803,7 @@
 <!-- @include js/routine.js -->
 <!-- @include js/edition.js -->
 <!-- @include js/exchange.js -->
+<!-- @include js/roleplay-results.js -->
 <!-- @include js/recorder.js -->
 <!-- @include js/speech-check.js -->
 <!-- @include js/upload-mask.js -->

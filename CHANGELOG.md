@@ -2,6 +2,24 @@
 
 A plain-English record of what changed in the Executive English SLA Cockpit & Coaching Console, newest first.
 
+## Roleplay Practice, Phase 4: feedback, results and the Cockpit connection (November 28, 2026, not live yet)
+
+Phase 3 wording (W81–W86) approved by Sam on November 28, 2026.
+
+**In the app**
+- When the conversation ends (by the character, or with **End and Get Feedback**), the feedback report appears with the approved sections (W71): How it went, What you did well, What you can do (with the CEFR scale), Things to work on (You wrote / A more natural way / Why), Next time, try this, and the Full transcript.
+- The trainer note shows only in trainer mode (Q21). If the feedback can't be written, **Get Feedback** tries again.
+- **Download Results** saves a results file; **Print or Save as PDF** prints the full scenario, the report and the transcript, without the buttons (W72).
+
+**In the Cockpit**
+- Trainer Cockpit: **Import Roleplay Results** and a **Completed Roleplays** panel (shown once something is imported) with the report, the trainer note and the full transcript. The same roleplay can't be imported twice; **Remove** asks for a second click. Saved with the rest of the trainer's data (saved-data version 7).
+- Student Portal: the **Practice a Roleplay** button is ready, and appears once the app's web address is filled in (`ROLEPLAY_APP_URL` in `src/js/roleplay-results.js`).
+- The learner edition has no roleplay import.
+
+**Checks:** 28 browser checks for the app, including a round trip from the app's Download Results into the Trainer Cockpit; 5 Cockpit checks; 16 server checks. The phase 1 saving check now expects version 7.
+
+New wording for Sam's review: W87–W95.
+
 ## Roleplay Practice, Phase 3: the conversation (November 28, 2026, not live yet)
 
 Phase 2 wording (W75–W80) approved by Sam on November 28, 2026.

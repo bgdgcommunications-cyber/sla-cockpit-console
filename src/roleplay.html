@@ -216,11 +216,66 @@
       <div class="rp-ended" id="rp-ended" hidden>
         <p><strong>The conversation has ended.</strong></p>
         <div class="btn-row">
+          <button type="button" class="btn btn-petrol" id="rp-get-feedback" hidden>Get Feedback</button>
           <button type="button" class="btn btn-secondary" id="rp-restart">
             <i data-lucide="rotate-ccw" aria-hidden="true"></i>
             Start Again
           </button>
         </div>
+      </div>
+    </section>
+
+    <!-- Feedback report (W71–W72) -->
+    <section class="rp-card rp-feedback" id="rp-feedback" hidden aria-labelledby="rp-feedback-title">
+      <h2 class="rp-card-title" id="rp-feedback-title">
+        <i data-lucide="check-circle-2" aria-hidden="true"></i>
+        Your feedback
+      </h2>
+
+      <div class="rp-f-block">
+        <h3>How it went</h3>
+        <p id="rp-f-summary"></p>
+      </div>
+      <div class="rp-f-block" id="rp-f-strengths-block">
+        <h3>What you did well</h3>
+        <ul id="rp-f-strengths"></ul>
+      </div>
+      <div class="rp-f-block" id="rp-f-cando-block">
+        <h3>What you can do</h3>
+        <ul class="rp-cando" id="rp-f-cando"></ul>
+      </div>
+      <div class="rp-f-block" id="rp-f-priorities-block">
+        <h3>Things to work on</h3>
+        <div class="rp-table-wrap">
+          <table class="rp-table">
+            <thead><tr><th scope="col">You wrote</th><th scope="col">A more natural way</th><th scope="col">Why</th></tr></thead>
+            <tbody id="rp-f-priorities"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="rp-f-block" id="rp-f-next-block">
+        <h3>Next time, try this</h3>
+        <p id="rp-f-next"></p>
+      </div>
+      <div class="rp-f-block rp-trainer-note" id="rp-f-trainer-block" hidden>
+        <h3>Trainer note (not shown to the learner)</h3>
+        <p id="rp-f-trainer"></p>
+      </div>
+      <details class="rp-f-block" id="rp-f-transcript-details">
+        <summary>Full transcript</summary>
+        <ol class="rp-transcript" id="rp-f-transcript"></ol>
+      </details>
+
+      <p class="rp-muted">Your roleplay is saved in this browser until you start a new one. To share it with your trainer, click Download Results and send them the file.</p>
+      <div class="btn-row">
+        <button type="button" class="btn btn-primary" id="rp-download">
+          <i data-lucide="download" aria-hidden="true"></i>
+          Download Results
+        </button>
+        <button type="button" class="btn btn-secondary" id="rp-print">
+          <i data-lucide="printer" aria-hidden="true"></i>
+          Print or Save as PDF
+        </button>
       </div>
     </section>
 
@@ -233,6 +288,7 @@
 <!-- @include roleplay/state.js -->
 <!-- @include roleplay/api.js -->
 <!-- @include roleplay/conversation.js -->
+<!-- @include roleplay/feedback.js -->
 <!-- @include roleplay/app.js -->
   </script>
 </body>

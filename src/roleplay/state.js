@@ -15,8 +15,8 @@
       level: `B2`,
       scenario: null,          // the current scenario card
       scenarioSource: ``,      // `trainer`, `learner` or `link`
-      // The roleplay in progress: { messages: [{ role, text, opening?, simpler? }], ended }.
-      // messages[0] is the character's opening line.
+      // The roleplay in progress: { id, messages: [{ role, text, opening?, simpler? }], ended,
+      // completedOn, feedback }. messages[0] is the character's opening line.
       conversation: null,
       trainerMode: false       // ?mode=trainer
     };
@@ -84,7 +84,39 @@
         if (m.simpler === true) clean.simpler = true;
         messages.push(clean);
       }
-      return { messages, ended: conv.ended === true };
+      const id = typeof conv.id === `string` && /^[a-z0-9-]{6,40}$/.test(conv.id) ? conv.id : rpNewId();
+      const completedOn = typeof conv.completedOn === `string` && /^\d{4}-\d{2}-\d{2}$/.test(conv.completedOn) ? conv.completedOn : ``;
+      return { id, messages, ended: conv.ended === true, completedOn, feedback: rpCleanFeedback(conv.feedback) };
+    }
+
+    function rpNewId() {
+      return `rp-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+    }
+
+    // Today's date in the learner's own time zone, as YYYY-MM-DD.
+    function rpTodayIso() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, `0`)}-${String(d.getDate()).padStart(2, `0`)}`;
+    }
+
+    // The feedback report (R6), checked before use; null if missing or not valid.
+    function rpCleanFeedback(f) {
+      if (!f || typeof f !== `object` || Array.isArray(f)) return null;
+      const str = (v, max) => (typeof v === `string` ? v.trim().slice(0, max) : ``);
+      const list = (v, n, max) => (Array.isArray(v) ? v : []).map(x => str(x, max)).filter(Boolean).slice(0, n);
+      const clean = {
+        summary: str(f.summary, 600),
+        strengths: list(f.strengths, 3, 400),
+        canDo: (Array.isArray(f.canDo) ? f.canDo : [])
+          .map(c => ({ scale: str(c && c.scale, 120), statement: str(c && c.statement, 400) }))
+          .filter(c => c.scale && c.statement).slice(0, 3),
+        priorities: (Array.isArray(f.priorities) ? f.priorities : [])
+          .map(p => ({ learnerSaid: str(p && p.learnerSaid, 400), betterVersion: str(p && p.betterVersion, 400), why: str(p && p.why, 300) }))
+          .filter(p => p.learnerSaid && p.betterVersion).slice(0, 3),
+        nextStep: str(f.nextStep, 400),
+        trainerNote: str(f.trainerNote, 800)
+      };
+      return clean.summary ? clean : null;
     }
 
     // The conversation as the server expects it: without the opening line (the server
