@@ -89,6 +89,8 @@ export async function handleRoleplay(body, env, { fetchImpl = fetch, log = conso
     throw err;
   }
 
+  if (req.task === 'check') return { status: 200, json: { ok: true } };
+
   const thinkingLevel = THINKING_LEVELS.includes(env.GEMINI_THINKING_LEVEL) ? env.GEMINI_THINKING_LEVEL : DEFAULTS.thinkingLevel;
   const chat = { apiKey, model: env.GEMINI_MODEL_CHAT || DEFAULTS.chatModel, fetchImpl };
   const strong = { apiKey, model: env.GEMINI_MODEL_FEEDBACK || DEFAULTS.feedbackModel, fetchImpl };

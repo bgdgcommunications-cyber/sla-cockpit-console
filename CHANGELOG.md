@@ -2,6 +2,18 @@
 
 A plain-English record of what changed in the Executive English SLA Cockpit & Coaching Console, newest first.
 
+## Roleplay Practice, Phase 2: the app page and scenarios (November 28, 2026, not live yet)
+
+Phase 1 review approved by Sam on November 28, 2026 (`docs/review-roleplay-phase-1.md`).
+
+- New standalone page, built to `site/index.html` (the folder Netlify publishes). The Cockpit files in `dist/` are unchanged and are not published.
+- Screens: access code (W65, checked by the server without using AI credits), first-use notice (W66), level choice, "Describe your own situation" (W67), and the scenario card (W68).
+- Trainer mode (add `?mode=trainer` to the address): "Trainer brief", the opening line and signs of success, **Edit Scenario**, and **Copy Learner Link** (W74). The link carries the scenario and level after "#", so nothing is stored on a server.
+- A learner link works even before the access code is entered, and `#level=B1` opens the app at a level (for the Cockpit's future **Practice a Roleplay** button).
+- All approved messages (W73). AI text is always shown as plain text.
+- New wording for Sam's review: W75–W80 and a few labels (see the Phase 2 summary).
+- 9 browser checks (`tests/roleplay-app.spec.mjs`) with a stand-in server; 16 server checks.
+
 ## Roleplay Practice, Phase 1: server connection (November 28, 2026, not live yet)
 
 Requested by Sam: a business English roleplay app for practice between sessions, also usable as a demo for training organizations. Decided the same day: a standalone app that works with the Cockpit (learner links, a Practice a Roleplay button, and Import Roleplay Results in the Trainer Cockpit), rather than a module inside it. This first phase adds only the behind-the-scenes connection to Google's Gemini AI; there are no new screens yet.

@@ -1,0 +1,310 @@
+    // =========================================================================
+    // ROLEPLAY PRACTICE: the page (Phase 2: access, notice, scenarios)
+    // Order of screens: access code (W65) → first-use notice (W66) →
+    // choose or describe a scenario (W67) → scenario card (W68).
+    // The conversation (W69–W70) and feedback (W71–W72) come in later phases.
+    // Text from the AI is always set with textContent, never as HTML.
+    // =========================================================================
+
+    // Ready-made scenarios (the demo package, Phase 5). Empty for now.
+    const RP_LIBRARY = [];
+
+    // Wording added in Phase 2, for Sam's approval (W75–W80).
+    const RP_TEXT = {
+      badLink: `This scenario link doesn't work. Please ask your trainer for a new one.`,          // W75
+      creating: `Creating your scenario… This can take up to 20 seconds.`,                         // W76
+      creatingButton: `Creating…`,                                                                  // W76
+      copyManually: `Copy the link below and send it to your learner.`,                             // W77
+      editError: `Please fill in every field (the character's style is optional), with at most 6 phrases and 6 signs of success.`, // W78
+      checking: `Checking…`                                                                         // W79
+    };
+
+    const rpEl = id => document.getElementById(id);
+
+    // ---- Messages -----------------------------------------------------------
+    function rpShowStatus(message, kind = `info`) {
+      const box = rpEl(`rp-status`);
+      box.textContent = message;
+      box.classList.toggle(`is-error`, kind === `error`);
+      box.classList.toggle(`is-working`, kind === `working`);
+      box.hidden = false;
+    }
+
+    function rpClearStatus() {
+      const box = rpEl(`rp-status`);
+      box.hidden = true;
+      box.textContent = ``;
+    }
+
+    function rpHandleError(err) {
+      if (err && err.code === `access_code`) {
+        rpState.accessCode = ``;
+        rpSaveState();
+        rpRender();
+      }
+      rpShowStatus(err && err.message ? err.message : RP_MESSAGES.other, `error`);
+    }
+
+    // ---- Which screen is showing ---------------------------------------------
+    function rpRender() {
+      const unlocked = !!rpState.accessCode;
+      const ready = unlocked && rpState.noticeAccepted;
+      rpEl(`rp-unlock`).hidden = unlocked;
+      rpEl(`rp-notice`).hidden = !unlocked || rpState.noticeAccepted;
+      rpEl(`rp-setup`).hidden = !ready || !!rpState.scenario;
+      rpEl(`rp-scenario`).hidden = !ready || !rpState.scenario;
+      if (ready && !rpState.scenario) rpRenderSetup();
+      if (ready && rpState.scenario) rpRenderScenario();
+    }
+
+    function rpRenderSetup() {
+      document.querySelectorAll(`.rp-levels .seg-btn`).forEach(btn => {
+        btn.setAttribute(`aria-pressed`, String(btn.dataset.level === rpState.level));
+      });
+      rpEl(`rp-library`).hidden = RP_LIBRARY.length === 0;
+      const heading = rpState.trainerMode ? `Trainer brief`
+        : (RP_LIBRARY.length ? `Or describe your own situation` : `Describe your own situation`);
+      rpEl(`rp-create-heading`).textContent = heading;
+      rpEl(`rp-brief-label`).textContent = heading;
+      rpEl(`rp-create-label`).textContent = rpState.trainerMode ? `Create Scenario` : `Create My Scenario`;
+      if (rpState.trainerMode) {
+        rpEl(`rp-brief`).placeholder = `Example: B1, sales manager. A client is unhappy about a late delivery and wants a discount.`; // W80
+      }
+      rpUpdateCounter();
+    }
+
+    function rpUpdateCounter() {
+      rpEl(`rp-brief-count`).textContent = `${rpEl(`rp-brief`).value.length} / ${RP_LIMITS.briefChars}`;
+    }
+
+    function rpFillList(listEl, items) {
+      listEl.replaceChildren(...items.map(text => {
+        const li = document.createElement(`li`);
+        li.textContent = text;
+        return li;
+      }));
+    }
+
+    function rpRenderScenario() {
+      const card = rpState.scenario;
+      rpEl(`rp-scenario-title`).textContent = card.title;
+      rpEl(`rp-scenario-level`).textContent = `CEFR ${rpState.level}`;
+      rpEl(`rp-v-setting`).textContent = card.setting;
+      rpEl(`rp-v-learnerRole`).textContent = card.learnerRole;
+      rpEl(`rp-v-character`).textContent = `${card.characterName}, ${card.characterRole}`;
+      rpEl(`rp-v-characterStyle`).textContent = card.characterStyle;
+      rpEl(`rp-v-goal`).textContent = card.goal;
+      rpFillList(rpEl(`rp-v-phrases`), card.usefulPhrases);
+      rpEl(`rp-v-openingLine`).textContent = card.openingLine;
+      rpFillList(rpEl(`rp-v-signals`), card.successSignals);
+      document.querySelectorAll(`.rp-trainer-only`).forEach(el => {
+        if (el.id === `rp-link-box`) return; // shown only after Copy Learner Link
+        el.hidden = !rpState.trainerMode;
+      });
+      rpEl(`rp-card-view`).hidden = false;
+      rpEl(`rp-card-edit`).hidden = true;
+      rpEl(`rp-scenario-actions`).hidden = false;
+    }
+
+    // ---- Access code (W65) -----------------------------------------------------
+    async function rpUnlock(event) {
+      event.preventDefault();
+      const input = rpEl(`rp-code`);
+      const code = input.value.trim();
+      if (!code) { input.focus(); return; }
+      const btn = rpEl(`rp-unlock-btn`);
+      btn.disabled = true;
+      rpShowStatus(RP_TEXT.checking, `working`);
+      rpState.accessCode = code;
+      try {
+        await rpCall(`check`);
+        rpSaveState();
+        rpClearStatus();
+        input.value = ``;
+        rpRender();
+      } catch (err) {
+        rpState.accessCode = ``;
+        rpHandleError(err);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    // ---- First-use notice (W66) ------------------------------------------------
+    function rpAcceptNotice() {
+      rpState.noticeAccepted = true;
+      rpSaveState();
+      rpEl(`rp-notice-cancelled`).hidden = true;
+      rpRender();
+    }
+
+    function rpCancelNotice() {
+      rpEl(`rp-notice-cancelled`).hidden = false;
+    }
+
+    // ---- Level and scenario creation (W67) ------------------------------------
+    function rpSetLevel(level) {
+      if (!RP_LEVELS.includes(level)) return;
+      rpState.level = level;
+      rpSaveState();
+      rpRenderSetup();
+    }
+
+    async function rpCreateScenario(event) {
+      event.preventDefault();
+      const briefEl = rpEl(`rp-brief`);
+      const brief = briefEl.value.trim();
+      if (!brief) { briefEl.focus(); return; }
+      const btn = rpEl(`rp-create-btn`);
+      const label = rpEl(`rp-create-label`);
+      const original = label.textContent;
+      btn.disabled = true;
+      label.textContent = RP_TEXT.creatingButton;
+      rpShowStatus(RP_TEXT.creating, `working`);
+      try {
+        const data = await rpCall(`scenario`, {
+          level: rpState.level,
+          source: rpState.trainerMode ? `trainer` : `learner`,
+          brief
+        });
+        const card = rpCleanScenario(data.scenario);
+        if (!card) throw new RpApiError(`other`, RP_MESSAGES.other);
+        rpState.scenario = card;
+        rpState.scenarioSource = rpState.trainerMode ? `trainer` : `learner`;
+        rpSaveState();
+        rpClearStatus();
+        briefEl.value = ``;
+        rpRender();
+        rpEl(`rp-scenario`).scrollIntoView({ block: `start` });
+      } catch (err) {
+        rpHandleError(err);
+      } finally {
+        btn.disabled = false;
+        label.textContent = original;
+      }
+    }
+
+    function rpNewScenario() {
+      rpState.scenario = null;
+      rpState.scenarioSource = ``;
+      rpSaveState();
+      rpEl(`rp-link-box`).hidden = true;
+      rpClearStatus();
+      rpRender();
+    }
+
+    // ---- Trainer: edit the card ---------------------------------------------
+    const RP_EDIT_FIELDS = [`title`, `setting`, `learnerRole`, `characterName`, `characterRole`, `characterStyle`, `goal`, `openingLine`];
+
+    function rpStartEdit() {
+      const card = rpState.scenario;
+      RP_EDIT_FIELDS.forEach(f => { rpEl(`rp-e-${f}`).value = card[f]; });
+      rpEl(`rp-e-usefulPhrases`).value = card.usefulPhrases.join(`\n`);
+      rpEl(`rp-e-successSignals`).value = card.successSignals.join(`\n`);
+      rpEl(`rp-edit-error`).hidden = true;
+      rpEl(`rp-card-view`).hidden = true;
+      rpEl(`rp-scenario-actions`).hidden = true;
+      rpEl(`rp-link-box`).hidden = true;
+      rpEl(`rp-card-edit`).hidden = false;
+      rpEl(`rp-e-title`).focus();
+    }
+
+    function rpSaveEdit(event) {
+      event.preventDefault();
+      const draft = {};
+      RP_EDIT_FIELDS.forEach(f => { draft[f] = rpEl(`rp-e-${f}`).value; });
+      const lines = id => rpEl(id).value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+      draft.usefulPhrases = lines(`rp-e-usefulPhrases`);
+      draft.successSignals = lines(`rp-e-successSignals`);
+      const card = rpCleanScenario(draft);
+      if (!card) {
+        const error = rpEl(`rp-edit-error`);
+        error.textContent = RP_TEXT.editError;
+        error.hidden = false;
+        return;
+      }
+      rpState.scenario = card;
+      rpSaveState();
+      rpRenderScenario();
+    }
+
+    function rpCancelEdit() {
+      rpRenderScenario();
+    }
+
+    // ---- Trainer: copy the learner link (W74) -----------------------------------
+    async function rpCopyLink() {
+      const link = rpBuildLearnerLink(rpState.scenario, rpState.level);
+      const input = rpEl(`rp-link`);
+      const note = rpEl(`rp-link-copied`);
+      input.value = link;
+      rpEl(`rp-link-box`).hidden = false;
+      let copied = false;
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(link);
+          copied = true;
+        }
+      } catch (err) { copied = false; }
+      if (!copied) {
+        input.focus();
+        input.select();
+        try { copied = document.execCommand(`copy`); } catch (err) { copied = false; }
+      }
+      note.textContent = copied ? `Link copied. Send it to your learner.` : RP_TEXT.copyManually;
+    }
+
+    // ---- Start ------------------------------------------------------------------
+    function rpInit() {
+      rpState.trainerMode = new URLSearchParams(location.search).get(`mode`) === `trainer`;
+      rpEl(`rp-mode-meta`).hidden = !rpState.trainerMode;
+      rpLoadState();
+
+      const badLink = rpApplyLink();
+
+      rpEl(`rp-unlock-form`).addEventListener(`submit`, rpUnlock);
+      rpEl(`rp-notice-accept`).addEventListener(`click`, rpAcceptNotice);
+      rpEl(`rp-notice-cancel`).addEventListener(`click`, rpCancelNotice);
+      document.querySelectorAll(`.rp-levels .seg-btn`).forEach(btn => {
+        btn.addEventListener(`click`, () => rpSetLevel(btn.dataset.level));
+      });
+      rpEl(`rp-brief`).addEventListener(`input`, rpUpdateCounter);
+      rpEl(`rp-create-form`).addEventListener(`submit`, rpCreateScenario);
+      rpEl(`rp-new-scenario`).addEventListener(`click`, rpNewScenario);
+      rpEl(`rp-edit-btn`).addEventListener(`click`, rpStartEdit);
+      rpEl(`rp-card-edit`).addEventListener(`submit`, rpSaveEdit);
+      rpEl(`rp-edit-cancel`).addEventListener(`click`, rpCancelEdit);
+      rpEl(`rp-copy-link`).addEventListener(`click`, rpCopyLink);
+
+      // A link pasted into a tab where the app is already open.
+      window.addEventListener(`hashchange`, () => {
+        rpClearStatus();
+        const bad = rpApplyLink();
+        rpRender();
+        if (bad) rpShowStatus(RP_TEXT.badLink, `error`);
+      });
+
+      rpRender();
+      if (badLink) rpShowStatus(RP_TEXT.badLink, `error`);
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    // Reads a learner link (#s=…) or a level (#level=…) from the address.
+    // Returns true if the link was damaged.
+    function rpApplyLink() {
+      if (!location.hash) return false;
+      const link = rpReadLink(location.hash);
+      if (link.level) rpState.level = link.level;
+      if (link.scenario) {
+        rpState.scenario = link.scenario;
+        rpState.scenarioSource = `link`;
+        rpEl(`rp-link-box`).hidden = true;
+      }
+      // The link has been read and saved; tidy the address so a reload doesn't reapply it.
+      history.replaceState(null, ``, location.pathname + location.search);
+      rpSaveState();
+      return link.badLink;
+    }
+
+    if (document.readyState === `loading`) document.addEventListener(`DOMContentLoaded`, rpInit);
+    else rpInit();

@@ -1,9 +1,9 @@
 # Netlify hosting for the Roleplay Practice app (a standalone app that works
 # with the SLA Cockpit; decided by Sam on November 28, 2026).
 #
-# - The site serves the finished files in dist/. In Phase 2 the Roleplay
-#   Practice page becomes the main address; the Cockpit editions stay offline
-#   files, as before.
+# - The build writes the Roleplay Practice page to site/index.html, which is
+#   the main address. The Cockpit editions (dist/) are not published: they
+#   stay offline files, as before.
 # - The Roleplay Practice server function lives in netlify/functions/ and is
 #   reached at /api/roleplay. It holds the Gemini key, which never reaches
 #   the browser.
@@ -19,5 +19,5 @@
 
 [build]
   command = "npm run build"
-  publish = "dist"
+  publish = "site"
   functions = "netlify/functions"

@@ -6,7 +6,8 @@
 // =========================================================================
 
 export const LEVELS = ['B1', 'B2', 'C1'];
-export const TASKS = ['scenario', 'reply', 'rephrase', 'hint', 'feedback'];
+// 'check' only confirms the access code (used by the Unlock button); it never calls Gemini.
+export const TASKS = ['check', 'scenario', 'reply', 'rephrase', 'hint', 'feedback'];
 
 export const LIMITS = {
   briefChars: 1200,        // trainer brief or learner's description of their situation
@@ -96,6 +97,7 @@ export function cleanRequest(body) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) fail('Request must be a JSON object.');
   const task = body.task;
   if (!TASKS.includes(task)) fail('Unknown task.');
+  if (task === 'check') return { task };
   const level = cleanLevel(body.level);
 
   if (task === 'scenario') {

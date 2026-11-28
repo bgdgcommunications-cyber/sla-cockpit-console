@@ -1,0 +1,117 @@
+    /* =====================================================================
+       ROLEPLAY PRACTICE APP (standalone page, src/roleplay.html)
+       Uses the Cockpit's design tokens and buttons from styles.css.
+       ===================================================================== */
+    .rp-page {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: var(--space-lg) var(--space-md) var(--space-xl);
+      display: grid;
+      gap: var(--space-lg);
+    }
+    .rp-page * { min-width: 0; }
+    .rp-header .standfirst { max-width: 60ch; }
+
+    .sr-only {
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+    }
+
+    .rp-card {
+      background: var(--surface-container-low);
+      border: var(--card-border);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+    }
+    .rp-card p { margin: 0; }
+    .rp-card-title {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 600;
+      letter-spacing: var(--heading-tracking);
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .rp-card-title svg, .btn svg { width: 18px; height: 18px; flex: none; }
+    .rp-notice { border-left: 3px solid var(--secondary); }
+
+    .rp-stack { display: grid; gap: var(--space-sm); }
+    .rp-row-between {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+    .rp-muted { color: var(--on-surface-variant); font-size: 0.875rem; }
+    .rp-counter { font-family: var(--font-label); font-size: var(--label-size); }
+    .rp-block { display: block; }
+    .rp-error { color: var(--error); font-size: 0.875rem; margin: 0; }
+    .rp-positive { color: var(--positive); font-weight: 600; font-size: 0.875rem; margin: 0; }
+
+    .rp-levels { display: flex; max-width: 280px; margin-top: var(--space-xs); }
+    .rp-levels .seg-btn[aria-pressed="true"] { background: var(--secondary); color: var(--on-secondary); }
+
+    /* Messages (W73) */
+    .rp-status {
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--rounded);
+      border-left: 3px solid var(--secondary);
+      background: var(--tint-petrol);
+      font-size: 0.9375rem;
+    }
+    .rp-status.is-error { border-left-color: var(--error); background: var(--tint-error); }
+    .rp-status.is-working { border-left-color: var(--warning); background: var(--tint-warning); }
+
+    /* Ready-made scenarios */
+    .rp-library { display: grid; gap: var(--space-sm); }
+    .rp-library button {
+      text-align: left;
+      background: var(--surface-container-low);
+      border: var(--control-border);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+      cursor: pointer;
+    }
+    .rp-library button:hover { background: var(--surface-container); }
+
+    /* Scenario card */
+    .rp-scenario { border-top: var(--section-rule); }
+    .rp-scenario-title {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 600;
+      margin: 0;
+    }
+    .rp-card-fields { margin: 0; display: grid; gap: var(--space-md); }
+    .rp-card-fields > div { display: grid; gap: 2px; }
+    .rp-card-fields dt {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface-variant);
+    }
+    .rp-card-fields dd { margin: 0; }
+    .rp-phrases { margin: 0; padding-left: 1.2em; display: grid; gap: 2px; }
+    .rp-edit-pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-sm); }
+    .rp-link-box { display: grid; gap: var(--space-xs); }
+    .rp-link-box input { font-family: var(--font-label); font-size: 0.75rem; }
+
+    .rp-footer { text-align: center; padding-top: var(--space-md); border-top: var(--card-border); }
+
+    @media (max-width: 560px) {
+      .rp-page { padding: var(--space-md) var(--space-sm) var(--space-lg); }
+      .rp-card { padding: var(--space-md); }
+      .rp-edit-pair { grid-template-columns: 1fr; }
+      .rp-row-between .btn { width: 100%; }
+    }
+
+    @media print {
+      .btn, .btn-row, #rp-unlock, #rp-notice, #rp-setup, .rp-link-box { display: none !important; }
+      .rp-card { border: none; padding: 0; }
+    }

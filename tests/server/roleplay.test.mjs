@@ -55,6 +55,14 @@ test('refuses a wrong access code without calling Gemini', async () => {
   assert.equal(fake.calls.length, 0);
 });
 
+test('check: confirms a correct access code without calling Gemini', async () => {
+  const fake = fakeGemini({ answer: {} });
+  const r = await run({ accessCode: ENV.ROLEPLAY_ACCESS_CODE, task: 'check' }, fake);
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.json, { ok: true });
+  assert.equal(fake.calls.length, 0);
+});
+
 test('rejects bad levels, unknown tasks and over-long messages', async () => {
   const fake = fakeGemini({ answer: {} });
   assert.equal((await run({ accessCode: ENV.ROLEPLAY_ACCESS_CODE, task: 'scenario', level: 'A1', brief: 'x' }, fake)).status, 400);

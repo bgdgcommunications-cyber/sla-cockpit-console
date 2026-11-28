@@ -67,6 +67,14 @@ function listSourceFiles(dir = SRC) {
   });
 }
 
+// The Roleplay Practice app (src/roleplay.html and src/roleplay/) is a separate
+// page, so its icons are not packed into the Cockpit files, and vice versa.
+const ROLEPLAY_DIR = join(SRC, 'roleplay');
+const ROLEPLAY_TEMPLATE = join(SRC, 'roleplay.html');
+const isRoleplayFile = (file) => file === ROLEPLAY_TEMPLATE || file.startsWith(ROLEPLAY_DIR + '/') || file.startsWith(ROLEPLAY_DIR + '\\');
+const cockpitSourceFiles = () => listSourceFiles().filter((f) => !isRoleplayFile(f));
+const roleplaySourceFiles = () => [ROLEPLAY_TEMPLATE, ...listSourceFiles(ROLEPLAY_DIR)];
+
 // Same conversion Lucide uses to map data-lucide="check-circle-2" to CheckCircle2.
 function toPascalCase(name) {
   const camel = name.replace(/^([A-Z])|[\s-_]+(\w)/g, (_m, p1, p2) => (p2 ? p2.toUpperCase() : p1.toLowerCase()));
@@ -109,9 +117,9 @@ function buildFontsStyle() {
 // ---------------------------------------------------------------------------
 // Lucide → only the icons the app uses, with the same createIcons() behavior
 // ---------------------------------------------------------------------------
-function findUsedIcons() {
+function findUsedIcons(files) {
   const names = new Set();
-  for (const file of listSourceFiles()) {
+  for (const file of files) {
     const text = readFileSync(file, 'utf8');
     for (const m of text.matchAll(/data-lucide="([^"]+)"/g)) {
       if (!/^[a-z0-9-]+$/.test(m[1])) {
@@ -123,8 +131,8 @@ function findUsedIcons() {
   return [...names].sort();
 }
 
-async function buildLucideScript() {
-  const iconNames = findUsedIcons();
+async function buildLucideScript(files) {
+  const iconNames = findUsedIcons(files);
   const components = iconNames.map(toPascalCase);
   const entry = [
     `import { createIcons as lucideCreateIcons, ${components.join(', ')} } from 'lucide';`,
@@ -159,7 +167,7 @@ function buildChartScript() {
 // ---------------------------------------------------------------------------
 function replaceMarker(html, marker, replacement) {
   const re = new RegExp(`^[ \\t]*<!-- ${marker.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} -->\\n`, 'm');
-  if (!re.test(html)) throw new Error(`Marker <!-- ${marker} --> not found in src/index.html`);
+  if (!re.test(html)) throw new Error(`Marker <!-- ${marker} --> not found in the page template`);
   // A replacer function keeps "$" characters in the replacement as-is.
   return html.replace(re, () => replacement);
 }
@@ -188,7 +196,7 @@ function applyEditionBlocks(html, edition) {
 async function build() {
   const template = readFileSync(join(SRC, 'index.html'), 'utf8');
   const fonts = buildFontsStyle();
-  const lucide = await buildLucideScript();
+  const lucide = await buildLucideScript(cockpitSourceFiles());
   const chart = buildChartScript();
   mkdirSync(DIST, { recursive: true });
 
@@ -212,6 +220,31 @@ async function build() {
     console.log(`Built dist/${edition.file} (${edition.id} edition, ${kb} KB)`);
   }
   console.log(`Icons: ${lucide.iconNames.join(', ')}`);
+
+  await buildRoleplay(fonts);
+}
+
+// ---------------------------------------------------------------------------
+// Roleplay Practice app → site/index.html (the folder Netlify publishes).
+// The Cockpit files are not copied there: they stay offline files.
+// ---------------------------------------------------------------------------
+const SITE = join(ROOT, 'site');
+
+async function buildRoleplay(fonts) {
+  const lucide = await buildLucideScript(roleplaySourceFiles());
+  let html = readFileSync(ROLEPLAY_TEMPLATE, 'utf8');
+  html = html.replace(/^[ \t]*<!-- @include (\S+) -->\n/gm, (_line, relPath) => readSource(relPath));
+  html = replaceMarker(html, '@fonts', fonts);
+  html = replaceMarker(html, '@vendor lucide', lucide.tag);
+  const leftover = /<!-- @(include|fonts|vendor)\b[^>]*-->/.exec(html);
+  if (leftover) throw new Error(`Unexpanded build marker in the Roleplay Practice page: ${leftover[0]}`);
+  if (/https?:\/\/(fonts\.googleapis|fonts\.gstatic|unpkg|cdn\.jsdelivr)/.test(html)) {
+    throw new Error('The Roleplay Practice page points to an outside website for fonts or scripts.');
+  }
+  mkdirSync(SITE, { recursive: true });
+  writeFileSync(join(SITE, 'index.html'), html, 'utf8');
+  const kb = (Buffer.byteLength(html, 'utf8') / 1024).toFixed(1);
+  console.log(`Built site/index.html (Roleplay Practice app, ${kb} KB). Icons: ${lucide.iconNames.join(', ')}`);
 }
 
 build().catch((err) => {

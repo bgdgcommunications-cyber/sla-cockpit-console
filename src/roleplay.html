@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>Roleplay Practice · Business English</title>
+<!-- @fonts -->
+<!-- @vendor lucide -->
+  <style>
+<!-- @include styles.css -->
+<!-- @include roleplay/roleplay.css -->
+  </style>
+</head>
+<body>
+  <div class="rp-page">
+
+    <header class="rp-header">
+      <div class="dossier-bar">
+        <div class="dossier-bar-left">
+          <span class="dossier-pill is-student">Roleplay Practice</span>
+          <span class="dossier-meta">Business English · CEFR B1–C1</span>
+        </div>
+        <span class="dossier-meta" id="rp-mode-meta" hidden>Trainer mode</span>
+      </div>
+      <h1 class="title">Roleplay Practice</h1>
+      <p class="standfirst">Practice a real workplace conversation in English, then get encouraging feedback.</p>
+    </header>
+
+    <!-- Messages (W73) -->
+    <div id="rp-status" class="rp-status" role="status" aria-live="polite" hidden></div>
+
+    <!-- Access code (W65) -->
+    <section class="rp-card" id="rp-unlock" hidden aria-labelledby="rp-unlock-title">
+      <h2 class="rp-card-title" id="rp-unlock-title">
+        <i data-lucide="key-round" aria-hidden="true"></i>
+        Access code
+      </h2>
+      <form id="rp-unlock-form" class="rp-stack" novalidate>
+        <label class="field-label" for="rp-code">Enter the access code your trainer gave you.</label>
+        <input class="field-input" id="rp-code" name="code" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="100" required>
+        <div class="btn-row">
+          <button type="submit" class="btn btn-primary" id="rp-unlock-btn">
+            <i data-lucide="lock" aria-hidden="true"></i>
+            Unlock
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- First-use notice (W66) -->
+    <section class="rp-card rp-notice" id="rp-notice" hidden aria-labelledby="rp-notice-title">
+      <h2 class="rp-card-title" id="rp-notice-title">
+        <i data-lucide="shield-check" aria-hidden="true"></i>
+        Before you start
+      </h2>
+      <p>Roleplay Practice sends what you type to Google's Gemini AI, which plays the character and writes your feedback. This site doesn't store your conversation, and Google doesn't use it to improve its products. Please don't type real names, company names or confidential details.</p>
+      <div class="btn-row">
+        <button type="button" class="btn btn-primary" id="rp-notice-accept">I Understand, Start</button>
+        <button type="button" class="btn btn-secondary" id="rp-notice-cancel">Cancel</button>
+      </div>
+      <p class="rp-muted" id="rp-notice-cancelled" hidden>Roleplay Practice can only start once you've accepted this notice.</p>
+    </section>
+
+    <!-- Choose or create a scenario (W67) -->
+    <section class="rp-card" id="rp-setup" hidden aria-labelledby="rp-setup-title">
+      <div class="rp-stack">
+        <div>
+          <span class="field-label" id="rp-level-label">Your level</span>
+          <div class="segmented rp-levels" role="group" aria-labelledby="rp-level-label">
+            <button type="button" class="seg-btn" data-level="B1" aria-pressed="false">B1</button>
+            <button type="button" class="seg-btn" data-level="B2" aria-pressed="false">B2</button>
+            <button type="button" class="seg-btn" data-level="C1" aria-pressed="false">C1</button>
+          </div>
+        </div>
+
+        <div id="rp-library" hidden>
+          <h2 class="rp-card-title">Choose a scenario</h2>
+          <div id="rp-library-list" class="rp-library"></div>
+        </div>
+
+        <form id="rp-create-form" class="rp-stack" novalidate>
+          <h2 class="rp-card-title" id="rp-setup-title">
+            <i data-lucide="sparkles" aria-hidden="true"></i>
+            <span id="rp-create-heading">Describe your own situation</span>
+          </h2>
+          <label class="sr-only" for="rp-brief" id="rp-brief-label">Describe your own situation</label>
+          <textarea class="field-textarea" id="rp-brief" maxlength="1200" rows="4"
+            placeholder="Example: I need to tell a client that our prices are going up 5% next year. (Please don't use real names.)"></textarea>
+          <div class="rp-row-between">
+            <span class="rp-muted rp-counter" id="rp-brief-count">0 / 1200</span>
+            <button type="submit" class="btn btn-primary" id="rp-create-btn">
+              <i data-lucide="sparkles" aria-hidden="true"></i>
+              <span id="rp-create-label">Create My Scenario</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- Scenario card (W68) -->
+    <section class="rp-card rp-scenario" id="rp-scenario" hidden aria-labelledby="rp-scenario-title">
+      <div class="rp-row-between rp-scenario-head">
+        <h2 class="rp-scenario-title" id="rp-scenario-title"></h2>
+        <span class="tag tag-petrol" id="rp-scenario-level"></span>
+      </div>
+
+      <dl class="rp-card-fields" id="rp-card-view">
+        <div><dt>Your situation</dt><dd id="rp-v-setting"></dd></div>
+        <div><dt>You are</dt><dd id="rp-v-learnerRole"></dd></div>
+        <div><dt>You're speaking to</dt><dd><span id="rp-v-character"></span><span class="rp-muted rp-block" id="rp-v-characterStyle"></span></dd></div>
+        <div><dt>Your goal</dt><dd id="rp-v-goal"></dd></div>
+        <div><dt>Useful phrases</dt><dd><ul class="rp-phrases" id="rp-v-phrases"></ul></dd></div>
+        <div class="rp-trainer-only" hidden><dt>Opening line</dt><dd id="rp-v-openingLine"></dd></div>
+        <div class="rp-trainer-only" hidden><dt>Signs of success</dt><dd><ul class="rp-phrases" id="rp-v-signals"></ul></dd></div>
+      </dl>
+
+      <!-- Trainer editing -->
+      <form id="rp-card-edit" class="rp-stack" hidden novalidate>
+        <label class="field-label" for="rp-e-title">Title</label>
+        <input class="field-input" id="rp-e-title" maxlength="400">
+        <label class="field-label" for="rp-e-setting">Your situation</label>
+        <textarea class="field-textarea" id="rp-e-setting" maxlength="400" rows="3"></textarea>
+        <label class="field-label" for="rp-e-learnerRole">You are</label>
+        <input class="field-input" id="rp-e-learnerRole" maxlength="400">
+        <div class="rp-edit-pair">
+          <div>
+            <label class="field-label" for="rp-e-characterName">Character's name</label>
+            <input class="field-input" id="rp-e-characterName" maxlength="400">
+          </div>
+          <div>
+            <label class="field-label" for="rp-e-characterRole">Character's role</label>
+            <input class="field-input" id="rp-e-characterRole" maxlength="400">
+          </div>
+        </div>
+        <label class="field-label" for="rp-e-characterStyle">Character's style</label>
+        <input class="field-input" id="rp-e-characterStyle" maxlength="400">
+        <label class="field-label" for="rp-e-goal">Your goal</label>
+        <input class="field-input" id="rp-e-goal" maxlength="400">
+        <label class="field-label" for="rp-e-openingLine">Opening line</label>
+        <textarea class="field-textarea" id="rp-e-openingLine" maxlength="400" rows="2"></textarea>
+        <label class="field-label" for="rp-e-usefulPhrases">Useful phrases (one per line)</label>
+        <textarea class="field-textarea" id="rp-e-usefulPhrases" rows="4"></textarea>
+        <label class="field-label" for="rp-e-successSignals">Signs of success (one per line)</label>
+        <textarea class="field-textarea" id="rp-e-successSignals" rows="3"></textarea>
+        <p class="rp-error" id="rp-edit-error" hidden></p>
+        <div class="btn-row">
+          <button type="submit" class="btn btn-primary" id="rp-edit-save">Save Changes</button>
+          <button type="button" class="btn btn-secondary" id="rp-edit-cancel">Cancel</button>
+        </div>
+      </form>
+
+      <div class="btn-row rp-scenario-actions" id="rp-scenario-actions">
+        <button type="button" class="btn btn-secondary rp-trainer-only" id="rp-edit-btn" hidden>
+          <i data-lucide="pencil" aria-hidden="true"></i>
+          Edit Scenario
+        </button>
+        <button type="button" class="btn btn-petrol rp-trainer-only" id="rp-copy-link" hidden>
+          <i data-lucide="link" aria-hidden="true"></i>
+          Copy Learner Link
+        </button>
+        <button type="button" class="btn btn-secondary" id="rp-new-scenario">
+          <i data-lucide="rotate-ccw" aria-hidden="true"></i>
+          New Scenario
+        </button>
+      </div>
+      <div class="rp-link-box rp-trainer-only" id="rp-link-box" hidden>
+        <p class="rp-positive" id="rp-link-copied" role="status">Link copied. Send it to your learner.</p>
+        <label class="field-label" for="rp-link">Learner link</label>
+        <input class="field-input" id="rp-link" readonly>
+      </div>
+    </section>
+
+    <footer class="rp-footer">
+      <span class="dossier-meta">Grounded in second language acquisition research and the CEFR Companion Volume (Council of Europe, 2020)</span>
+    </footer>
+  </div>
+
+  <script>
+<!-- @include roleplay/state.js -->
+<!-- @include roleplay/api.js -->
+<!-- @include roleplay/app.js -->
+  </script>
+</body>
+</html>

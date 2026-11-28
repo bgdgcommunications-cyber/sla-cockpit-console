@@ -1,9 +1,9 @@
 // =========================================================================
 // ROLEPLAY PRACTICE: instructions given to Gemini (server side)
 //
-// DRAFT, awaiting Sam's approval (review document, November 28, 2026).
-// Items R1–R7 in that document correspond to the sections below. Change the
-// wording here only after the review is approved.
+// Approved by Sam on November 28, 2026 (docs/review-roleplay-phase-1.md).
+// Items R1–R7 in that review correspond to the sections below. Changes to
+// this wording go through a review with Sam first.
 //
 // Principles (see the review document for sources):
 // - The character is a supportive but realistic conversation partner. It
