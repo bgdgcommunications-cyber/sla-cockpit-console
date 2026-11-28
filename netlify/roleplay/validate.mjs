@@ -1,0 +1,123 @@
+// =========================================================================
+// ROLEPLAY PRACTICE: request checks and limits (server side)
+// Everything the browser sends is checked here before any of it reaches
+// Gemini. Limits keep conversations short (cost) and stop the key being used
+// as a general-purpose chatbot.
+// =========================================================================
+
+export const LEVELS = ['B1', 'B2', 'C1'];
+export const TASKS = ['scenario', 'reply', 'rephrase', 'hint', 'feedback'];
+
+export const LIMITS = {
+  briefChars: 1200,        // trainer brief or learner's description of their situation
+  messageChars: 800,       // one learner message
+  characterChars: 1500,    // one character message (sent back by the browser)
+  maxLearnerTurns: 12,     // learner messages per roleplay
+  fieldChars: 400,         // one scenario card text field
+  listItems: 6,            // useful phrases, success signals
+  listItemChars: 160
+};
+
+export class RequestError extends Error {
+  constructor(code, message) {
+    super(message);
+    this.code = code;
+  }
+}
+
+function fail(message) {
+  throw new RequestError('bad_request', message);
+}
+
+function cleanText(value, max, label, { required = true } = {}) {
+  if (value === undefined || value === null || value === '') {
+    if (required) fail(`${label} is missing.`);
+    return '';
+  }
+  if (typeof value !== 'string') fail(`${label} must be text.`);
+  // Remove control characters except line breaks and tabs.
+  const text = value.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '').trim();
+  if (required && !text) fail(`${label} is empty.`);
+  if (text.length > max) fail(`${label} is too long (${text.length} characters, limit ${max}).`);
+  return text;
+}
+
+function cleanList(value, label) {
+  if (!Array.isArray(value)) fail(`${label} must be a list.`);
+  if (value.length > LIMITS.listItems) fail(`${label} has too many items.`);
+  return value.map((item, i) => cleanText(item, LIMITS.listItemChars, `${label} ${i + 1}`));
+}
+
+export function cleanLevel(value) {
+  if (!LEVELS.includes(value)) fail('Level must be B1, B2 or C1.');
+  return value;
+}
+
+// The scenario card travels to the browser and comes back with every request,
+// so it is re-checked each time.
+export const SCENARIO_FIELDS = [
+  'title', 'setting', 'characterName', 'characterRole', 'characterStyle',
+  'learnerRole', 'goal', 'openingLine'
+];
+
+export function cleanScenario(card) {
+  if (!card || typeof card !== 'object' || Array.isArray(card)) fail('Scenario is missing.');
+  const clean = {};
+  for (const field of SCENARIO_FIELDS) clean[field] = cleanText(card[field], LIMITS.fieldChars, `Scenario ${field}`);
+  clean.usefulPhrases = cleanList(card.usefulPhrases || [], 'Useful phrases');
+  clean.successSignals = cleanList(card.successSignals || [], 'Success signals');
+  return clean;
+}
+
+export function cleanMessages(messages, { requireLastFrom } = {}) {
+  if (!Array.isArray(messages)) fail('Conversation must be a list.');
+  if (messages.length > LIMITS.maxLearnerTurns * 2 + 2) fail('Conversation is too long.');
+  let learnerTurns = 0;
+  const clean = messages.map((m, i) => {
+    if (!m || typeof m !== 'object') fail(`Message ${i + 1} is not valid.`);
+    if (m.role !== 'learner' && m.role !== 'character') fail(`Message ${i + 1} has an unknown speaker.`);
+    if (m.role === 'learner') learnerTurns += 1;
+    const max = m.role === 'learner' ? LIMITS.messageChars : LIMITS.characterChars;
+    return { role: m.role, text: cleanText(m.text, max, `Message ${i + 1}`) };
+  });
+  if (learnerTurns > LIMITS.maxLearnerTurns) {
+    throw new RequestError('turn_limit', 'This roleplay has reached its message limit.');
+  }
+  // An empty conversation counts as ending with the character: the opening line.
+  const lastRole = clean.length ? clean[clean.length - 1].role : 'character';
+  if (requireLastFrom && lastRole !== requireLastFrom) {
+    fail(`The last message must be from the ${requireLastFrom}.`);
+  }
+  return { messages: clean, learnerTurns };
+}
+
+// Checks one request body and returns only the fields each task needs.
+export function cleanRequest(body) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) fail('Request must be a JSON object.');
+  const task = body.task;
+  if (!TASKS.includes(task)) fail('Unknown task.');
+  const level = cleanLevel(body.level);
+
+  if (task === 'scenario') {
+    const source = body.source === 'learner' ? 'learner' : 'trainer';
+    return { task, level, source, brief: cleanText(body.brief, LIMITS.briefChars, 'Description') };
+  }
+
+  const scenario = cleanScenario(body.scenario);
+  if (task === 'reply') {
+    const { messages, learnerTurns } = cleanMessages(body.messages, { requireLastFrom: 'learner' });
+    return { task, level, scenario, messages, learnerTurns };
+  }
+  if (task === 'rephrase') {
+    const { messages } = cleanMessages(body.messages, { requireLastFrom: 'character' });
+    return { task, level, scenario, messages };
+  }
+  if (task === 'hint') {
+    const { messages } = cleanMessages(body.messages, { requireLastFrom: 'character' });
+    return { task, level, scenario, messages };
+  }
+  // feedback
+  const { messages, learnerTurns } = cleanMessages(body.messages);
+  if (learnerTurns < 1) fail('There is nothing to give feedback on yet.');
+  return { task, level, scenario, messages, learnerTurns };
+}

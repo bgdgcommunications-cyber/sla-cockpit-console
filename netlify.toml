@@ -1,0 +1,20 @@
+# Netlify hosting for the SLA Cockpit (added with the Roleplay Practice module).
+#
+# - The site serves the finished files in dist/ (trainer and learner editions).
+# - The Roleplay Practice server function lives in netlify/functions/ and is
+#   reached at /api/roleplay. It holds the Gemini key, which never reaches
+#   the browser.
+#
+# Settings that must be added in the Netlify dashboard (Project configuration >
+# Environment variables, scope "Functions"), never in this file:
+#   GEMINI_API_KEY          the Gemini API key (paid tier)
+#   ROLEPLAY_ACCESS_CODE    the code learners and demo visitors type to use roleplay
+# Optional:
+#   GEMINI_MODEL_CHAT       model for scenarios, character replies and hints
+#   GEMINI_MODEL_FEEDBACK   model for the end-of-roleplay feedback report
+#   GEMINI_THINKING_LEVEL   minimal, low, medium or high (default low)
+
+[build]
+  command = "npm run build"
+  publish = "dist"
+  functions = "netlify/functions"

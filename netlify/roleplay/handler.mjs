@@ -1,0 +1,148 @@
+// =========================================================================
+// ROLEPLAY PRACTICE: request handling (server side)
+// Kept separate from the Netlify wrapper so it can be tested with a
+// stand-in for Gemini (tests/roleplay-server.spec.mjs).
+//
+// Privacy: nothing is stored. Learner text is passed to Gemini and the answer
+// is returned; logs record only error codes, never conversation content.
+// =========================================================================
+
+import { createHash, timingSafeEqual } from 'node:crypto';
+import { cleanRequest, RequestError, LIMITS } from './validate.mjs';
+import { askGemini, GeminiError } from './gemini.mjs';
+import {
+  scenarioPrompt, SCENARIO_SCHEMA, replyPrompt, REPLY_SCHEMA, rephrasePrompt,
+  hintPrompt, HINT_SCHEMA, feedbackPrompt, FEEDBACK_SCHEMA
+} from './prompts.mjs';
+
+// Defaults, changeable without code through Netlify environment variables.
+// Prices checked on https://ai.google.dev/gemini-api/docs/pricing (Nov 28, 2026).
+export const DEFAULTS = {
+  chatModel: 'gemini-3.1-flash-lite',  // scenarios, replies, hints: fast and low-cost
+  feedbackModel: 'gemini-3.5-flash',   // feedback report: stronger model, one call per roleplay
+  thinkingLevel: 'low'
+};
+
+const THINKING_LEVELS = ['minimal', 'low', 'medium', 'high'];
+
+function sameSecret(given, expected) {
+  const a = createHash('sha256').update(String(given || '')).digest();
+  const b = createHash('sha256').update(String(expected)).digest();
+  return timingSafeEqual(a, b);
+}
+
+const str = (value, max) => (typeof value === 'string' ? value.trim().slice(0, max) : '');
+const list = (value, count, max) => (Array.isArray(value) ? value : [])
+  .map(v => str(v, max)).filter(Boolean).slice(0, count);
+
+function normalizeScenario(raw) {
+  const card = {
+    title: str(raw.title, LIMITS.fieldChars),
+    setting: str(raw.setting, LIMITS.fieldChars),
+    characterName: str(raw.characterName, LIMITS.fieldChars),
+    characterRole: str(raw.characterRole, LIMITS.fieldChars),
+    characterStyle: str(raw.characterStyle, LIMITS.fieldChars),
+    learnerRole: str(raw.learnerRole, LIMITS.fieldChars),
+    goal: str(raw.goal, LIMITS.fieldChars),
+    openingLine: str(raw.openingLine, LIMITS.fieldChars),
+    usefulPhrases: list(raw.usefulPhrases, LIMITS.listItems, LIMITS.listItemChars),
+    successSignals: list(raw.successSignals, LIMITS.listItems, LIMITS.listItemChars)
+  };
+  const missing = ['title', 'setting', 'characterName', 'characterRole', 'learnerRole', 'goal', 'openingLine']
+    .filter(f => !card[f]);
+  if (missing.length) throw new GeminiError('bad_output', `Scenario card incomplete: ${missing.join(', ')}.`);
+  if (!card.characterStyle) card.characterStyle = 'Professional and friendly.';
+  return card;
+}
+
+function normalizeFeedback(raw) {
+  return {
+    summary: str(raw.summary, 600),
+    strengths: list(raw.strengths, 3, 400),
+    canDo: (Array.isArray(raw.canDo) ? raw.canDo : [])
+      .map(c => ({ scale: str(c && c.scale, 120), statement: str(c && c.statement, 400) }))
+      .filter(c => c.scale && c.statement).slice(0, 3),
+    priorities: (Array.isArray(raw.priorities) ? raw.priorities : [])
+      .map(p => ({ learnerSaid: str(p && p.learnerSaid, 400), betterVersion: str(p && p.betterVersion, 400), why: str(p && p.why, 300) }))
+      .filter(p => p.learnerSaid && p.betterVersion).slice(0, 3),
+    nextStep: str(raw.nextStep, 400),
+    trainerNote: str(raw.trainerNote, 800)
+  };
+}
+
+const ERROR_STATUS = { busy: 503, setup: 502, blocked: 422, unavailable: 502, bad_output: 502 };
+
+// Returns { status, json }.
+export async function handleRoleplay(body, env, { fetchImpl = fetch, log = console } = {}) {
+  const apiKey = env.GEMINI_API_KEY;
+  const accessCode = env.ROLEPLAY_ACCESS_CODE;
+  if (!apiKey || !accessCode) return { status: 503, json: { error: 'not_set_up' } };
+  if (!body || !sameSecret(body.accessCode, accessCode)) return { status: 401, json: { error: 'access_code' } };
+
+  let req;
+  try {
+    req = cleanRequest(body);
+  } catch (err) {
+    if (err instanceof RequestError) {
+      return { status: err.code === 'turn_limit' ? 409 : 400, json: { error: err.code, detail: err.message } };
+    }
+    throw err;
+  }
+
+  const thinkingLevel = THINKING_LEVELS.includes(env.GEMINI_THINKING_LEVEL) ? env.GEMINI_THINKING_LEVEL : DEFAULTS.thinkingLevel;
+  const chat = { apiKey, model: env.GEMINI_MODEL_CHAT || DEFAULTS.chatModel, fetchImpl };
+  const strong = { apiKey, model: env.GEMINI_MODEL_FEEDBACK || DEFAULTS.feedbackModel, fetchImpl };
+
+  try {
+    if (req.task === 'scenario') {
+      const p = scenarioPrompt(req);
+      const raw = await askGemini({ system: p.system, contents: [{ role: 'user', parts: [{ text: p.user }] }],
+        schema: SCENARIO_SCHEMA, maxOutputTokens: 2048, thinkingLevel }, chat);
+      if (raw && raw.usable === false) return { status: 422, json: { error: 'not_usable', reason: str(raw.reason, 300) } };
+      return { status: 200, json: { scenario: normalizeScenario(raw || {}) } };
+    }
+
+    if (req.task === 'reply') {
+      const p = replyPrompt({ ...req, maxLearnerTurns: LIMITS.maxLearnerTurns });
+      const raw = await askGemini({ system: p.system, contents: p.contents, schema: REPLY_SCHEMA,
+        maxOutputTokens: 1024, thinkingLevel }, chat);
+      const text = str(raw && raw.text, LIMITS.characterChars);
+      if (!text) throw new GeminiError('bad_output', 'Empty character reply.');
+      const ended = !!(raw && raw.ended === true) || req.learnerTurns >= LIMITS.maxLearnerTurns;
+      return { status: 200, json: { text, ended } };
+    }
+
+    if (req.task === 'rephrase') {
+      const p = rephrasePrompt(req);
+      const raw = await askGemini({ system: p.system, contents: [{ role: 'user', parts: [{ text: p.user }] }],
+        schema: REPLY_SCHEMA, maxOutputTokens: 1024, thinkingLevel }, chat);
+      const text = str(raw && raw.text, LIMITS.characterChars);
+      if (!text) throw new GeminiError('bad_output', 'Empty rephrased message.');
+      return { status: 200, json: { text } };
+    }
+
+    if (req.task === 'hint') {
+      const p = hintPrompt(req);
+      const raw = await askGemini({ system: p.system, contents: [{ role: 'user', parts: [{ text: p.user }] }],
+        schema: HINT_SCHEMA, maxOutputTokens: 512, thinkingLevel }, chat);
+      const starters = list(raw && raw.starters, 3, 160);
+      if (!starters.length) throw new GeminiError('bad_output', 'No sentence starters.');
+      return { status: 200, json: { starters } };
+    }
+
+    // feedback
+    const p = feedbackPrompt(req);
+    const raw = await askGemini({ system: p.system, contents: [{ role: 'user', parts: [{ text: p.user }] }],
+      schema: FEEDBACK_SCHEMA, maxOutputTokens: 4096, thinkingLevel }, strong);
+    const feedback = normalizeFeedback(raw || {});
+    if (!feedback.summary) throw new GeminiError('bad_output', 'Feedback summary missing.');
+    return { status: 200, json: { feedback } };
+  } catch (err) {
+    if (err instanceof GeminiError) {
+      // Error codes only: never log what the learner wrote.
+      log.error(`roleplay ${req.task}: ${err.code}${err.status ? ` (HTTP ${err.status})` : ''}`);
+      return { status: ERROR_STATUS[err.code] || 502, json: { error: err.code } };
+    }
+    throw err;
+  }
+}
