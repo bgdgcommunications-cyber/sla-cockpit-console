@@ -10,7 +10,7 @@
     const ROLEPLAY_RESULTS_FORMAT = `roleplay-practice-results`;
     const ROLEPLAY_MAX_KEPT = 100;
 
-    // Wording added in Phase 4, for Sam's approval (W92–W95).
+    // Wording added in Phase 4 (W92–W95), approved by Sam on November 28, 2026.
     const ROLEPLAY_TEXT = {
       imported: title => `Roleplay imported: ${title}.`,                                                              // W92
       duplicate: `This roleplay is already in Completed Roleplays.`,                                                 // W93

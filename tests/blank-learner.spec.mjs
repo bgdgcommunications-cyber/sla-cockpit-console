@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { test, expect, openApp, goToStage, JUST_AFTER_MIDNIGHT } from './helpers.mjs';
 
-const BLANK_CONFIRM = 'Starting a new learner clears the current program goal, intake, notes, islands, delayed checks, Life Audit, 7 Tools marks, weekly routine and recordings in this file.';
+const BLANK_CONFIRM = 'Starting a new learner clears the current program goal, intake, notes, islands, delayed checks, Life Audit, 7 Tools marks, weekly routine, recordings and completed roleplays in this file.';
 
 async function startBlankLearner(page) {
   await page.selectOption('#select-preset', 'blank');

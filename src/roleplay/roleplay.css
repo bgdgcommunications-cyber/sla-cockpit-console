@@ -78,6 +78,8 @@
       cursor: pointer;
     }
     .rp-library button:hover { background: var(--surface-container); }
+    .rp-library button { display: grid; gap: 2px; }
+    .rp-library-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-sm); }
 
     /* Scenario card */
     .rp-scenario { border-top: var(--section-rule); }

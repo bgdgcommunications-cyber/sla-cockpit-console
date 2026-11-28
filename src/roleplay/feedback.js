@@ -6,7 +6,7 @@
     const RP_RESULTS_FORMAT = `roleplay-practice-results`;
     const RP_RESULTS_VERSION = 1;
 
-    // Wording added in Phase 4, for Sam's approval (W87–W91).
+    // Wording added in Phase 4 (W87–W90), approved by Sam on November 28, 2026.
     const RP_FEEDBACK_TEXT = {
       needMessage: `Write at least one message before asking for feedback.`,          // W87
       writing: `Writing your feedback… This can take up to 30 seconds.`,             // W88

@@ -6,8 +6,82 @@
     // Text from the AI is always set with textContent, never as HTML.
     // =========================================================================
 
-    // Ready-made scenarios (the demo package, Phase 5). Empty for now.
-    const RP_LIBRARY = [];
+    // Ready-made scenarios (the demo package, Phase 5). One per level, written to the
+    // approved scenario card format (R3). Demo content: Sam will adjust them later.
+    const RP_LIBRARY = [
+      {
+        level: `B1`,
+        scenario: {
+          title: `Rescheduling a client meeting`,
+          setting: `You have a meeting with a client on Thursday at 10:00, but you now have to visit a construction site that day. You call the client to move the meeting.`,
+          characterName: `Mark Davies`,
+          characterRole: `office manager at Northgate Logistics, a fictional transport company`,
+          characterStyle: `Friendly and patient, but busy. He is only free on some days next week, so the learner must suggest options.`,
+          learnerRole: `You are a project coordinator at an engineering company in Lyon.`,
+          goal: `Move Thursday's meeting to another day and confirm the new date and time.`,
+          openingLine: `Hello, Mark Davies speaking. How can I help you?`,
+          usefulPhrases: [
+            `I'm calling about our meeting on Thursday.`,
+            `I'm sorry, but I can't come because…`,
+            `Would Monday or Tuesday work for you?`,
+            `Let me confirm: …`,
+            `Thank you for your understanding.`
+          ],
+          successSignals: [
+            `A new date and time are agreed.`,
+            `The learner explains the reason politely and confirms the details.`
+          ]
+        }
+      },
+      {
+        level: `B2`,
+        scenario: {
+          title: `Negotiating a deadline extension`,
+          setting: `Your team is preparing a marketing campaign for a client's new product. A supplier delay means you need two more weeks. The client's launch date is close, so this is a sensitive call.`,
+          characterName: `Jennifer Walsh`,
+          characterRole: `head of communications at Brightway, a fictional retail chain`,
+          characterStyle: `Direct and results-focused, under pressure from her own management. Open to a reasonable compromise if she hears a clear plan.`,
+          learnerRole: `You are the project lead at the marketing agency running the campaign.`,
+          goal: `Get two extra weeks for the full campaign while keeping the client confident in your team.`,
+          openingLine: `Hi, thanks for calling. I hope this is good news about the campaign?`,
+          usefulPhrases: [
+            `I'd like to discuss the timeline for the campaign.`,
+            `The main reason is that…`,
+            `What if we delivered the social media part first, and…?`,
+            `I understand your concern, but…`,
+            `Could we agree on…?`
+          ],
+          successSignals: [
+            `The learner explains the reason for the delay and offers a concrete plan.`,
+            `The client agrees to a new timeline or a compromise.`
+          ]
+        }
+      },
+      {
+        level: `C1`,
+        scenario: {
+          title: `Defending a training budget`,
+          setting: `You are asking the finance director to approve next year's budget for an English training program for 40 employees who work with international clients. Budgets are tight, and he has questioned training costs before.`,
+          characterName: `Thomas Bennett`,
+          characterRole: `finance director at Calderon Group, a fictional engineering company`,
+          characterStyle: `Analytical and courteous, but skeptical. He asks for figures, pushes back on vague claims and expects a measurable return.`,
+          learnerRole: `You are the head of learning and development at Calderon Group.`,
+          goal: `Persuade the finance director to approve the budget, or at least agree to a pilot with clear success measures.`,
+          openingLine: `Thanks for coming. I've read your proposal, and frankly I'm not convinced we need to spend this much on language training. Convince me.`,
+          usefulPhrases: [
+            `If I may put this in context…`,
+            `The return on this investment would show in…`,
+            `I take your point, although…`,
+            `What I'd propose is a phased approach…`,
+            `Would you be open to a pilot, measured against…?`
+          ],
+          successSignals: [
+            `The learner answers the cost objection with concrete benefits or measures.`,
+            `The director approves the budget or agrees to a pilot with clear success measures.`
+          ]
+        }
+      }
+    ];
 
     // Wording added in Phase 2 (W75–W80), approved by Sam on November 28, 2026.
     const RP_TEXT = {
@@ -69,6 +143,7 @@
         btn.setAttribute(`aria-pressed`, String(btn.dataset.level === rpState.level));
       });
       rpEl(`rp-library`).hidden = RP_LIBRARY.length === 0;
+      rpRenderLibrary();
       const heading = rpState.trainerMode ? `Trainer brief`
         : (RP_LIBRARY.length ? `Or describe your own situation` : `Describe your own situation`);
       rpEl(`rp-create-heading`).textContent = heading;
@@ -78,6 +153,43 @@
         rpEl(`rp-brief`).placeholder = `Example: B1, sales manager. A client is unhappy about a late delivery and wants a discount.`; // W80
       }
       rpUpdateCounter();
+    }
+
+    function rpRenderLibrary() {
+      rpEl(`rp-library-list`).replaceChildren(...RP_LIBRARY.map((item, i) => {
+        const btn = document.createElement(`button`);
+        btn.type = `button`;
+        btn.dataset.index = String(i);
+        const head = document.createElement(`span`);
+        head.className = `rp-library-head`;
+        const title = document.createElement(`strong`);
+        title.textContent = item.scenario.title;
+        const tag = document.createElement(`span`);
+        tag.className = `tag tag-petrol`;
+        tag.textContent = `CEFR ${item.level}`;
+        head.append(title, tag);
+        const goal = document.createElement(`span`);
+        goal.className = `rp-muted rp-block`;
+        goal.textContent = item.scenario.goal;
+        btn.append(head, goal);
+        btn.addEventListener(`click`, () => rpChooseLibrary(i));
+        return btn;
+      }));
+    }
+
+    // A ready-made scenario is written for one level, so choosing it sets that level.
+    function rpChooseLibrary(index) {
+      const item = RP_LIBRARY[index];
+      const card = item && rpCleanScenario(item.scenario);
+      if (!card) return;
+      rpState.level = item.level;
+      rpState.scenario = card;
+      rpState.scenarioSource = `library`;
+      rpState.conversation = null;
+      rpSaveState();
+      rpClearStatus();
+      rpRender();
+      rpEl(`rp-scenario`).scrollIntoView({ block: `start` });
     }
 
     function rpUpdateCounter() {

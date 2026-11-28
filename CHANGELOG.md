@@ -2,6 +2,19 @@
 
 A plain-English record of what changed in the Executive English SLA Cockpit & Coaching Console, newest first.
 
+## Roleplay Practice, Phase 5: demo package and final checks (November 28, 2026, not live yet)
+
+Phase 4 wording (W87–W95) approved by Sam on November 28, 2026. Decision Q24: "New learner (blank)" also clears Completed Roleplays.
+
+- **Choose a scenario** (W67) now lists three ready-made demo scenarios, one per level. Choosing one opens its card at its own level, without using AI credits, and trainers can share it with **Copy Learner Link**:
+  - B1: Rescheduling a client meeting
+  - B2: Negotiating a deadline extension
+  - C1: Defending a training budget (with a finance director)
+- Sam approved them as demo content, to adjust later (in `src/roleplay/app.js`, `RP_LIBRARY`).
+- Cockpit: **New learner (blank)** also clears Completed Roleplays; its confirmation message says so (W96).
+- Final checks: all app screens pass an automated WCAG 2.1 AA accessibility scan (axe-core) with no issues. Firefox and Safari still need checking by hand (see TESTING.md).
+- Checks: 32 for the app, 6 Cockpit roleplay checks, 16 server checks.
+
 ## Roleplay Practice, Phase 4: feedback, results and the Cockpit connection (November 28, 2026, not live yet)
 
 Phase 3 wording (W81–W86) approved by Sam on November 28, 2026.

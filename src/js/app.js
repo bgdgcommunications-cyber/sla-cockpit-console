@@ -422,6 +422,7 @@
       appState.routine = createNewRoutineWeek();
       appState.lastFeedbackImportedOn = null;
       appState.lastPracticeImportedOn = null;
+      appState.roleplays = []; // Q24: a new learner starts without completed roleplays
       resetIntakeRuntime();
       clearAllRecordings();
     }
@@ -525,7 +526,7 @@
       const presetConfirmText = document.getElementById(`preset-confirm-text`);
       if (presetConfirmText) {
         presetConfirmText.textContent = pendingPresetKey === BLANK_PROFILE_KEY
-          ? `Starting a new learner clears the current program goal, intake, notes, islands, delayed checks, Life Audit, 7 Tools marks, weekly routine and recordings in this file.`
+          ? `Starting a new learner clears the current program goal, intake, notes, islands, delayed checks, Life Audit, 7 Tools marks, weekly routine, recordings and completed roleplays in this file.`
           : `Loading this profile replaces the current program goal, intake, notes, islands and delayed checks with its sample data.`;
       }
 

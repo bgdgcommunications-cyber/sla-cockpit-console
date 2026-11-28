@@ -145,3 +145,19 @@ test('learner edition: no roleplay import; Practice a Roleplay waits for the app
   await expect(page.locator('#btn-export-practice')).toBeVisible();
   await expect(page.locator('#btn-practice-roleplay')).toHaveCount(0); // ROLEPLAY_APP_URL not set yet
 });
+
+test('"New learner (blank)" clears completed roleplays; a sample profile keeps them', async ({ page }) => {
+  await openApp(page);
+  await importRoleplay(page, fileWith('keep.json', RESULTS));
+  await expect(page.locator('#roleplay-results details.rr-entry')).toHaveCount(1);
+
+  await page.selectOption('#select-preset', 'law');
+  await page.locator('#btn-preset-confirm').click();
+  await expect(page.locator('#roleplay-results details.rr-entry')).toHaveCount(1);
+
+  await page.selectOption('#select-preset', 'blank');
+  await expect(page.locator('#preset-confirm-text')).toContainText('recordings and completed roleplays in this file.');
+  await page.locator('#btn-preset-confirm').click();
+  await expect(page.locator('#roleplay-results')).toBeHidden();
+  expect((await savedState(page)).roleplays).toEqual([]);
+});

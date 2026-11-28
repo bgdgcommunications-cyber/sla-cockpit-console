@@ -74,3 +74,20 @@ The approved instructions are in `netlify/roleplay/prompts.mjs`.
 
 - **W81.** "You" · **W82.** "More simply" · **W83.** "[Character] is typing…" · **W84.** "Show full scenario" / "Hide full scenario" · **W85.** "The conversation has ended."
 - **W86.** **Start Roleplay** · **Start Again** · "Conversation" · "Sentence starters" · "Press Enter to send, Shift+Enter for a new line." · "Your message" (screen readers)
+
+## Phase 4 wording (W87–W95) and decision Q24
+
+> **Approved by Sam on November 28, 2026.** Q24: "New learner (blank)" also clears Completed Roleplays.
+
+- **W87.** "Write at least one message before asking for feedback." · **W88.** "Writing your feedback… This can take up to 30 seconds." · **W89.** **Get Feedback** · **W90.** "Your feedback"
+- **W92.** "Roleplay imported: [title]." · **W93.** "This roleplay is already in Completed Roleplays." · **W94.** "This file can't be imported here. Please choose a results file downloaded from Roleplay Practice."
+- **W95.** Cockpit transcript: "Learner", "(more simply)", "Scenario", "Goal: …", **Remove** / **Confirm Remove**
+- **W96.** New learner confirmation: "Starting a new learner clears the current program goal, intake, notes, islands, delayed checks, Life Audit, 7 Tools marks, weekly routine, recordings and completed roleplays in this file."
+
+## Phase 5 demo scenarios
+
+> **Approved by Sam on November 28, 2026, for demo purposes; to be adjusted later.**
+
+- **B1.** Rescheduling a client meeting (Mark Davies, office manager)
+- **B2.** Negotiating a deadline extension (Jennifer Walsh, head of communications)
+- **C1.** Defending a training budget (Thomas Bennett, finance director)

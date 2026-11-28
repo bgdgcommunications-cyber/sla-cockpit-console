@@ -109,11 +109,11 @@ test('first-use notice: Cancel explains, Accept starts, and both are remembered'
 test('learner describes a situation and gets a scenario card', async ({ page, api }) => {
   api.answer = () => ({ json: { scenario: SCENARIO } });
   await openReady(page);
-  await expect(page.getByRole('heading', { name: 'Describe your own situation' })).toBeVisible();
-  await expect(page.locator('#rp-library')).toBeHidden();
+  await expect(page.getByRole('heading', { name: 'Or describe your own situation' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Choose a scenario' })).toBeVisible();
 
-  await page.getByRole('button', { name: 'B1' }).click();
-  await expect(page.getByRole('button', { name: 'B1' })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'B1', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'B1', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await page.locator('#rp-brief').fill('I must tell a client their order is late.');
   await expect(page.locator('#rp-brief-count')).toHaveText('41 / 1200');
   await page.getByRole('button', { name: 'Create My Scenario' }).click();
@@ -242,7 +242,7 @@ test('a damaged link shows a clear message, and #level= sets the level', async (
   await expect(page.locator('#rp-setup')).toBeVisible();
 
   await page.goto(`${APP}#level=C1`);
-  await expect(page.getByRole('button', { name: 'C1' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: 'C1', exact: true })).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('works on a phone-sized screen without sideways scrolling', async ({ page, api }) => {
@@ -629,4 +629,52 @@ test('round trip: results downloaded from the app import into the Trainer Cockpi
   await expect(entry.locator('.rr-transcript li')).toHaveCount(3);
   expect(errors).toEqual([]);
   await trainerContext.close();
+});
+
+// ---------------------------------------------------------------------------
+// Phase 5: ready-made demo scenarios
+// ---------------------------------------------------------------------------
+test('Choose a scenario: three ready-made scenarios, one per level', async ({ page, api }) => {
+  chatServer(api);
+  await openReady(page);
+  const items = page.locator('#rp-library-list button');
+  await expect(items).toHaveCount(3);
+  await expect(items.nth(0)).toContainText('Rescheduling a client meeting');
+  await expect(items.nth(0)).toContainText('CEFR B1');
+  await expect(items.nth(1)).toContainText('CEFR B2');
+  await expect(items.nth(2)).toContainText('Defending a training budget');
+  await expect(items.nth(2)).toContainText('CEFR C1');
+
+  // Choosing one shows its card at its own level, without calling the AI.
+  const before = api.requests.length;
+  await items.nth(2).click();
+  await expect(page.locator('#rp-scenario-title')).toHaveText('Defending a training budget');
+  await expect(page.locator('#rp-scenario-level')).toHaveText('CEFR C1');
+  await expect(page.locator('#rp-v-phrases li')).toHaveCount(5);
+  expect(api.requests.length).toBe(before);
+
+  // The roleplay uses the scenario as written, and the level goes with it.
+  await page.getByRole('button', { name: 'Start Roleplay' }).click();
+  await expect(page.locator('#rp-transcript li').first()).toContainText("frankly I'm not convinced");
+  await page.locator('#rp-message').fill('If I may put this in context, our teams lose contracts because of communication problems.');
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect(page.locator('#rp-transcript li')).toHaveCount(3);
+  const req = api.requests.at(-1);
+  expect(req.level).toBe('C1');
+  expect(req.scenario.characterName).toBe('Thomas Bennett');
+
+  // New Scenario goes back to the list; the level shown is the last one used.
+  await page.getByRole('button', { name: 'New Scenario' }).click();
+  await expect(page.getByRole('button', { name: 'C1', exact: true })).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('a ready-made scenario can be shared with Copy Learner Link in trainer mode', async ({ page, api }) => {
+  chatServer(api);
+  await openReady(page, { url: `${APP}?mode=trainer` });
+  await page.locator('#rp-library-list button').first().click();
+  await page.getByRole('button', { name: 'Copy Learner Link' }).click();
+  const link = await page.locator('#rp-link').inputValue();
+  const payload = JSON.parse(Buffer.from(link.split('#s=')[1], 'base64url').toString('utf8'));
+  expect(payload.level).toBe('B1');
+  expect(payload.scenario.title).toBe('Rescheduling a client meeting');
 });
