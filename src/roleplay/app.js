@@ -9,7 +9,7 @@
     // Ready-made scenarios (the demo package, Phase 5). Empty for now.
     const RP_LIBRARY = [];
 
-    // Wording added in Phase 2, for Sam's approval (W75–W80).
+    // Wording added in Phase 2 (W75–W80), approved by Sam on November 28, 2026.
     const RP_TEXT = {
       badLink: `This scenario link doesn't work. Please ask your trainer for a new one.`,          // W75
       creating: `Creating your scenario… This can take up to 20 seconds.`,                         // W76
@@ -55,6 +55,8 @@
       rpEl(`rp-scenario`).hidden = !ready || !rpState.scenario;
       if (ready && !rpState.scenario) rpRenderSetup();
       if (ready && rpState.scenario) rpRenderScenario();
+      if (ready && rpState.scenario) rpRenderChat();
+      else rpEl(`rp-chat`).hidden = true;
     }
 
     function rpRenderSetup() {
@@ -104,6 +106,25 @@
       rpEl(`rp-card-view`).hidden = false;
       rpEl(`rp-card-edit`).hidden = true;
       rpEl(`rp-scenario-actions`).hidden = false;
+
+      // During a roleplay the card is compact (goal and useful phrases stay visible),
+      // and the scenario can't be edited, so the conversation always matches it.
+      const inRoleplay = !!rpState.conversation;
+      rpEl(`rp-start`).hidden = inRoleplay;
+      rpEl(`rp-edit-btn`).hidden = !rpState.trainerMode || inRoleplay;
+      rpEl(`rp-toggle-card`).hidden = !inRoleplay;
+      rpApplyCardView();
+    }
+
+    // During a roleplay the card starts compact; "Show full scenario" opens it (W84).
+    let rpCardExpanded = false;
+
+    function rpApplyCardView() {
+      const expanded = !rpState.conversation || rpCardExpanded;
+      rpEl(`rp-scenario`).classList.toggle(`is-compact`, !expanded);
+      const toggle = rpEl(`rp-toggle-card`);
+      toggle.setAttribute(`aria-expanded`, String(expanded));
+      toggle.textContent = expanded ? `Hide full scenario` : `Show full scenario`;
     }
 
     // ---- Access code (W65) -----------------------------------------------------
@@ -171,6 +192,7 @@
         if (!card) throw new RpApiError(`other`, RP_MESSAGES.other);
         rpState.scenario = card;
         rpState.scenarioSource = rpState.trainerMode ? `trainer` : `learner`;
+        rpState.conversation = null;
         rpSaveState();
         rpClearStatus();
         briefEl.value = ``;
@@ -187,6 +209,8 @@
     function rpNewScenario() {
       rpState.scenario = null;
       rpState.scenarioSource = ``;
+      rpState.conversation = null;
+      if (typeof rpHideHints === `function`) rpHideHints();
       rpSaveState();
       rpEl(`rp-link-box`).hidden = true;
       rpClearStatus();
@@ -275,6 +299,11 @@
       rpEl(`rp-card-edit`).addEventListener(`submit`, rpSaveEdit);
       rpEl(`rp-edit-cancel`).addEventListener(`click`, rpCancelEdit);
       rpEl(`rp-copy-link`).addEventListener(`click`, rpCopyLink);
+      rpEl(`rp-toggle-card`).addEventListener(`click`, () => {
+        rpCardExpanded = !rpCardExpanded;
+        rpApplyCardView();
+      });
+      rpInitChat();
 
       // A link pasted into a tab where the app is already open.
       window.addEventListener(`hashchange`, () => {
@@ -298,6 +327,7 @@
       if (link.scenario) {
         rpState.scenario = link.scenario;
         rpState.scenarioSource = `link`;
+        rpState.conversation = null;
         rpEl(`rp-link-box`).hidden = true;
       }
       // The link has been read and saved; tidy the address so a reload doesn't reapply it.

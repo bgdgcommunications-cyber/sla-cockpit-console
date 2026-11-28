@@ -2,6 +2,18 @@
 
 A plain-English record of what changed in the Executive English SLA Cockpit & Coaching Console, newest first.
 
+## Roleplay Practice, Phase 3: the conversation (November 28, 2026, not live yet)
+
+Phase 2 wording (W75–W80) approved by Sam on November 28, 2026.
+
+- **Start Roleplay** on the scenario card opens the conversation with the character's opening line. During the roleplay the card is compact: the goal and useful phrases stay visible, and "Show full scenario" opens the rest.
+- **Send** (or Enter; Shift+Enter for a new line), **Say That More Simply** (shown with a "More simply" tag), **Give Me a Hint** (sentence starters that go into the message box when clicked), and the "Message 2 of 12" counter (W69–W70).
+- The character ends the conversation when the goal is reached or at the 12th message; **End and Get Feedback** ends it too (the feedback report comes in Phase 4). **Start Again** repeats the same scenario.
+- If a reply fails, the learner's message goes back into the box, so nothing is lost.
+- The conversation is saved in this browser until a new scenario is started (W72). Trainers can't edit a scenario during a roleplay.
+- New wording for Sam's review: W81–W86.
+- 20 browser checks for the app (11 new), 16 server checks.
+
 ## Roleplay Practice, Phase 2: the app page and scenarios (November 28, 2026, not live yet)
 
 Phase 1 review approved by Sam on November 28, 2026 (`docs/review-roleplay-phase-1.md`).

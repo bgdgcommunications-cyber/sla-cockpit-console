@@ -102,6 +102,66 @@
     .rp-link-box { display: grid; gap: var(--space-xs); }
     .rp-link-box input { font-family: var(--font-label); font-size: 0.75rem; }
 
+    /* Compact scenario card during the conversation: goal and phrases stay visible */
+    .rp-scenario.is-compact .rp-full-only { display: none; }
+    .rp-text-btn {
+      justify-self: start;
+      background: none;
+      border: none;
+      padding: 0;
+      color: var(--secondary);
+      font-weight: 600;
+      font-size: 0.875rem;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+
+    /* Conversation */
+    .rp-transcript { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-sm); }
+    .rp-msg {
+      max-width: 85%;
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--rounded-lg);
+      display: grid;
+      gap: 2px;
+    }
+    .rp-msg-name {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface-variant);
+      display: flex;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+    .rp-msg-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+    .rp-msg.is-character { justify-self: start; background: var(--surface-container); }
+    .rp-msg.is-learner { justify-self: end; background: var(--tint-petrol); }
+    .rp-msg.is-simpler { border-left: 3px solid var(--secondary); }
+    .rp-typing { color: var(--on-surface-variant); font-style: italic; font-size: 0.875rem; margin: 0; }
+
+    .rp-hints {
+      background: var(--tint-gold);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .rp-hint-list { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
+    .rp-hint-list button {
+      background: var(--surface-container-low);
+      border: var(--control-border);
+      border-radius: var(--rounded);
+      padding: var(--space-xs) var(--space-sm);
+      cursor: pointer;
+      font-size: 0.875rem;
+    }
+    .rp-hint-list button:hover { background: var(--surface-container); }
+    .rp-message { min-height: 76px; }
+    .rp-keys { font-size: 0.75rem; }
+    .rp-ended { border-top: var(--card-border); padding-top: var(--space-md); display: grid; gap: var(--space-sm); }
+
     .rp-footer { text-align: center; padding-top: var(--space-md); border-top: var(--card-border); }
 
     @media (max-width: 560px) {
@@ -109,6 +169,9 @@
       .rp-card { padding: var(--space-md); }
       .rp-edit-pair { grid-template-columns: 1fr; }
       .rp-row-between .btn { width: 100%; }
+      .rp-msg { max-width: 95%; }
+      .rp-keys { display: none; }
+      #rp-send-form .btn-row .btn { flex: 1 1 auto; }
     }
 
     @media print {

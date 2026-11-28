@@ -55,3 +55,15 @@ The approved instructions are in `netlify/roleplay/prompts.mjs`.
   - Other: "Something went wrong. Please try again in a moment. Your conversation is still here."
   - Limit: "You've reached the message limit for this roleplay. Click End and Get Feedback to see how you did."
 - **W74.** App: **Copy Learner Link**, "Link copied. Send it to your learner." · Student Portal: **Practice a Roleplay** · Trainer Cockpit: **Import Roleplay Results**, "Completed Roleplays", "Trainer note (not shown to the learner)"
+
+## Phase 2 wording (W75–W80)
+
+> **Approved by Sam on November 28, 2026, as written.**
+
+- **W75.** "This scenario link doesn't work. Please ask your trainer for a new one."
+- **W76.** "Creating your scenario… This can take up to 20 seconds." · button "Creating…"
+- **W77.** "Copy the link below and send it to your learner."
+- **W78.** "Please fill in every field (the character's style is optional), with at most 6 phrases and 6 signs of success."
+- **W79.** "Checking…"
+- **W80.** "Example: B1, sales manager. A client is unhappy about a late delivery and wants a discount."
+- **Labels:** "Practice a real workplace conversation in English, then get encouraging feedback." · "Your level" · "Trainer mode" · "Trainer brief" · **Create Scenario** · **New Scenario** · **Edit Scenario** · **Save Changes** · "Learner link" · "Roleplay Practice can only start once you've accepted this notice." · footer "Grounded in second language acquisition research and the CEFR Companion Volume (Council of Europe, 2020)"

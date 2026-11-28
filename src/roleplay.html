@@ -106,9 +106,9 @@
       </div>
 
       <dl class="rp-card-fields" id="rp-card-view">
-        <div><dt>Your situation</dt><dd id="rp-v-setting"></dd></div>
-        <div><dt>You are</dt><dd id="rp-v-learnerRole"></dd></div>
-        <div><dt>You're speaking to</dt><dd><span id="rp-v-character"></span><span class="rp-muted rp-block" id="rp-v-characterStyle"></span></dd></div>
+        <div class="rp-full-only"><dt>Your situation</dt><dd id="rp-v-setting"></dd></div>
+        <div class="rp-full-only"><dt>You are</dt><dd id="rp-v-learnerRole"></dd></div>
+        <div class="rp-full-only"><dt>You're speaking to</dt><dd><span id="rp-v-character"></span><span class="rp-muted rp-block" id="rp-v-characterStyle"></span></dd></div>
         <div><dt>Your goal</dt><dd id="rp-v-goal"></dd></div>
         <div><dt>Useful phrases</dt><dd><ul class="rp-phrases" id="rp-v-phrases"></ul></dd></div>
         <div class="rp-trainer-only" hidden><dt>Opening line</dt><dd id="rp-v-openingLine"></dd></div>
@@ -150,7 +150,13 @@
         </div>
       </form>
 
+      <button type="button" class="rp-text-btn" id="rp-toggle-card" aria-expanded="false" hidden>Show full scenario</button>
+
       <div class="btn-row rp-scenario-actions" id="rp-scenario-actions">
+        <button type="button" class="btn btn-primary" id="rp-start">
+          <i data-lucide="messages-square" aria-hidden="true"></i>
+          Start Roleplay
+        </button>
         <button type="button" class="btn btn-secondary rp-trainer-only" id="rp-edit-btn" hidden>
           <i data-lucide="pencil" aria-hidden="true"></i>
           Edit Scenario
@@ -171,6 +177,53 @@
       </div>
     </section>
 
+    <!-- The conversation (W69–W70) -->
+    <section class="rp-card rp-chat" id="rp-chat" hidden aria-labelledby="rp-chat-title">
+      <div class="rp-row-between">
+        <h2 class="rp-card-title" id="rp-chat-title">
+          <i data-lucide="messages-square" aria-hidden="true"></i>
+          Conversation
+        </h2>
+        <span class="tag tag-petrol" id="rp-turn-counter"></span>
+      </div>
+
+      <ol class="rp-transcript" id="rp-transcript" aria-live="polite"></ol>
+      <p class="rp-typing" id="rp-typing" hidden></p>
+
+      <div class="rp-hints" id="rp-hints" hidden>
+        <span class="field-label">Sentence starters</span>
+        <div class="rp-hint-list" id="rp-hint-list"></div>
+      </div>
+
+      <form id="rp-send-form" class="rp-stack" novalidate>
+        <label class="sr-only" for="rp-message">Your message</label>
+        <textarea class="field-textarea rp-message" id="rp-message" maxlength="800" rows="3"></textarea>
+        <div class="rp-row-between">
+          <span class="rp-muted rp-counter" id="rp-message-count">0 / 800</span>
+          <span class="rp-muted rp-keys">Press Enter to send, Shift+Enter for a new line.</span>
+        </div>
+        <div class="btn-row">
+          <button type="submit" class="btn btn-primary" id="rp-send">
+            <i data-lucide="send" aria-hidden="true"></i>
+            Send
+          </button>
+          <button type="button" class="btn btn-secondary" id="rp-simpler">Say That More Simply</button>
+          <button type="button" class="btn btn-secondary" id="rp-hint">Give Me a Hint</button>
+          <button type="button" class="btn btn-petrol" id="rp-end">End and Get Feedback</button>
+        </div>
+      </form>
+
+      <div class="rp-ended" id="rp-ended" hidden>
+        <p><strong>The conversation has ended.</strong></p>
+        <div class="btn-row">
+          <button type="button" class="btn btn-secondary" id="rp-restart">
+            <i data-lucide="rotate-ccw" aria-hidden="true"></i>
+            Start Again
+          </button>
+        </div>
+      </div>
+    </section>
+
     <footer class="rp-footer">
       <span class="dossier-meta">Grounded in second language acquisition research and the CEFR Companion Volume (Council of Europe, 2020)</span>
     </footer>
@@ -179,6 +232,7 @@
   <script>
 <!-- @include roleplay/state.js -->
 <!-- @include roleplay/api.js -->
+<!-- @include roleplay/conversation.js -->
 <!-- @include roleplay/app.js -->
   </script>
 </body>
