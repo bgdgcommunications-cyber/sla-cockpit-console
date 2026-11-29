@@ -20,6 +20,7 @@
       // completedOn, feedback }. messages[0] is the character's opening line.
       conversation: null,
       trainerMode: false,      // ?mode=trainer
+      autoRead: true,          // "Read replies aloud" (on by default, approved by Sam on November 29, 2026)
       trainerCode: false       // unlocked with the trainer code (Q28: only then is the trainer note shown)
     };
 
@@ -30,6 +31,7 @@
         if (typeof saved.accessCode === `string`) rpState.accessCode = saved.accessCode;
         rpState.noticeAccepted = saved.noticeAccepted === true;
         rpState.trainerCode = saved.trainerCode === true;
+        rpState.autoRead = saved.autoRead !== false;
         if (RP_LEVELS.includes(saved.level)) rpState.level = saved.level;
         const card = rpCleanScenario(saved.scenario);
         if (card) {
@@ -49,6 +51,7 @@
           accessCode: rpState.accessCode,
           noticeAccepted: rpState.noticeAccepted,
           trainerCode: rpState.trainerCode,
+          autoRead: rpState.autoRead,
           level: rpState.level,
           scenario: rpState.scenario,
           scenarioSource: rpState.scenarioSource,

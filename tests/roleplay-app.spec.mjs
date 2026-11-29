@@ -322,7 +322,7 @@ function chatServer(api, overrides = {}) {
 async function openWithScenario(page, extra = {}) {
   await page.goto(APP);
   await page.evaluate(([key, state]) => localStorage.setItem(key, JSON.stringify(state)),
-    [STORAGE_KEY, { accessCode: 'demo-code', noticeAccepted: true, level: 'B1', scenario: SCENARIO, scenarioSource: 'learner', signature: sign('B1', SCENARIO), ...extra }]);
+    [STORAGE_KEY, { accessCode: 'demo-code', noticeAccepted: true, autoRead: false, level: 'B1', scenario: SCENARIO, scenarioSource: 'learner', signature: sign('B1', SCENARIO), ...extra }]);
   await page.reload();
 }
 
@@ -819,7 +819,7 @@ test('trainer edits: saved only with the trainer code; an empty character style 
   await page.locator('#rp-message').fill('Hello Mark, I need to move our meeting.');
   await page.getByRole('button', { name: 'Send', exact: true }).click();
   await expect(page.locator('#rp-transcript li')).toHaveCount(3);
-  expect(api.requests.at(-1).task).toBe('reply');
+  expect(api.requests.filter(r => r.task !== 'speak').at(-1).task).toBe('reply'); // Read replies aloud may follow
 });
 
 // ---------------------------------------------------------------------------
@@ -982,6 +982,55 @@ test('Speak: records, writes down the words for checking, and marks the message 
   expect(api.requests.filter(r => r.task === 'reply').at(-1).messages.at(-1)).toEqual({ role: 'learner', text: 'Next week works.' });
 });
 
+test('Hear My Recording: before and after sending, kept in memory only, gone after Start Again', async ({ page, api, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Only Chrome and Edge have the simulated microphone in these checks.');
+  chatServer(api, { transcribe: () => ({ json: { text: 'I call about your order' } }) });
+  await openWithScenario(page);
+  await page.getByRole('button', { name: 'Start Roleplay' }).click();
+  const hearDraft = page.locator('#rp-hear-draft');
+  await expect(hearDraft).toBeHidden(); // nothing recorded yet
+  await page.locator('#rp-speak').click();
+  await page.waitForTimeout(1500);
+  await page.locator('#rp-speak').click();
+  await expect(page.locator('#rp-message')).toHaveValue('I call about your order');
+  await expect(hearDraft).toBeVisible();
+  await expect(hearDraft).toHaveText('Hear My Recording');
+  await hearDraft.click();
+  await expect(hearDraft).toHaveText('Stop');
+  await expect(hearDraft).toHaveText('Hear My Recording', { timeout: 10000 }); // played to the end
+  expect(api.requests.filter(r => r.task === 'speak').length).toBe(0); // played in the browser, nothing sent
+
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect(page.locator('#rp-transcript li')).toHaveCount(3);
+  await expect(hearDraft).toBeHidden();
+  const own = page.locator('#rp-transcript li').nth(1).locator('.rp-listen-own');
+  await expect(own).toHaveText('Hear My Recording');
+  await expect(own).toHaveAttribute('aria-label', 'Hear your recording of this message');
+  await own.click();
+  await expect(own).toHaveText('Stop');
+  await own.click();
+  await expect(own).toHaveText('Hear My Recording');
+
+  // Undo: the recording goes back with the words.
+  await page.getByRole('button', { name: 'Undo My Last Message' }).click();
+  await expect(hearDraft).toBeVisible();
+  // Clearing the box by hand drops it.
+  await page.locator('#rp-message').fill('');
+  await expect(hearDraft).toBeHidden();
+
+  // Sent again from a new recording, then the page is reloaded: recordings were never saved.
+  await page.locator('#rp-speak').click();
+  await page.waitForTimeout(1200);
+  await page.locator('#rp-speak').click();
+  await expect(hearDraft).toBeVisible();
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect(page.locator('#rp-transcript .rp-listen-own')).toHaveCount(1);
+  await page.reload();
+  await expect(page.locator('#rp-transcript li')).toHaveCount(3);
+  await expect(page.locator('#rp-transcript .rp-listen-own')).toHaveCount(0);
+  await expect(page.locator('#rp-transcript li').nth(1)).toContainText('Spoken');
+});
+
 test('Speak: clear messages when nothing is heard or the microphone is blocked', async ({ page, api, browserName }) => {
   test.skip(browserName !== 'chromium', 'Only Chrome and Edge have the simulated microphone in these checks.');
   chatServer(api, { transcribe: () => ({ status: 422, json: { error: 'no_speech' } }) });
@@ -1040,17 +1089,15 @@ test('Listen: reads a character message aloud in the right voice, and reuses the
   await expect(page.locator('#rp-transcript li').nth(2).locator('.rp-listen')).toHaveCount(1);
 });
 
-test('Read replies aloud: when switched on, each new character reply is read by itself', async ({ page, api }) => {
+test('Read replies aloud: on by default, reads each new reply by itself, and remembers when switched off', async ({ page, api }) => {
   const audio = silentWav();
   chatServer(api, { speak: () => ({ json: { audio: { mimeType: 'audio/wav', data: audio } } }) });
-  await openWithScenario(page);
-  await page.getByRole('button', { name: 'Start Roleplay' }).click();
+  await openWithScenario(page, { autoRead: undefined }); // a learner who never changed it
   const toggle = page.getByLabel('Read replies aloud');
-  await expect(toggle).not.toBeChecked();
-  await page.waitForTimeout(300);
-  expect(api.requests.filter(r => r.task === 'speak').length).toBe(0); // off by default: nothing plays by itself
-  await toggle.check(); // reads the latest character message straight away
-  await expect.poll(() => api.requests.filter(r => r.task === 'speak').length).toBe(1);
+  await page.getByRole('button', { name: 'Start Roleplay' }).click();
+  await expect(toggle).toBeChecked();
+  await expect.poll(() => api.requests.filter(r => r.task === 'speak').length).toBe(1); // the opening line
+  expect(api.requests.find(r => r.task === 'speak').text).toBe(SCENARIO.openingLine);
   await page.locator('#rp-message').fill('Hello');
   await page.getByRole('button', { name: 'Send', exact: true }).click();
   await expect(page.locator('#rp-transcript li')).toHaveCount(3);
@@ -1061,6 +1108,20 @@ test('Read replies aloud: when switched on, each new character reply is read by 
   await expect(page.locator('#rp-transcript li')).toHaveCount(5);
   await page.waitForTimeout(400);
   expect(api.requests.filter(r => r.task === 'speak').length).toBe(2); // switched off: no more automatic playback
+  await page.reload();
+  await expect(page.getByLabel('Read replies aloud')).not.toBeChecked(); // the choice is remembered
+  await page.getByLabel('Read replies aloud').check(); // ticking it reads the latest reply at once
+  await expect.poll(() => api.requests.filter(r => r.task === 'speak').length).toBe(3);
+});
+
+test('Read replies aloud: a problem with the audio stays quiet; the conversation goes on', async ({ page, api }) => {
+  chatServer(api, { speak: () => ({ status: 502, json: { error: 'setup' } }) });
+  await openWithScenario(page, { autoRead: true });
+  await page.getByRole('button', { name: 'Start Roleplay' }).click();
+  await expect.poll(() => api.requests.filter(r => r.task === 'speak').length).toBe(1);
+  await page.waitForTimeout(300);
+  await expect(page.locator('#rp-status')).toBeHidden();
+  await expect(page.locator('#rp-transcript .rp-listen')).toHaveText('Listen');
 });
 
 test('Listen: a problem shows a short message and the conversation goes on', async ({ page, api }) => {

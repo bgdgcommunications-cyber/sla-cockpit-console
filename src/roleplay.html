@@ -241,13 +241,17 @@
           <span class="rp-muted rp-keys">Type, or click Speak and say your answer. Press Enter to send.</span>
         </div>
         <label class="rp-autoread" for="rp-autoread">
-          <input type="checkbox" id="rp-autoread">
+          <input type="checkbox" id="rp-autoread" checked>
           <span>Read replies aloud</span>
         </label>
         <div class="btn-row">
           <button type="button" class="btn btn-petrol rp-speak" id="rp-speak" aria-pressed="false" hidden>
             <i data-lucide="mic" aria-hidden="true"></i>
             <span class="rp-btn-label">Speak</span>
+          </button>
+          <button type="button" class="btn btn-secondary rp-hear-draft" id="rp-hear-draft" aria-pressed="false" hidden>
+            <i data-lucide="volume-2" aria-hidden="true"></i>
+            <span class="rp-btn-label">Hear My Recording</span>
           </button>
           <button type="submit" class="btn btn-primary" id="rp-send">
             <i data-lucide="send" aria-hidden="true"></i>
@@ -336,7 +340,7 @@
     <section class="rp-card rp-privacy" id="rp-privacy" hidden aria-labelledby="rp-privacy-title">
       <h2 class="rp-card-title" id="rp-privacy-title" tabindex="-1">Privacy</h2>
       <p><strong>What this app does with your text.</strong> When you use Roleplay Practice, what you type is sent to our server and then to Google's Gemini AI, which plays the character and writes your feedback. Our server does not store your conversation; it only passes it on and returns the answer.</p>
-      <p><strong>Speaking and listening.</strong> If you click Speak, your voice is recorded in your browser and sent the same way to Google's Gemini AI, which writes down your words. If you click Listen, the character's message is sent to Gemini to create the audio. Neither the recordings nor the audio are saved, by this site or in your browser.</p>
+      <p><strong>Speaking and listening.</strong> If you click Speak, your voice is recorded in your browser and sent the same way to Google's Gemini AI, which writes down your words. When Read replies aloud is ticked, or if you click Listen, the character's message is sent to Gemini to create the audio. So that you can hear yourself with Hear My Recording, your recordings stay in this page's memory until you click Start Again, New Scenario or Log Out, or close the page. Neither the recordings nor the audio are saved, by this site or in your browser's storage.</p>
       <p><strong>Where.</strong> Our server runs on Netlify, in the United States. Google processes the request under its paid Gemini API terms, which say your text and recordings are not used to improve Google's products.</p>
       <p><strong>What is kept, and for how long.</strong> Your conversation, feedback and access code are saved only in this browser, on this device, until you start a new roleplay, log out or click Clear This Browser. Our server keeps a count of requests per organization for 90 days (no text, no names). Our server logs record only technical error codes and Google's short technical messages about the request format, never your words. Netlify, which runs our server, also records visitors' internet (IP) addresses in its own request logs.</p>
       <p><strong>What you share.</strong> If you click Download Results, the file is saved on your device; you decide whether to send it to your trainer.</p>

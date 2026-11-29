@@ -263,6 +263,7 @@
       if (rpBusy || rpVoice.state === `transcribing`) return; // a reply, feedback or transcription is on its way
       rpCancelRecording();
       rpStopListening();
+      rpForgetRecordings();
       rpState.scenario = null;
       rpState.scenarioSource = ``;
       rpState.signature = ``;
@@ -518,12 +519,14 @@
     function rpClearBrowser() {
       rpCancelRecording();
       rpStopListening();
+      rpForgetRecordings();
       rpVoice.spokenDraft = false;
       try { localStorage.removeItem(RP_STORAGE_KEY); } catch (err) { /* nothing saved */ }
       Object.assign(rpState, {
-        accessCode: ``, noticeAccepted: false, trainerCode: false, level: `B2`,
+        accessCode: ``, noticeAccepted: false, trainerCode: false, autoRead: true, level: `B2`,
         scenario: null, scenarioSource: ``, signature: ``, conversation: null
       });
+      rpEl(`rp-autoread`).checked = true;
       rpPendingLink = null;
       rpEl(`rp-link-confirm`).hidden = true;
       rpEl(`rp-clear-confirm`).hidden = true;

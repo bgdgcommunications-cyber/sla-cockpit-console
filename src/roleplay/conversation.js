@@ -18,6 +18,7 @@
     function rpStartRoleplay() {
       rpCardExpanded = false;
       rpVoice.spokenDraft = false;
+      rpForgetRecordings();
       rpState.conversation = {
         id: rpNewId(),
         messages: [{ role: `character`, text: rpState.scenario.openingLine, opening: true }],
@@ -66,6 +67,7 @@
       li.append(name, text);
       if (m.spoken) li.dataset.spoken = `true`; // dictated with Speak
       if (options.listen && m.role === `character`) li.append(rpListenButton(m));
+      if (options.listen && m.role === `learner` && rpHasRecording(m)) li.append(rpOwnRecordingButton(m));
       return li;
     }
 
@@ -140,7 +142,9 @@
       rpHideHints();
       rpStopListening();
       const spoken = rpVoice.spokenDraft;
-      conv.messages.push(spoken ? { role: `learner`, text, spoken: true } : { role: `learner`, text });
+      const sent = spoken ? { role: `learner`, text, spoken: true } : { role: `learner`, text };
+      conv.messages.push(sent);
+      const recordings = rpTakeDraftRecordings(sent);
       input.value = ``;
       rpVoice.spokenDraft = false;
       rpSaveState();
@@ -159,6 +163,7 @@
         conv.messages.pop();
         input.value = text;
         rpVoice.spokenDraft = spoken;
+        rpVoice.draftRecordings = recordings;
         rpSaveState();
         rpHandleError(err);
       } finally {

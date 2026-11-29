@@ -23,6 +23,8 @@
       loading: `Loading…`,
       stopListening: `Stop`,
       listenLabel: name => `Listen to ${name}'s message`,
+      hearMine: `Hear My Recording`,
+      hearMineLabel: `Hear your recording of this message`,
       listenError: `Listening isn't available right now. Please try again in a moment.`,
       autoLabel: `Read replies aloud`,
       undone: `Your last message is back in the box. Change it and send it again.`
@@ -43,7 +45,13 @@
       audioEl: null,
       playingText: ``,
       loadingText: ``,
-      autoRead: false,       // "Read replies aloud" is switched on: each new reply plays by itself
+      queue: [],             // more recordings to play after this one (a message dictated in several parts)
+      // The learner's own recordings, so they can hear themselves (item 18). Kept in this page's
+      // memory only: never saved, never sent anywhere else, gone at Start Again, New Scenario,
+      // Log Out or when the page is closed.
+      draftRecordings: [],   // recordings behind the text now in the message box
+      sentRecordings: new WeakMap(), // sent message → its recordings
+      allRecordingUrls: new Set(),
       cache: new Map()       // message text → audio address, for this page visit only
     };
 
@@ -73,6 +81,7 @@
       btn.disabled = rpVoice.state === `transcribing` || (!recording && rpBusy);
       rpEl(`rp-voice-timer`).textContent = recording ? RP_VOICE_TEXT.timeLeft(rpVoice.secondsLeft) : ``;
       status.hidden = rpVoice.state === `idle`;
+      rpRenderDraftButton();
     }
 
     function rpSetVoiceState(state, message = ``) {
@@ -175,6 +184,7 @@
         const combined = input.value.trim() ? `${input.value.trimEnd()} ${text}` : text;
         input.value = combined.slice(0, RP_LIMITS.messageChars);
         rpVoice.spokenDraft = true;
+        rpKeepRecording(blob);
         rpUpdateMessageCounter();
         rpShowStatus(RP_VOICE_TEXT.check);
         input.focus();
@@ -220,17 +230,31 @@
       const text = btn.dataset.text;
       const loading = rpVoice.loadingText === text;
       const playing = rpVoice.playingText === text;
-      btn.textContent = loading ? RP_VOICE_TEXT.loading : playing ? RP_VOICE_TEXT.stopListening : RP_VOICE_TEXT.listen;
+      const idle = btn.dataset.own === `true` ? RP_VOICE_TEXT.hearMine : RP_VOICE_TEXT.listen;
+      btn.textContent = loading ? RP_VOICE_TEXT.loading : playing ? RP_VOICE_TEXT.stopListening : idle;
       btn.disabled = loading || rpVoice.state === `recording`;
       btn.setAttribute(`aria-pressed`, String(playing));
     }
 
     function rpRefreshListenButtons() {
       document.querySelectorAll(`#rp-transcript .rp-listen`).forEach(rpLabelListenButton);
+      rpRenderDraftButton();
+    }
+
+    function rpRenderDraftButton() {
+      const btn = document.getElementById(`rp-hear-draft`);
+      if (!btn) return;
+      const conv = rpState.conversation;
+      btn.hidden = !rpVoice.draftRecordings.length || !conv || conv.ended;
+      const playing = rpVoice.playingText === `draft`;
+      btn.querySelector(`.rp-btn-label`).textContent = playing ? RP_VOICE_TEXT.stopListening : RP_VOICE_TEXT.hearMine;
+      btn.setAttribute(`aria-pressed`, String(playing));
+      btn.disabled = rpVoice.state !== `idle` || rpBusy;
     }
 
     function rpStopListening() {
       if (rpVoice.audioEl) rpVoice.audioEl.pause();
+      rpVoice.queue = [];
       rpVoice.playingText = ``;
       rpRefreshListenButtons();
     }
@@ -244,14 +268,97 @@
     function rpAudioElement() {
       if (!rpVoice.audioEl) {
         rpVoice.audioEl = new Audio();
-        rpVoice.audioEl.addEventListener(`ended`, () => { rpVoice.playingText = ``; rpRefreshListenButtons(); });
+        rpVoice.audioEl.addEventListener(`ended`, () => {
+          const next = rpVoice.queue.shift();
+          if (next) {
+            rpVoice.audioEl.src = next;
+            rpVoice.audioEl.play().catch(() => { rpVoice.queue = []; rpVoice.playingText = ``; rpRefreshListenButtons(); });
+            return;
+          }
+          rpVoice.playingText = ``;
+          rpRefreshListenButtons();
+        });
       }
       return rpVoice.audioEl;
     }
 
     // Called after each new character message: plays it when "Read replies aloud" is on.
     function rpAutoListen(text) {
-      if (rpVoice.autoRead && rpState.accessCode && text) rpListen(text, true);
+      if (rpState.autoRead && rpState.accessCode && text) rpListen(text, true);
+    }
+
+    // ---- Hear My Recording (item 18) -------------------------------------------------
+    function rpKeepRecording(blob) {
+      const url = URL.createObjectURL(blob);
+      rpVoice.allRecordingUrls.add(url);
+      rpVoice.draftRecordings.push(url);
+      rpRenderVoice();
+    }
+
+    function rpForgetDraftRecordings() {
+      rpVoice.draftRecordings.forEach(url => { URL.revokeObjectURL(url); rpVoice.allRecordingUrls.delete(url); });
+      rpVoice.draftRecordings = [];
+      if (rpVoice.playingText === `draft`) rpStopListening();
+      rpRenderVoice();
+    }
+
+    // Moves the recordings behind the message box to the message being sent.
+    function rpTakeDraftRecordings(message) {
+      const urls = rpVoice.draftRecordings;
+      rpVoice.draftRecordings = [];
+      if (urls.length && message.spoken) rpVoice.sentRecordings.set(message, urls);
+      return urls;
+    }
+
+    function rpHasRecording(m) {
+      return (rpVoice.sentRecordings.get(m) || []).length > 0;
+    }
+
+    // Start Again, New Scenario, Log Out: every recording is dropped from memory.
+    function rpForgetRecordings() {
+      if (rpVoice.playingText.startsWith(`own:`) || rpVoice.playingText === `draft`) rpStopListening();
+      rpVoice.allRecordingUrls.forEach(url => URL.revokeObjectURL(url));
+      rpVoice.allRecordingUrls.clear();
+      rpVoice.draftRecordings = [];
+      rpVoice.sentRecordings = new WeakMap();
+      rpVoice.ownIds = new WeakMap();
+      if (document.getElementById(`rp-hear-draft`)) rpRenderVoice();
+    }
+
+    function rpOwnKey(m) {
+      if (!rpVoice.ownIds) rpVoice.ownIds = new WeakMap();
+      if (!rpVoice.ownIds.has(m)) rpVoice.ownIds.set(m, `own:${Math.random().toString(36).slice(2)}`);
+      return rpVoice.ownIds.get(m);
+    }
+
+    function rpOwnRecordingButton(m) {
+      const btn = document.createElement(`button`);
+      btn.type = `button`;
+      btn.className = `rp-text-btn rp-listen rp-listen-own`;
+      btn.dataset.text = rpOwnKey(m);
+      btn.dataset.own = `true`;
+      btn.setAttribute(`aria-label`, RP_VOICE_TEXT.hearMineLabel);
+      btn.addEventListener(`click`, () => rpPlayRecordings(rpVoice.sentRecordings.get(m) || [], rpOwnKey(m)));
+      rpLabelListenButton(btn);
+      return btn;
+    }
+
+    function rpPlayRecordings(urls, key) {
+      if (!urls.length || rpVoice.state === `recording`) return;
+      if (rpVoice.playingText === key) { rpStopListening(); return; }
+      rpStopListening();
+      rpClearStatus();
+      const el = rpAudioElement();
+      rpVoice.queue = urls.slice(1);
+      el.src = urls[0];
+      rpVoice.playingText = key;
+      rpRefreshListenButtons();
+      el.play().catch(() => {
+        rpVoice.queue = [];
+        rpVoice.playingText = ``;
+        rpRefreshListenButtons();
+        rpShowStatus(RP_VOICE_TEXT.listenError, `error`);
+      });
     }
 
     async function rpListen(text, auto = false) {
@@ -278,8 +385,10 @@
           url = rpAudioUrl(data.audio);
           rpVoice.cache.set(key, url);
         } catch (err) {
-          if (err && [`access_code`, `busy`, `daily_limit`, `offline`, `unsigned`].includes(err.code)) rpHandleError(err);
-          else rpShowStatus(RP_VOICE_TEXT.listenError, `error`);
+          if (err && [`access_code`, `daily_limit`, `unsigned`].includes(err.code)) rpHandleError(err);
+          else if (err && [`busy`, `offline`].includes(err.code) && !auto) rpHandleError(err);
+          // Automatic reading stays quiet if it fails: the Listen button is still there to try again.
+          else if (!auto) rpShowStatus(RP_VOICE_TEXT.listenError, `error`);
           return;
         } finally {
           rpVoice.loadingText = ``;
@@ -319,6 +428,8 @@
       const draft = input.value.trim();
       input.value = (draft ? `${last.text} ${draft}` : last.text).slice(0, RP_LIMITS.messageChars);
       rpVoice.spokenDraft = last.spoken === true;
+      rpVoice.draftRecordings = [...(rpVoice.sentRecordings.get(last) || []), ...rpVoice.draftRecordings];
+      rpVoice.sentRecordings.delete(last);
       rpHideHints();
       rpStopListening();
       rpSaveState();
@@ -331,9 +442,12 @@
     function rpInitVoice() {
       rpEl(`rp-speak`).addEventListener(`click`, rpToggleSpeak);
       rpEl(`rp-undo`).addEventListener(`click`, rpUndoLastMessage);
+      rpEl(`rp-hear-draft`).addEventListener(`click`, () => rpPlayRecordings(rpVoice.draftRecordings, `draft`));
+      rpEl(`rp-autoread`).checked = rpState.autoRead;
       rpEl(`rp-autoread`).addEventListener(`change`, e => {
-        rpVoice.autoRead = e.target.checked;
-        if (rpVoice.autoRead) {
+        rpState.autoRead = e.target.checked;
+        rpSaveState();
+        if (rpState.autoRead) {
           // Started inside the click, so phone browsers allow the replies to play by themselves afterwards.
           const el = rpAudioElement();
           el.src = RP_SILENT_WAV;
@@ -347,5 +461,7 @@
         }
       });
       // Clearing the box by hand means the next message is typed, not spoken.
-      rpEl(`rp-message`).addEventListener(`input`, () => { if (!rpEl(`rp-message`).value.trim()) rpVoice.spokenDraft = false; });
+      rpEl(`rp-message`).addEventListener(`input`, () => {
+        if (!rpEl(`rp-message`).value.trim()) { rpVoice.spokenDraft = false; rpForgetDraftRecordings(); }
+      });
     }
