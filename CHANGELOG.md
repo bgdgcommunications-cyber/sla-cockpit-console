@@ -2,6 +2,29 @@
 
 A plain-English record of what changed in the Executive English SLA Cockpit & Coaching Console, newest first.
 
+## Roleplay Practice v2: speaking, Listen and fixes (November 29, 2026, on the test branch `roleplay-v2`)
+
+Approved by Sam on November 29, 2026 ("Approve all", with Listen included, 60-second answers and Undo Last Message). Built on the test branch first, to save Netlify credits; one update to the live demo after Sam's testing.
+
+**Speaking (voice)**
+- **Speak:** a microphone button next to the message box. The learner speaks (up to 60 seconds); Gemini writes down exactly what was said, mistakes included; the words appear in the box to check, correct and send. Typing still works. Hidden in browsers that can't record.
+- **Listen:** each of the character's messages has a Listen button, read aloud by a Gemini voice (female or male, chosen with the scenario; a little slower at B1). The audio is reused if the learner listens again.
+- **Spoken messages** are marked "Spoken" in the conversation, the feedback transcript, the results file and the Cockpit. The feedback ignores spelling and possible transcription slips in them.
+- Recordings and audio are never saved, on the server or in the browser. Privacy notice, first-use notice and privacy text updated.
+- Technical: new server tasks `transcribe` and `speak`; voice model set with `GEMINI_MODEL_SPEECH` (default `gemini-3.8-flash-lite-tts`, then `gemini-3.8-flash-tts`, then `gemini-3.1-flash-tts-preview`); recordings up to about 1.8 MB; microphone allowed and audio playback added in the security headers. Voice requests count toward the daily limit.
+
+**Fixes from the first live tests**
+1. **Log Out** button at the top of the page (asks first if the roleplay hasn't been downloaded).
+2. **Undo My Last Message:** takes back the last message and the character's reply; the message returns to the box to change and resend.
+3. **Say That More Simply:** brought into view when it appears, and unavailable until the character says something new.
+4. The ready-made scenarios no longer say "You are" twice; the AI is told not to start the learner's role with "You are". Older copies of the ready-made cards still work.
+5. A note under Download Results explains the file is for the Cockpit, with a tip for a clean PDF.
+6. At B2 and C1 the character asks at least one more question (C1: two) before agreeing; feedback explanations no longer present preferences as fixed rules.
+7. The Cockpit's Student Portal shows **Practice a Roleplay**, opening the demo at the learner's level (A1–A2 open at B1, C2 at C1).
+8. Netlify skips a new deploy when a change touches only documents or tests.
+
+**Checks:** 42 server checks and 55 app checks pass (11 new for the app, 14 new for the server); an accessibility scan (WCAG 2.1 AA, axe-core) of the new controls found no issues.
+
 ## Roleplay Practice: first live tests (November 29, 2026)
 
 Approved by Sam on November 29, 2026.

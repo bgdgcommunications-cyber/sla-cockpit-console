@@ -51,6 +51,8 @@
     function rpRender() {
       const unlocked = !!rpState.accessCode;
       const ready = unlocked && rpState.noticeAccepted;
+      rpEl(`rp-logout`).hidden = !unlocked;
+      if (!unlocked) rpEl(`rp-logout-confirm`).hidden = true;
       rpEl(`rp-unlock`).hidden = unlocked;
       rpEl(`rp-notice`).hidden = !unlocked || rpState.noticeAccepted;
       rpEl(`rp-setup`).hidden = !ready || !!rpState.scenario;
@@ -258,7 +260,9 @@
     }
 
     function rpNewScenario() {
-      if (rpBusy) return; // a reply or feedback is on its way
+      if (rpBusy || rpVoice.state === `transcribing`) return; // a reply, feedback or transcription is on its way
+      rpCancelRecording();
+      rpStopListening();
       rpState.scenario = null;
       rpState.scenarioSource = ``;
       rpState.signature = ``;
@@ -276,6 +280,7 @@
     function rpStartEdit() {
       const card = rpState.scenario;
       RP_EDIT_FIELDS.forEach(f => { rpEl(`rp-e-${f}`).value = card[f]; });
+      rpEl(`rp-e-characterVoice`).value = card.characterVoice === `male` ? `male` : `female`;
       rpEl(`rp-e-usefulPhrases`).value = card.usefulPhrases.join(`\n`);
       rpEl(`rp-e-successSignals`).value = card.successSignals.join(`\n`);
       rpEl(`rp-edit-error`).hidden = true;
@@ -291,6 +296,7 @@
       const draft = {};
       RP_EDIT_FIELDS.forEach(f => { draft[f] = rpEl(`rp-e-${f}`).value; });
       const lines = id => rpEl(id).value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+      draft.characterVoice = rpEl(`rp-e-characterVoice`).value === `male` ? `male` : `female`;
       draft.usefulPhrases = lines(`rp-e-usefulPhrases`);
       draft.successSignals = lines(`rp-e-successSignals`);
       const card = rpCleanScenario(draft);
@@ -372,6 +378,9 @@
       rpEl(`rp-clear`).addEventListener(`click`, () => { rpEl(`rp-clear-confirm`).hidden = false; rpEl(`rp-clear-no`).focus(); });
       rpEl(`rp-clear-no`).addEventListener(`click`, () => { rpEl(`rp-clear-confirm`).hidden = true; });
       rpEl(`rp-clear-yes`).addEventListener(`click`, rpClearBrowser);
+      rpEl(`rp-logout`).addEventListener(`click`, rpLogOut);
+      rpEl(`rp-logout-yes`).addEventListener(`click`, rpFinishLogOut);
+      rpEl(`rp-logout-no`).addEventListener(`click`, () => { rpEl(`rp-logout-confirm`).hidden = true; });
       rpEl(`rp-edit-btn`).addEventListener(`click`, rpStartEdit);
       rpEl(`rp-card-edit`).addEventListener(`submit`, rpSaveEdit);
       rpEl(`rp-edit-cancel`).addEventListener(`click`, rpCancelEdit);
@@ -507,6 +516,9 @@
     }
 
     function rpClearBrowser() {
+      rpCancelRecording();
+      rpStopListening();
+      rpVoice.spokenDraft = false;
       try { localStorage.removeItem(RP_STORAGE_KEY); } catch (err) { /* nothing saved */ }
       Object.assign(rpState, {
         accessCode: ``, noticeAccepted: false, trainerCode: false, level: `B2`,
@@ -515,6 +527,7 @@
       rpPendingLink = null;
       rpEl(`rp-link-confirm`).hidden = true;
       rpEl(`rp-clear-confirm`).hidden = true;
+      rpEl(`rp-logout-confirm`).hidden = true;
       rpEl(`rp-message`).value = ``;
       rpEl(`rp-brief`).value = ``;
       rpEl(`rp-link-box`).hidden = true;
@@ -522,6 +535,24 @@
       rpClearStatus();
       rpRender();
       rpEl(`rp-code`).focus();
+    }
+
+    // ---- Log Out (fix 1) -----------------------------------------------------------
+    // Removes the access code and the roleplay saved in this browser (like Clear This Browser),
+    // asking first if the roleplay hasn't been downloaded.
+    function rpLogOut() {
+      if (rpBusy || rpVoice.state === `transcribing`) return;
+      if (rpNeedsProtection()) {
+        rpEl(`rp-logout-confirm`).hidden = false;
+        rpEl(`rp-logout-no`).focus();
+        return;
+      }
+      rpFinishLogOut();
+    }
+
+    function rpFinishLogOut() {
+      rpClearBrowser();
+      rpShowStatus(`You've logged out. Enter an access code to start again.`);
     }
 
     if (document.readyState === `loading`) document.addEventListener(`DOMContentLoaded`, rpInit);

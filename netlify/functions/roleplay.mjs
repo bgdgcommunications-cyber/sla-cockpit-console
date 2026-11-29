@@ -5,21 +5,27 @@
 import { handleRoleplay } from '../roleplay/handler.mjs';
 
 const MAX_BODY_BYTES = 64 * 1024;
+// A spoken answer (Speak, voice v2) is sent as base64 audio: up to about 60 seconds.
+const MAX_AUDIO_BODY_BYTES = 2600 * 1024;
 
 const ENV_NAMES = [
   'GEMINI_API_KEY', 'ROLEPLAY_ACCESS_CODES', 'ROLEPLAY_ACCESS_CODE', 'ROLEPLAY_TRAINER_CODE', 'ROLEPLAY_SIGNING_SECRET',
-  'ROLEPLAY_DAILY_LIMIT', 'GEMINI_MODEL_CHAT', 'GEMINI_MODEL_FEEDBACK', 'GEMINI_THINKING_LEVEL'
+  'ROLEPLAY_DAILY_LIMIT', 'GEMINI_MODEL_CHAT', 'GEMINI_MODEL_FEEDBACK', 'GEMINI_THINKING_LEVEL', 'GEMINI_MODEL_SPEECH'
 ];
 
 export default async (req) => {
   const text = await req.text();
-  if (Buffer.byteLength(text, 'utf8') > MAX_BODY_BYTES) return Response.json({ error: 'bad_request', detail: 'Request too large.' }, { status: 413 });
+  const bytes = Buffer.byteLength(text, 'utf8');
+  const tooLarge = Response.json({ error: 'bad_request', detail: 'Request too large.' }, { status: 413 });
+  if (bytes > MAX_AUDIO_BODY_BYTES) return tooLarge;
   let body;
   try {
     body = JSON.parse(text);
   } catch {
     return Response.json({ error: 'bad_request', detail: 'Request must be JSON.' }, { status: 400 });
   }
+  // Only a recording may be larger than 64 KB.
+  if (bytes > MAX_BODY_BYTES && !(body && body.task === 'transcribe')) return tooLarge;
   const env = Object.fromEntries(ENV_NAMES.map(name => [name, Netlify.env.get(name)]));
   try {
     const { status, json } = await handleRoleplay(body, env);

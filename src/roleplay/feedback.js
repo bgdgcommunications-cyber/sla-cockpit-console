@@ -85,7 +85,7 @@
       rpEl(`rp-f-trainer`).textContent = f.trainerNote;
       rpEl(`rp-f-trainer-block`).hidden = !rpState.trainerMode || !rpState.trainerCode || !f.trainerNote; // Q28
 
-      rpEl(`rp-f-transcript`).replaceChildren(...conv.messages.map(rpMessageItem));
+      rpEl(`rp-f-transcript`).replaceChildren(...conv.messages.map(m => rpMessageItem(m)));
     }
 
     // ---- Download Results (W72) ------------------------------------------------------

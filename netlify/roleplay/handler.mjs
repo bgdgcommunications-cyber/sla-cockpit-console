@@ -15,13 +15,14 @@
 // (an organization name such as "acme"), never what a learner wrote.
 // =========================================================================
 
-import { cleanRequest, cleanScenario, RequestError, LIMITS } from './validate.mjs';
-import { askGemini, GeminiError } from './gemini.mjs';
+import { cleanRequest, cleanScenario, cleanVoice, RequestError, LIMITS } from './validate.mjs';
+import { askGemini, askGeminiSpeech, GeminiError } from './gemini.mjs';
 import { readAccessCodes, matchAccessCode, signScenario, verifyScenario } from './auth.mjs';
 import { dailyLimit, utcDay, cutoffDay, netlifyUsageCounter } from './usage.mjs';
 import {
   scenarioPrompt, SCENARIO_SCHEMA, replyPrompt, REPLY_SCHEMA, rephrasePrompt,
-  hintPrompt, HINT_SCHEMA, feedbackPrompt, FEEDBACK_SCHEMA
+  hintPrompt, HINT_SCHEMA, feedbackPrompt, FEEDBACK_SCHEMA,
+  transcribePrompt, TRANSCRIBE_SCHEMA, VOICE_NAMES, speechStyle
 } from './prompts.mjs';
 
 // Defaults, changeable without code through Netlify environment variables.
@@ -29,11 +30,14 @@ import {
 export const DEFAULTS = {
   chatModel: 'gemini-3.1-flash-lite',  // scenarios, replies, hints: fast and low-cost
   feedbackModel: 'gemini-3.5-flash',   // feedback report: stronger model, one call per roleplay
-  thinkingLevel: 'low'
+  thinkingLevel: 'low',
+  // Listen (voice, v2): tried in this order; a model that doesn't exist is skipped.
+  // Names checked on https://ai.google.dev/gemini-api/docs/generate-content/speech-generation (Nov 29, 2026).
+  speechModels: ['gemini-3.8-flash-lite-tts', 'gemini-3.8-flash-tts', 'gemini-3.1-flash-tts-preview']
 };
 
 const THINKING_LEVELS = ['minimal', 'low', 'medium', 'high'];
-const GEMINI_TASKS = ['scenario', 'reply', 'rephrase', 'hint', 'feedback'];
+const GEMINI_TASKS = ['scenario', 'reply', 'rephrase', 'hint', 'feedback', 'transcribe', 'speak'];
 
 const str = (value, max) => (typeof value === 'string' ? value.trim().slice(0, max) : '');
 const list = (value, count, max) => (Array.isArray(value) ? value : [])
@@ -94,7 +98,8 @@ export async function handleRoleplay(body, env, { fetchImpl = fetch, log = conso
     req = cleanRequest(body);
   } catch (err) {
     if (err instanceof RequestError) {
-      return { status: err.code === 'turn_limit' ? 409 : 400, json: { error: err.code, detail: err.message } };
+      const status = { turn_limit: 409, audio_too_long: 413 }[err.code] || 400;
+      return { status, json: { error: err.code, detail: err.message } };
     }
     throw err;
   }
@@ -141,7 +146,9 @@ export async function handleRoleplay(body, env, { fetchImpl = fetch, log = conso
         schema: SCENARIO_SCHEMA, maxOutputTokens: 2048, thinkingLevel }, chat);
       if (raw && raw.usable === false) return { status: 422, json: { error: 'not_usable', reason: str(raw.reason, 300) } };
       const scenario = normalizeScenario(raw || {});
-      return { status: 200, json: { scenario, signature: signScenario(env, req.level, scenario) } };
+      const signature = signScenario(env, req.level, scenario);
+      // The voice type travels with the card but isn't signed (it only picks a voice for Listen).
+      return { status: 200, json: { scenario: { ...scenario, characterVoice: cleanVoice(raw && raw.characterVoice) }, signature } };
     }
 
     if (req.task === 'reply') {
@@ -170,6 +177,24 @@ export async function handleRoleplay(body, env, { fetchImpl = fetch, log = conso
       const starters = list(raw && raw.starters, 3, 160);
       if (!starters.length) throw new GeminiError('bad_output', 'No sentence starters.');
       return { status: 200, json: { starters } };
+    }
+
+    if (req.task === 'transcribe') {
+      // The recording goes to Gemini and is not kept; only its text comes back.
+      const raw = await askGemini({ system: transcribePrompt(req),
+        contents: [{ role: 'user', parts: [{ inlineData: req.audio }, { text: 'Write down what the learner said.' }] }],
+        schema: TRANSCRIBE_SCHEMA, maxOutputTokens: 1024, thinkingLevel }, chat);
+      const text = str(raw && raw.text, LIMITS.messageChars);
+      if (!text) return { status: 422, json: { error: 'no_speech' } };
+      return { status: 200, json: { text } };
+    }
+
+    if (req.task === 'speak') {
+      const configured = env.GEMINI_MODEL_SPEECH ? [env.GEMINI_MODEL_SPEECH] : [];
+      const models = [...new Set(configured.concat(DEFAULTS.speechModels))];
+      const audio = await askGeminiSpeech({ text: req.text, voiceName: VOICE_NAMES[req.voice], style: speechStyle(req.level) },
+        { apiKey: env.GEMINI_API_KEY, models, fetchImpl, log });
+      return { status: 200, json: { audio } };
     }
 
     // feedback

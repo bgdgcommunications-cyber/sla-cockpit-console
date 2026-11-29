@@ -8,7 +8,11 @@
 export const LEVELS = ['B1', 'B2', 'C1'];
 // 'check' only confirms the access code (used by the Unlock button); it never calls Gemini.
 // 'sign' signs a scenario edited in trainer mode (trainer code only); it never calls Gemini.
-export const TASKS = ['check', 'sign', 'scenario', 'reply', 'rephrase', 'hint', 'feedback'];
+// 'transcribe' writes down a spoken answer; 'speak' reads a character's message aloud (voice, v2).
+export const TASKS = ['check', 'sign', 'scenario', 'reply', 'rephrase', 'hint', 'feedback', 'transcribe', 'speak'];
+
+// Voices for Listen: one per character voice type (Gemini prebuilt voices).
+export const VOICES = ['female', 'male'];
 
 // Used when a card has no character style (the field is optional).
 export const DEFAULT_CHARACTER_STYLE = 'Professional and friendly.';
@@ -20,7 +24,21 @@ export const LIMITS = {
   maxLearnerTurns: 12,     // learner messages per roleplay
   fieldChars: 400,         // one scenario card text field
   listItems: 6,            // useful phrases, success signals
-  listItemChars: 160
+  listItemChars: 160,
+  audioBytes: 1800000      // one spoken answer (about 60 seconds, recorded in the browser)
+};
+
+// Recording formats browsers produce, mapped to the names Gemini lists
+// (https://ai.google.dev/gemini-api/docs/audio). Safari records MP4 audio (AAC), sent as M4A.
+const AUDIO_TYPES = {
+  'audio/webm': 'audio/webm',
+  'audio/ogg': 'audio/ogg',
+  'audio/mp4': 'audio/m4a',
+  'audio/m4a': 'audio/m4a',
+  'audio/x-m4a': 'audio/m4a',
+  'audio/aac': 'audio/aac',
+  'audio/mpeg': 'audio/mpeg',
+  'audio/wav': 'audio/wav'
 };
 
 export class RequestError extends Error {
@@ -77,6 +95,26 @@ export function cleanScenario(card) {
   return clean;
 }
 
+// The character's voice type for Listen ('female' or 'male'). Not part of the signed card:
+// changing it only changes which of two voices reads the message.
+export function cleanVoice(value) {
+  return VOICES.includes(value) ? value : 'female';
+}
+
+// A spoken answer recorded in the browser: { mimeType, data (base64) }.
+export function cleanAudio(audio) {
+  if (!audio || typeof audio !== 'object') fail('Recording is missing.');
+  const base = typeof audio.mimeType === 'string' ? audio.mimeType.split(';')[0].trim().toLowerCase() : '';
+  const mimeType = AUDIO_TYPES[base];
+  if (!mimeType) fail('This recording format is not supported.');
+  const data = typeof audio.data === 'string' ? audio.data : '';
+  if (!data || !/^[A-Za-z0-9+/]+={0,2}$/.test(data)) fail('Recording is not valid.');
+  if (Math.floor(data.length * 3 / 4) > LIMITS.audioBytes) {
+    throw new RequestError('audio_too_long', 'This recording is too long.');
+  }
+  return { mimeType, data };
+}
+
 export function cleanMessages(messages, { requireLastFrom } = {}) {
   if (!Array.isArray(messages)) fail('Conversation must be a list.');
   if (messages.length > LIMITS.maxLearnerTurns * 2 + 2) fail('Conversation is too long.');
@@ -86,7 +124,9 @@ export function cleanMessages(messages, { requireLastFrom } = {}) {
     if (m.role !== 'learner' && m.role !== 'character') fail(`Message ${i + 1} has an unknown speaker.`);
     if (m.role === 'learner') learnerTurns += 1;
     const max = m.role === 'learner' ? LIMITS.messageChars : LIMITS.characterChars;
-    return { role: m.role, text: cleanText(m.text, max, `Message ${i + 1}`) };
+    const message = { role: m.role, text: cleanText(m.text, max, `Message ${i + 1}`) };
+    if (m.role === 'learner' && m.spoken === true) message.spoken = true; // dictated with Speak
+    return message;
   });
   if (learnerTurns > LIMITS.maxLearnerTurns) {
     throw new RequestError('turn_limit', 'This roleplay has reached its message limit.');
@@ -126,6 +166,13 @@ export function cleanRequest(body) {
   if (task === 'hint') {
     const { messages } = cleanMessages(body.messages, { requireLastFrom: 'character' });
     return { task, level, scenario, signature, messages };
+  }
+  if (task === 'transcribe') {
+    return { task, level, scenario, signature, audio: cleanAudio(body.audio) };
+  }
+  if (task === 'speak') {
+    return { task, level, scenario, signature, voice: cleanVoice(body.voice),
+      text: cleanText(body.text, LIMITS.characterChars, 'Message') };
   }
   // feedback
   const { messages, learnerTurns } = cleanMessages(body.messages);

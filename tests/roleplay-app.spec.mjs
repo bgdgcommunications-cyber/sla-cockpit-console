@@ -923,3 +923,250 @@ test('Q28: unlocking with the trainer code is remembered', async ({ page, api })
   const state = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)), STORAGE_KEY);
   expect(state.trainerCode).toBe(true);
 });
+
+// ---------------------------------------------------------------------------
+// Voice (v2) and the fixes approved by Sam on November 29, 2026
+// ---------------------------------------------------------------------------
+// A short silent WAV (0.2 seconds) for Listen.
+function silentWav() {
+  const pcm = Buffer.alloc(24000 * 2 / 5);
+  const h = Buffer.alloc(44);
+  h.write('RIFF', 0); h.writeUInt32LE(36 + pcm.length, 4); h.write('WAVE', 8); h.write('fmt ', 12);
+  h.writeUInt32LE(16, 16); h.writeUInt16LE(1, 20); h.writeUInt16LE(1, 22); h.writeUInt32LE(24000, 24);
+  h.writeUInt32LE(48000, 28); h.writeUInt16LE(2, 32); h.writeUInt16LE(16, 34); h.write('data', 36); h.writeUInt32LE(pcm.length, 40);
+  return Buffer.concat([h, pcm]).toString('base64');
+}
+
+test('Speak: records, writes down the words for checking, and marks the message as spoken', async ({ page, api, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Only Chrome and Edge have the simulated microphone in these checks.');
+  chatServer(api, { transcribe: () => ({ json: { text: 'I call about you order' } }) });
+  await openWithScenario(page);
+  await page.getByRole('button', { name: 'Start Roleplay' }).click();
+  const speak = page.locator('#rp-speak');
+  await expect(speak).toHaveText('Speak');
+  await expect(page.locator('#rp-send-form .rp-keys')).toHaveText('Type, or click Speak and say your answer. Press Enter to send.');
+  await speak.click();
+  await expect(speak).toHaveText('Stop Recording');
+  await expect(speak).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#rp-voice-message')).toHaveText('Recording. Speak your answer, then click Stop Recording.');
+  await expect(page.locator('#rp-voice-timer')).toHaveText(/^0:5\d left$/);
+  await expect(page.getByRole('button', { name: 'Send', exact: true })).toBeDisabled();
+  await page.waitForTimeout(1500);
+  await speak.click();
+  await expect(page.locator('#rp-message')).toHaveValue('I call about you order');
+  await expect(page.locator('#rp-status')).toHaveText('Check what was written, change anything you need, then click Send.');
+  await expect(page.locator('#rp-voice-status')).toBeHidden();
+  await expect(speak).toHaveText('Speak');
+
+  const sent = api.requests.find(r => r.task === 'transcribe');
+  expect(sent.audio.mimeType).toMatch(/^audio\/webm/);
+  expect(sent.audio.data.length).toBeGreaterThan(500);
+  expect(sent.level).toBe('B1');
+  expect(sent.signature).toBe(sign('B1', SCENARIO));
+  expect(sent.messages).toBeUndefined(); // only the recording, not the conversation
+
+  // The learner corrects one word, then sends.
+  await page.locator('#rp-message').fill('I call about your order');
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect(page.locator('#rp-transcript li')).toHaveCount(3);
+  await expect(page.locator('#rp-transcript li').nth(1)).toContainText('Spoken');
+  expect(api.requests.filter(r => r.task === 'reply').at(-1).messages).toEqual([{ role: 'learner', text: 'I call about your order', spoken: true }]);
+  const saved = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)), STORAGE_KEY);
+  expect(saved.conversation.messages[1].spoken).toBe(true);
+  expect(JSON.stringify(saved)).not.toContain(sent.audio.data.slice(0, 40)); // the recording itself is never saved
+
+  // A typed message is not marked as spoken.
+  await page.locator('#rp-message').fill('Next week works.');
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect(page.locator('#rp-transcript li')).toHaveCount(5);
+  expect(api.requests.filter(r => r.task === 'reply').at(-1).messages.at(-1)).toEqual({ role: 'learner', text: 'Next week works.' });
+});
+
+test('Speak: clear messages when nothing is heard or the microphone is blocked', async ({ page, api, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Only Chrome and Edge have the simulated microphone in these checks.');
+  chatServer(api, { transcribe: () => ({ status: 422, json: { error: 'no_speech' } }) });
+  await openWithScenario(page);
+  await page.getByRole('button', { name: 'Start Roleplay' }).click();
+  await page.locator('#rp-speak').click();
+  await page.waitForTimeout(1200);
+  await page.locator('#rp-speak').click();
+  await expect(page.locator('#rp-status')).toHaveText("We couldn't hear any words. Please try again, a little closer to the microphone.");
+  await expect(page.locator('#rp-message')).toHaveValue('');
+
+  // Microphone permission refused.
+  await page.evaluate(() => {
+    navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('Permission denied', 'NotAllowedError'));
+  });
+  await page.locator('#rp-speak').click();
+  await expect(page.locator('#rp-status')).toHaveText("Roleplay Practice can't use your microphone. Please allow microphone access in your browser, or type your answer.");
+  await expect(page.locator('#rp-speak')).toHaveText('Speak');
+});
+
+test('Speak is hidden in a browser that cannot record; typing works as before', async ({ page, api }) => {
+  chatServer(api);
+  await page.addInitScript(() => { delete window.MediaRecorder; });
+  await openWithScenario(page);
+  await page.getByRole('button', { name: 'Start Roleplay' }).click();
+  await expect(page.locator('#rp-speak')).toBeHidden();
+  await page.locator('#rp-message').fill('Hello');
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect(page.locator('#rp-transcript li')).toHaveCount(3);
+});
+
+test('Listen: reads a character message aloud in the right voice, and reuses the audio', async ({ page, api }) => {
+  const audio = silentWav();
+  chatServer(api, { speak: () => ({ json: { audio: { mimeType: 'audio/wav', data: audio } } }) });
+  await openWithScenario(page, { scenario: { ...SCENARIO, characterVoice: 'male' } });
+  await page.getByRole('button', { name: 'Start Roleplay' }).click();
+  const listen = page.locator('#rp-transcript li').first().locator('.rp-listen');
+  await expect(listen).toHaveText('Listen');
+  await expect(listen).toHaveAttribute('aria-label', "Listen to Dana Brooks's message");
+  await listen.click();
+  await expect.poll(() => api.requests.filter(r => r.task === 'speak').length).toBe(1);
+  const req = api.requests.find(r => r.task === 'speak');
+  expect(req.text).toBe(SCENARIO.openingLine);
+  expect(req.voice).toBe('male');
+  expect(req.level).toBe('B1');
+  await expect(page.locator('#rp-transcript li').first().locator('.rp-listen')).toHaveText('Listen', { timeout: 10000 }); // played to the end
+  await expect(page.locator('#rp-status')).toBeHidden();
+  await page.locator('#rp-transcript li').first().locator('.rp-listen').click();
+  await page.waitForTimeout(500);
+  expect(api.requests.filter(r => r.task === 'speak').length).toBe(1); // same message: no second request
+  // Learner messages have no Listen button; the feedback transcript and printouts have none either.
+  await page.locator('#rp-message').fill('Hello');
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect(page.locator('#rp-transcript li')).toHaveCount(3);
+  await expect(page.locator('#rp-transcript li').nth(1).locator('.rp-listen')).toHaveCount(0);
+  await expect(page.locator('#rp-transcript li').nth(2).locator('.rp-listen')).toHaveCount(1);
+});
+
+test('Listen: a problem shows a short message and the conversation goes on', async ({ page, api }) => {
+  chatServer(api, { speak: () => ({ status: 502, json: { error: 'setup' } }) });
+  await openWithScenario(page);
+  await page.getByRole('button', { name: 'Start Roleplay' }).click();
+  await page.locator('#rp-transcript .rp-listen').click();
+  await expect(page.locator('#rp-status')).toHaveText("Listening isn't available right now. Please try again in a moment.");
+  await expect(page.locator('#rp-transcript .rp-listen')).toHaveText('Listen');
+  expect(api.requests.find(r => r.task === 'speak').voice).toBe('female'); // no voice type on the card
+  await page.locator('#rp-message').fill('Hello');
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect(page.locator('#rp-transcript li')).toHaveCount(3);
+});
+
+test('fix 2: Undo My Last Message takes the message and the reply back, ready to change and resend', async ({ page, api }) => {
+  chatServer(api);
+  await openWithScenario(page);
+  await page.getByRole('button', { name: 'Start Roleplay' }).click();
+  await expect(page.getByRole('button', { name: 'Undo My Last Message' })).toBeHidden(); // nothing to undo yet
+  await page.locator('#rp-message').fill('I call about your order');
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect(page.locator('#rp-transcript li')).toHaveCount(3);
+  await page.getByRole('button', { name: 'Say That More Simply' }).click();
+  await expect(page.locator('#rp-transcript li')).toHaveCount(4);
+
+  await page.getByRole('button', { name: 'Undo My Last Message' }).click();
+  await expect(page.locator('#rp-transcript li')).toHaveCount(1); // the reply and its simpler version went too
+  await expect(page.locator('#rp-message')).toHaveValue('I call about your order');
+  await expect(page.locator('#rp-status')).toHaveText('Your last message is back in the box. Change it and send it again.');
+  await expect(page.locator('#rp-turn-counter')).toHaveText('Message 1 of 12');
+  await expect(page.getByRole('button', { name: 'Undo My Last Message' })).toBeHidden();
+  const saved = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)), STORAGE_KEY);
+  expect(saved.conversation.messages).toHaveLength(1);
+
+  await page.locator('#rp-message').fill("I'm calling about your order.");
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect(page.locator('#rp-transcript li')).toHaveCount(3);
+  expect(api.requests.filter(r => r.task === 'reply').at(-1).messages).toEqual([{ role: 'learner', text: "I'm calling about your order." }]);
+});
+
+test('fix 3: Say That More Simply waits for something new to simplify, and shows the result', async ({ page, api }) => {
+  chatServer(api);
+  await openWithScenario(page);
+  await page.getByRole('button', { name: 'Start Roleplay' }).click();
+  const simpler = page.getByRole('button', { name: 'Say That More Simply' });
+  await expect(simpler).toBeEnabled(); // works on the opening line too
+  await simpler.click();
+  await expect(page.locator('#rp-transcript li')).toHaveCount(2);
+  await expect(page.locator('#rp-transcript li').last()).toBeInViewport();
+  await expect(simpler).toBeDisabled();
+  await page.locator('#rp-message').fill('Hello');
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect(page.locator('#rp-transcript li')).toHaveCount(4);
+  await expect(simpler).toBeEnabled();
+});
+
+test('fix 1: Log Out removes the code at once, or asks first if the roleplay is not downloaded', async ({ page, api }) => {
+  chatServer(api);
+  await openWithScenario(page);
+  const logout = page.locator('#rp-logout');
+  await expect(logout).toBeVisible();
+  await logout.click(); // nothing to lose yet
+  await expect(page.locator('#rp-unlock')).toBeVisible();
+  await expect(page.locator('#rp-status')).toHaveText("You've logged out. Enter an access code to start again.");
+  await expect(logout).toBeHidden();
+  expect(await page.evaluate((key) => localStorage.getItem(key), STORAGE_KEY)).toBeNull();
+
+  await openWithScenario(page);
+  await page.getByRole('button', { name: 'Start Roleplay' }).click();
+  await page.locator('#rp-message').fill('Hello');
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect(page.locator('#rp-transcript li')).toHaveCount(3);
+  await logout.click();
+  await expect(page.locator('#rp-logout-confirm')).toContainText("You haven't downloaded this roleplay yet.");
+  await page.locator('#rp-logout-confirm').getByRole('button', { name: 'Cancel' }).click();
+  await expect(page.locator('#rp-logout-confirm')).toBeHidden();
+  await expect(page.locator('#rp-transcript li')).toHaveCount(3);
+  await logout.click();
+  await page.locator('#rp-logout-yes').click();
+  await expect(page.locator('#rp-unlock')).toBeVisible();
+  await expect(page.locator('#rp-chat')).toBeHidden();
+  expect(await page.evaluate((key) => localStorage.getItem(key), STORAGE_KEY)).toBeNull();
+});
+
+test('fix 5, voice: download note, privacy text and the results file', async ({ page, api }) => {
+  chatServer(api);
+  await openWithScenario(page, { scenario: { ...SCENARIO, characterVoice: 'male' } });
+  await page.getByRole('button', { name: 'Start Roleplay' }).click();
+  await page.locator('#rp-message').fill('I call about your order');
+  await page.evaluate(() => { rpVoice.spokenDraft = true; }); // as if dictated with Speak
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect(page.locator('#rp-transcript li')).toHaveCount(3);
+  await page.getByRole('button', { name: 'End and Get Feedback' }).click();
+  await expect(page.locator('#rp-feedback')).toBeVisible();
+  await expect(page.locator('#rp-feedback')).toContainText("The results file is made for your trainer's Cockpit, so it looks technical if you open it. For a copy you can read, click Print or Save as PDF.");
+  await expect(page.locator('#rp-f-transcript li').nth(1)).toContainText('Spoken');
+  await expect(page.locator('#rp-f-transcript .rp-listen')).toHaveCount(0);
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download Results' }).click()]);
+  const file = JSON.parse(readFileSync(await download.path(), 'utf8'));
+  expect(file.data.messages[1]).toEqual({ role: 'learner', text: 'I call about your order', spoken: true });
+  expect(file.data.scenario.characterVoice).toBe('male');
+
+  await page.getByRole('button', { name: 'Privacy' }).click();
+  await expect(page.locator('#rp-privacy')).toContainText('If you click Speak, your voice is recorded in your browser');
+  await expect(page.locator('#rp-privacy')).toContainText("Netlify, which runs our server, also records visitors' internet (IP) addresses");
+});
+
+test('trainer: the character\'s voice is chosen in Edit Scenario and travels in the learner link', async ({ page, api }) => {
+  api.answer = () => ({ json: { scenario: SCENARIO } });
+  await openReady(page, { url: `${APP}?mode=trainer`, level: 'B2', code: 'trainer-code' });
+  await page.locator('#rp-brief').fill('B2, late delivery');
+  await page.getByRole('button', { name: 'Create Scenario' }).click();
+  await page.getByRole('button', { name: 'Edit Scenario' }).click();
+  await expect(page.locator('#rp-e-characterVoice')).toHaveValue('female');
+  await page.locator('#rp-e-characterVoice').selectOption('male');
+  await page.getByRole('button', { name: 'Save Changes' }).click();
+  await expect(page.locator('#rp-scenario-title')).toHaveText(SCENARIO.title);
+  const saved = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)), STORAGE_KEY);
+  expect(saved.scenario.characterVoice).toBe('male');
+  await page.getByRole('button', { name: 'Copy Learner Link' }).click();
+  const link = await page.locator('#rp-link').inputValue();
+  const payload = JSON.parse(Buffer.from(link.split('#s=')[1].replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8'));
+  expect(payload.scenario.characterVoice).toBe('male');
+});
+
+test('fix 4: the ready-made cards show "You are" once', async ({ page, api }) => {
+  chatServer(api);
+  await openReady(page);
+  await page.getByRole('button', { name: /Rescheduling a client meeting/ }).click();
+  await expect(page.locator('#rp-v-learnerRole')).toHaveText('A project coordinator at an engineering company in Lyon.');
+});

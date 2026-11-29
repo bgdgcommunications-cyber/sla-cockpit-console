@@ -8,6 +8,14 @@
 // validate.mjs (400 characters per field, 6 phrases or signs, 160 characters each).
 // =========================================================================
 
+// Fix 4 (November 29, 2026): "You are" removed from learnerRole, as the card already shows it.
+// The earlier wording stays accepted, so roleplays started before the change keep working.
+export const LEGACY_LEARNER_ROLES = {
+  'Rescheduling a client meeting': 'You are a project coordinator at an engineering company in Lyon.',
+  'Negotiating a deadline extension': 'You are the project lead at the marketing agency running the campaign.',
+  'Defending a training budget': 'You are the head of learning and development at Calderon Group.'
+};
+
 export const LIBRARY = [
   {
     level: 'B1',
@@ -15,9 +23,10 @@ export const LIBRARY = [
       title: 'Rescheduling a client meeting',
       setting: 'You have a meeting with a client on Thursday at 10:00, but you now have to visit a construction site that day. You call the client to move the meeting.',
       characterName: 'Mark Davies',
+      characterVoice: 'male', // Listen (voice, v2); not part of the signed card
       characterRole: 'office manager at Northgate Logistics, a transport company',
       characterStyle: 'Friendly and patient, but busy. He is only free on a few days next week.',
-      learnerRole: 'You are a project coordinator at an engineering company in Lyon.',
+      learnerRole: 'A project coordinator at an engineering company in Lyon.',
       goal: "Move Thursday's meeting to another day and confirm the new date and time.",
       openingLine: 'Hello, Mark Davies speaking. How can I help you?',
       usefulPhrases: [
@@ -39,9 +48,10 @@ export const LIBRARY = [
       title: 'Negotiating a deadline extension',
       setting: "Your team is preparing a marketing campaign for a client's new product. A supplier delay means you need two more weeks. The client's launch date is close, so this is a sensitive call.",
       characterName: 'Jennifer Walsh',
+      characterVoice: 'female', // Listen (voice, v2); not part of the signed card
       characterRole: 'head of communications at Brightway, a retail chain',
       characterStyle: 'Direct and results-focused, under pressure from her own management. Open to a reasonable compromise if she hears a clear plan.',
-      learnerRole: 'You are the project lead at the marketing agency running the campaign.',
+      learnerRole: 'The project lead at the marketing agency running the campaign.',
       goal: 'Get two extra weeks for the full campaign while keeping the client confident in your team.',
       openingLine: 'Hi, thanks for calling. I hope this is good news about the campaign?',
       usefulPhrases: [
@@ -63,9 +73,10 @@ export const LIBRARY = [
       title: 'Defending a training budget',
       setting: "You are asking the finance director to approve next year's budget for an English training program for 40 employees who work with international clients. Budgets are tight, and he has questioned training costs before.",
       characterName: 'Thomas Bennett',
+      characterVoice: 'male', // Listen (voice, v2); not part of the signed card
       characterRole: 'finance director at Calderon Group, an engineering company',
       characterStyle: 'Analytical and courteous, but skeptical. He asks for figures, pushes back on vague claims and expects a measurable return.',
-      learnerRole: 'You are the head of learning and development at Calderon Group.',
+      learnerRole: 'The head of learning and development at Calderon Group.',
       goal: 'Persuade the finance director to approve the budget, or at least agree to a pilot with clear success measures.',
       openingLine: "Thanks for coming. I've read your proposal, and frankly I'm not convinced we need to spend this much on language training. Convince me.",
       usefulPhrases: [

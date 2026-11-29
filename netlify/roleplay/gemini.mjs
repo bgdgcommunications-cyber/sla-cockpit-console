@@ -118,3 +118,95 @@ export async function askGemini(request, { apiKey, model, fetchImpl = fetch, log
   }
   return parseJsonAnswer(extractText(data));
 }
+
+// =========================================================================
+// Listen (voice, v2): text-to-speech with a Gemini TTS model.
+// Docs: https://ai.google.dev/gemini-api/docs/generate-content/speech-generation
+// The request asks for MP3 (small enough to send back through the server function);
+// if a model refuses that, it falls back to the default WAV, then to the older
+// voice setting (prebuiltVoiceConfig). A model that doesn't exist (HTTP 404) is
+// skipped for the next one in the list.
+// =========================================================================
+const SPEECH_SHAPES = ['mp3Styled', 'mp3', 'wav', 'legacy'];
+const MAX_AUDIO_BASE64 = 5500000; // stays under Netlify's 6 MB response limit
+
+function buildSpeechBody({ text, voiceName, style }, shape) {
+  const part = { text };
+  if (shape === 'mp3Styled' && style) part.speechMetadata = { style };
+  const generationConfig = {
+    responseModalities: ['AUDIO'],
+    speechConfig: shape === 'legacy'
+      ? { voiceConfig: { prebuiltVoiceConfig: { voiceName } } }
+      : { voiceConfig: { voice: voiceName } }
+  };
+  if (shape === 'mp3Styled' || shape === 'mp3') generationConfig.responseFormat = { audio: { mimeType: 'AUDIO_MP3' } };
+  return { contents: [{ role: 'user', parts: [part] }], generationConfig };
+}
+
+// Raw 16-bit PCM (what some models return) wrapped as a WAV file browsers can play.
+export function pcmToWav(base64, sampleRate = 24000) {
+  const pcm = Buffer.from(base64, 'base64');
+  const header = Buffer.alloc(44);
+  header.write('RIFF', 0);
+  header.writeUInt32LE(36 + pcm.length, 4);
+  header.write('WAVE', 8);
+  header.write('fmt ', 12);
+  header.writeUInt32LE(16, 16);        // size of the format block
+  header.writeUInt16LE(1, 20);         // PCM
+  header.writeUInt16LE(1, 22);         // mono
+  header.writeUInt32LE(sampleRate, 24);
+  header.writeUInt32LE(sampleRate * 2, 28);
+  header.writeUInt16LE(2, 32);
+  header.writeUInt16LE(16, 34);
+  header.write('data', 36);
+  header.writeUInt32LE(pcm.length, 40);
+  return Buffer.concat([header, pcm]).toString('base64');
+}
+
+// The audio part of a TTS answer, as { mimeType, data } a browser can play.
+export function extractAudio(data) {
+  const candidate = data && Array.isArray(data.candidates) ? data.candidates[0] : null;
+  const parts = candidate && candidate.content && Array.isArray(candidate.content.parts) ? candidate.content.parts : [];
+  const part = parts.map(p => p.inlineData || p.inline_data).find(d => d && typeof d.data === 'string' && d.data);
+  if (!part) throw new GeminiError('bad_output', 'No audio in the answer.', undefined, 'no_audio');
+  const type = String(part.mimeType || part.mime_type || '').toLowerCase();
+  let audio;
+  if (/l16|pcm/.test(type)) {
+    const rate = Number((/rate=(\d+)/.exec(type) || [])[1]) || 24000;
+    audio = { mimeType: 'audio/wav', data: pcmToWav(part.data, rate) };
+  } else if (/mp3|mpeg/.test(type)) {
+    audio = { mimeType: 'audio/mpeg', data: part.data };
+  } else if (/wav/.test(type)) {
+    audio = { mimeType: 'audio/wav', data: part.data };
+  } else if (/ogg|opus/.test(type)) {
+    audio = { mimeType: 'audio/ogg', data: part.data };
+  } else {
+    throw new GeminiError('bad_output', 'Unknown audio format.', undefined, 'audio_format');
+  }
+  if (audio.data.length > MAX_AUDIO_BASE64) throw new GeminiError('bad_output', 'Audio too long.', undefined, 'audio_too_long');
+  return audio;
+}
+
+export async function askGeminiSpeech(request, { apiKey, models, fetchImpl = fetch, log = console }) {
+  let lastStatus = 0;
+  for (const model of models) {
+    const url = `${API_ROOT}/${encodeURIComponent(model)}:generateContent`;
+    for (const shape of SPEECH_SHAPES) {
+      const res = await post(url, apiKey, buildSpeechBody(request, shape), fetchImpl);
+      lastStatus = res.status;
+      if (res.status === 404) { log.error(`roleplay speak: model ${model} not found`); break; }
+      if (res.status === 400) {
+        log.error(`roleplay gemini: HTTP 400 from ${model} (${shape})${await rejectionReason(res)}`);
+        continue;
+      }
+      if (res.status === 429) throw new GeminiError('busy', 'Gemini rate limit or quota reached.', 429);
+      if (res.status === 401 || res.status === 403) throw new GeminiError('setup', `Gemini refused the request (HTTP ${res.status}).`, res.status);
+      if (!res.ok) throw new GeminiError('unavailable', `Gemini error (HTTP ${res.status}).`, res.status);
+      let data;
+      try { data = await res.json(); } catch { throw new GeminiError('bad_output', 'Gemini sent an unreadable answer.'); }
+      if (data && data.promptFeedback && data.promptFeedback.blockReason) throw new GeminiError('blocked', 'Gemini declined to answer this request.');
+      return extractAudio(data);
+    }
+  }
+  throw new GeminiError('setup', `No speech model accepted the request (last HTTP ${lastStatus}).`, lastStatus);
+}

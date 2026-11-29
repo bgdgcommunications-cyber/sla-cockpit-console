@@ -138,12 +138,19 @@ test('Remove asks for a second click', async ({ page }) => {
   expect((await savedState(page)).roleplays).toEqual([]);
 });
 
-test('learner edition: no roleplay import; Practice a Roleplay waits for the app address', async ({ page }) => {
+test('learner edition: no roleplay import; Practice a Roleplay opens the live app at the learner\'s level', async ({ page }) => {
   await openApp(page, { url: LEARNER_URL });
   await expect(page.locator('#btn-import-roleplay')).toHaveCount(0);
   await expect(page.locator('#roleplay-results')).toHaveCount(0);
   await expect(page.locator('#btn-export-practice')).toBeVisible();
-  await expect(page.locator('#btn-practice-roleplay')).toHaveCount(0); // ROLEPLAY_APP_URL not set yet
+  // Fix 7 (November 29, 2026): the demo's address is set, so the button appears.
+  await expect(page.locator('#btn-practice-roleplay')).toHaveText('Practice a Roleplay');
+  // Not clicked here: the tests never open outside websites. The link it would open:
+  const link = await page.evaluate(() => roleplayAppLink());
+  expect(link).toMatch(/^https:\/\/roleplay-practice-demo\.netlify\.app\/#level=(B1|B2|C1)$/);
+  // Levels the app doesn't offer open at the nearest one.
+  expect(await page.evaluate(() => { appState.cefr = 'A2'; return roleplayAppLink(); })).toMatch(/#level=B1$/);
+  expect(await page.evaluate(() => { appState.cefr = 'C2'; return roleplayAppLink(); })).toMatch(/#level=C1$/);
 });
 
 test('"New learner (blank)" clears completed roleplays; a sample profile keeps them', async ({ page }) => {

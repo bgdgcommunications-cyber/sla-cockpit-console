@@ -184,6 +184,24 @@ A plain-English list you can follow to check every feature yourself. Each phase 
 
 ---
 
+## Roleplay Practice v2: speaking and the November 29 fixes
+Use the test address **https://roleplay-v2--roleplay-practice-demo.netlify.app** until the update goes live.
+1. **Speak** (laptop): start a roleplay, click **Speak**, allow the microphone, say one or two sentences with a deliberate mistake, click **Stop Recording**. ✅ Your words appear in the box, mistake included; nothing is sent until you click **Send**. ✅ Your message shows a **Spoken** tag.
+2. **Speak** for over a minute. ✅ Recording stops by itself at 0:00 and the words appear.
+3. **Listen** on a character message. ✅ You hear the character (female or male voice to match the card); slightly slower at B1. Click again while it plays: ✅ it stops.
+4. **Undo My Last Message.** ✅ Your last message and the reply disappear; your text is back in the box.
+5. **Say That More Simply.** ✅ The simpler version appears and is visible on screen; the button stays unavailable until the character replies again.
+6. **Log Out** (top right). ✅ With an undownloaded roleplay, it asks first; then the access code screen appears.
+7. A ready-made card. ✅ "YOU ARE" is followed by the role, without a second "You are".
+8. Feedback after a spoken roleplay. ✅ No comments on spelling or punctuation in spoken messages; the B2/C1 character asked at least one extra question before agreeing.
+9. **Trainer mode → Edit Scenario.** ✅ A **Character's voice** choice; the learner link keeps it.
+10. **Phone (iPhone and Android):** Speak and Listen. On iPhone, Listen must play after a tap.
+11. **Firefox and Safari:** Speak and Listen (Safari records in a different format, which is sent as M4A).
+12. **Cockpit (Student Portal):** ✅ **Practice a Roleplay** opens the demo at the learner's level.
+13. Next day: Google AI Studio **Usage/Spend** for the real cost of a spoken roleplay.
+
+---
+
 ## Checks only you can do
 
 The automated checks can't cover these, so please try them by hand:

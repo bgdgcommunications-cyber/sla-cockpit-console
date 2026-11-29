@@ -21,7 +21,14 @@
           <span class="dossier-pill is-student">Roleplay Practice</span>
           <span class="dossier-meta">Business English · CEFR B1–C1</span>
         </div>
-        <span class="dossier-meta" id="rp-mode-meta" hidden>Trainer mode</span>
+        <div class="rp-header-right">
+          <span class="dossier-meta" id="rp-mode-meta" hidden>Trainer mode</span>
+          <!-- Log Out (fix 1), approved by Sam on November 29, 2026 -->
+          <button type="button" class="rp-text-btn rp-logout" id="rp-logout" hidden>
+            <i data-lucide="log-out" aria-hidden="true"></i>
+            Log Out
+          </button>
+        </div>
       </div>
       <h1 class="title">Roleplay Practice</h1>
       <p class="standfirst">Practice a real workplace conversation in English, then get encouraging feedback.</p>
@@ -29,6 +36,15 @@
 
     <!-- Messages (W73) -->
     <div id="rp-status" class="rp-status" role="status" aria-live="polite" hidden></div>
+
+    <!-- Log Out while a roleplay hasn't been downloaded (fix 1) -->
+    <div class="rp-status is-working rp-confirm" id="rp-logout-confirm" role="alert" hidden>
+      <p>You haven't downloaded this roleplay yet. Logging out removes your access code and the roleplay saved in this browser.</p>
+      <div class="btn-row">
+        <button type="button" class="btn btn-primary" id="rp-logout-yes">Log Out</button>
+        <button type="button" class="btn btn-secondary" id="rp-logout-no">Cancel</button>
+      </div>
+    </div>
 
     <!-- Opening a different link while a roleplay hasn't been downloaded (Q25, W101) -->
     <div class="rp-status is-working rp-confirm" id="rp-link-confirm" role="alert" hidden>
@@ -63,7 +79,7 @@
         <i data-lucide="shield-check" aria-hidden="true"></i>
         Before you start
       </h2>
-      <p>Roleplay Practice sends what you type to Google's Gemini AI, which plays the character and writes your feedback. This site doesn't store your conversation, and Google doesn't use it to improve its products. Please don't type real names, company names or confidential details.</p>
+      <p>Roleplay Practice sends what you type to Google's Gemini AI, which plays the character and writes your feedback. If you use Speak, your recording is sent to Gemini the same way, to write down your words. This site doesn't store your conversation or your recordings, and Google doesn't use them to improve its products. Please don't type or say real names, company names or confidential details.</p>
       <div class="btn-row">
         <button type="button" class="btn btn-primary" id="rp-notice-accept">I Understand, Start</button>
         <button type="button" class="btn btn-secondary" id="rp-notice-cancel">Cancel</button>
@@ -142,6 +158,11 @@
             <input class="field-input" id="rp-e-characterRole" maxlength="400">
           </div>
         </div>
+        <label class="field-label" for="rp-e-characterVoice">Character's voice (for Listen)</label>
+        <select class="field-input" id="rp-e-characterVoice">
+          <option value="female">Female voice</option>
+          <option value="male">Male voice</option>
+        </select>
         <label class="field-label" for="rp-e-characterStyle">Character's style</label>
         <input class="field-input" id="rp-e-characterStyle" maxlength="400">
         <label class="field-label" for="rp-e-goal">Your goal</label>
@@ -207,19 +228,33 @@
       </div>
 
       <form id="rp-send-form" class="rp-stack" novalidate>
+        <!-- Voice (v2): recording and writing-down status -->
+        <div class="rp-voice-status" id="rp-voice-status" hidden>
+          <span class="rp-rec-dot" aria-hidden="true"></span>
+          <span id="rp-voice-message" role="status"></span>
+          <span class="rp-voice-timer" id="rp-voice-timer" aria-hidden="true"></span>
+        </div>
         <label class="sr-only" for="rp-message">Your message</label>
         <textarea class="field-textarea rp-message" id="rp-message" maxlength="800" rows="3"></textarea>
         <div class="rp-row-between">
           <span class="rp-muted rp-counter" id="rp-message-count">0 / 800</span>
-          <span class="rp-muted rp-keys">Press Enter to send, Shift+Enter for a new line.</span>
+          <span class="rp-muted rp-keys">Type, or click Speak and say your answer. Press Enter to send.</span>
         </div>
         <div class="btn-row">
+          <button type="button" class="btn btn-petrol rp-speak" id="rp-speak" aria-pressed="false" hidden>
+            <i data-lucide="mic" aria-hidden="true"></i>
+            <span class="rp-btn-label">Speak</span>
+          </button>
           <button type="submit" class="btn btn-primary" id="rp-send">
             <i data-lucide="send" aria-hidden="true"></i>
             Send
           </button>
           <button type="button" class="btn btn-secondary" id="rp-simpler">Say That More Simply</button>
           <button type="button" class="btn btn-secondary" id="rp-hint">Give Me a Hint</button>
+          <button type="button" class="btn btn-secondary" id="rp-undo" hidden>
+            <i data-lucide="undo-2" aria-hidden="true"></i>
+            Undo My Last Message
+          </button>
           <button type="button" class="btn btn-petrol" id="rp-end">End and Get Feedback</button>
         </div>
       </form>
@@ -279,6 +314,8 @@
       </details>
 
       <p class="rp-muted">Your roleplay is saved in this browser until you start a new one. To share it with your trainer, click Download Results and send them the file.</p>
+      <!-- Fix 5, approved by Sam on November 29, 2026 -->
+      <p class="rp-muted">The results file is made for your trainer's Cockpit, so it looks technical if you open it. For a copy you can read, click Print or Save as PDF. Tip: in the print window, turn off “Headers and footers” for a cleaner page.</p>
       <div class="btn-row">
         <button type="button" class="btn btn-primary" id="rp-download">
           <i data-lucide="download" aria-hidden="true"></i>
@@ -295,10 +332,11 @@
     <section class="rp-card rp-privacy" id="rp-privacy" hidden aria-labelledby="rp-privacy-title">
       <h2 class="rp-card-title" id="rp-privacy-title" tabindex="-1">Privacy</h2>
       <p><strong>What this app does with your text.</strong> When you use Roleplay Practice, what you type is sent to our server and then to Google's Gemini AI, which plays the character and writes your feedback. Our server does not store your conversation; it only passes it on and returns the answer.</p>
-      <p><strong>Where.</strong> Our server runs on Netlify, in the United States. Google processes the request under its paid Gemini API terms, which say your text is not used to improve Google's products.</p>
-      <p><strong>What is kept, and for how long.</strong> Your conversation, feedback and access code are saved only in this browser, on this device, until you start a new roleplay or click Clear This Browser. Our server keeps a count of requests per organization for 90 days (no text, no names). Our server logs record only technical error codes.</p>
+      <p><strong>Speaking and listening.</strong> If you click Speak, your voice is recorded in your browser and sent the same way to Google's Gemini AI, which writes down your words. If you click Listen, the character's message is sent to Gemini to create the audio. Neither the recordings nor the audio are saved, by this site or in your browser.</p>
+      <p><strong>Where.</strong> Our server runs on Netlify, in the United States. Google processes the request under its paid Gemini API terms, which say your text and recordings are not used to improve Google's products.</p>
+      <p><strong>What is kept, and for how long.</strong> Your conversation, feedback and access code are saved only in this browser, on this device, until you start a new roleplay, log out or click Clear This Browser. Our server keeps a count of requests per organization for 90 days (no text, no names). Our server logs record only technical error codes and Google's short technical messages about the request format, never your words. Netlify, which runs our server, also records visitors' internet (IP) addresses in its own request logs.</p>
       <p><strong>What you share.</strong> If you click Download Results, the file is saved on your device; you decide whether to send it to your trainer.</p>
-      <p><strong>Please don't type</strong> real names, company names or confidential details.</p>
+      <p><strong>Please don't type or say</strong> real names, company names or confidential details.</p>
       <p><strong>Questions:</strong> contact your trainer.</p>
     </section>
 
@@ -323,6 +361,7 @@
 <!-- @include roleplay/state.js -->
 <!-- @include roleplay/api.js -->
 <!-- @include roleplay/conversation.js -->
+<!-- @include roleplay/voice.js -->
 <!-- @include roleplay/feedback.js -->
 <!-- @include roleplay/app.js -->
   </script>

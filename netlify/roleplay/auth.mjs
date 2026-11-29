@@ -22,7 +22,7 @@
 
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { SCENARIO_FIELDS } from './validate.mjs';
-import { LIBRARY } from './library.mjs';
+import { LIBRARY, LEGACY_LEARNER_ROLES } from './library.mjs';
 
 const LABEL_PATTERN = /^[a-z0-9][a-z0-9_-]{0,30}$/i;
 
@@ -72,7 +72,11 @@ export function signScenario(env, level, card) {
 
 export function isLibraryScenario(level, card, cleanScenario) {
   const target = canonical(level, card);
-  return LIBRARY.some(item => canonical(item.level, cleanScenario(item.scenario)) === target);
+  return LIBRARY.some(item => {
+    if (canonical(item.level, cleanScenario(item.scenario)) === target) return true;
+    const legacy = LEGACY_LEARNER_ROLES[item.scenario.title];
+    return !!legacy && canonical(item.level, cleanScenario({ ...item.scenario, learnerRole: legacy })) === target;
+  });
 }
 
 export function verifyScenario(env, level, card, signature, cleanScenario) {

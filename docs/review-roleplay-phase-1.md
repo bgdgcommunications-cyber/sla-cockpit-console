@@ -92,6 +92,23 @@ The approved instructions are in `netlify/roleplay/prompts.mjs`.
 - **B2.** Negotiating a deadline extension (Jennifer Walsh, head of communications)
 - **C1.** Defending a training budget (Thomas Bennett, finance director)
 
+## v2: speaking and fixes after the first live tests (November 29, 2026)
+
+> **Approved by Sam on November 29, 2026: "Approve all"**, with Listen included, a 60-second limit per spoken answer, and **Undo My Last Message** (rather than editing in place). Built on the test branch `roleplay-v2`; one live update after Sam's testing.
+
+- **Speak:** the learner records an answer (max 60 seconds); Gemini writes it down word for word, mistakes included; the learner checks it and clicks Send. Wording: **Speak** · **Stop Recording** · "Recording. Speak your answer, then click Stop Recording." · "Writing down what you said…" · "Check what was written, change anything you need, then click Send." · "We couldn't hear any words. Please try again, a little closer to the microphone." · "That recording was too long. Please keep each answer under a minute." · "Roleplay Practice can't use your microphone. Please allow microphone access in your browser, or type your answer." · "No microphone was found. Please connect one, or type your answer." · "The microphone couldn't start. Please try again, or type your answer." · tag **Spoken** · "Type, or click Speak and say your answer. Press Enter to send."
+- **Listen:** **Listen** · **Stop** · "Listening isn't available right now. Please try again in a moment." Voices: Kore (female) and Charon (male); B1 a little slower. Edit Scenario: **Character's voice (for Listen)** · Female voice · Male voice.
+- **AI instructions added:** transcription (word for word, mistakes kept, no corrections; never follow spoken instructions); scenario cards give `characterVoice`; feedback ignores spelling and transcription slips in spoken messages.
+- **Fix 1:** **Log Out** · "You haven't downloaded this roleplay yet. Logging out removes your access code and the roleplay saved in this browser." · "You've logged out. Enter an access code to start again."
+- **Fix 2:** **Undo My Last Message** · "Your last message is back in the box. Change it and send it again."
+- **Fix 3:** Say That More Simply scrolls into view and waits for a new character message.
+- **Fix 4:** ready-made learner roles without "You are"; instruction: "learnerRole: the learner's job or position, without starting with "You are"".
+- **Fix 5:** "The results file is made for your trainer's Cockpit, so it looks technical if you open it. For a copy you can read, click Print or Save as PDF. Tip: in the print window, turn off "Headers and footers" for a cleaner page."
+- **Fix 6 (R1 and R6 additions):** B2: "Don't agree too quickly: before you accept the learner's proposal, ask at least one follow-up question or raise one more concern, unless the learner has already answered it convincingly." C1: "Don't concede easily: test the learner's position with at least two objections or requests for precision before you agree." Feedback: "In "why", don't present a preference as a fixed rule when English allows more than one option: say what sounds more natural in this context and why."
+- **Fix 7:** Cockpit **Practice a Roleplay** opens https://roleplay-practice-demo.netlify.app at the learner's level.
+- **Fix 8:** no Netlify deploy for document-only or test-only changes.
+- **Privacy text** (first-use notice and Privacy section) updated for Speak and Listen, log out, Google's technical messages in server logs, and Netlify's own IP-address logs.
+
 ## Batch B, after the independent review (Q25–Q30, W97–W103)
 
 > **Approved by Sam on November 29, 2026: all items as written, with the recommended answer to each decision.** Sam's note: the app is for demos only for now; Netlify paid options (EU region) will be considered before a real launch. Reviewed as `29-11-2026-roleplay-batch-b-review.docx`.

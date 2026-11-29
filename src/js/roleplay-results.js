@@ -6,7 +6,7 @@
     // The results file is plain JSON written by the app's Download Results.
     // AI-written text is always added with textContent, never as HTML.
     // =========================================================================
-    const ROLEPLAY_APP_URL = ``; // set when the app is live, e.g. `https://example.netlify.app/`
+    const ROLEPLAY_APP_URL = `https://roleplay-practice-demo.netlify.app/`; // the demo, live since November 29, 2026 (fix 7)
     const ROLEPLAY_RESULTS_FORMAT = `roleplay-practice-results`;
     const ROLEPLAY_MAX_KEPT = 100;
 
@@ -35,7 +35,8 @@
       if (!scenario.title || !scenario.characterName) return null;
       const messages = (Array.isArray(e.messages) ? e.messages : []).slice(0, 60)
         .filter(m => isPlainObject(m) && (m.role === `learner` || m.role === `character`) && str(m.text, 1500))
-        .map(m => Object.assign({ role: m.role, text: str(m.text, 1500) }, m.simpler === true ? { simpler: true } : {}));
+        .map(m => Object.assign({ role: m.role, text: str(m.text, 1500) }, m.simpler === true ? { simpler: true } : {},
+          m.spoken === true && m.role === `learner` ? { spoken: true } : {}));
       const f = isPlainObject(e.feedback) ? e.feedback : {};
       const feedback = {
         summary: str(f.summary, 600),
@@ -161,7 +162,7 @@
       }
       r.messages.forEach(m => {
         const who = m.role === `learner` ? ROLEPLAY_TEXT.learner : r.scenario.characterName;
-        transcript.append(rrEl(`li`, `${who}${m.simpler ? ` (more simply)` : ``}: ${m.text}`));
+        transcript.append(rrEl(`li`, `${who}${m.simpler ? ` (more simply)` : ``}${m.spoken ? ` (spoken)` : ``}: ${m.text}`));
       });
       body.append(rrBlock(`Full transcript`, transcript));
       body.append(rrBlock(`Scenario`, rrEl(`p`, [r.scenario.setting, r.scenario.goal ? `Goal: ${r.scenario.goal}` : ``].filter(Boolean).join(` `))));
@@ -208,7 +209,9 @@
     // ---- Student Portal: Practice a Roleplay -----------------------------------------
     function roleplayAppLink() {
       if (!ROLEPLAY_APP_URL) return ``;
-      return `${ROLEPLAY_APP_URL}#level=${encodeURIComponent(appState.cefr)}`;
+      // Roleplay Practice offers B1, B2 and C1: other levels open at the nearest one.
+      const level = { A1: `B1`, A2: `B1`, C2: `C1` }[appState.cefr] || appState.cefr;
+      return `${ROLEPLAY_APP_URL}#level=${encodeURIComponent(level)}`;
     }
 
     function openRoleplayPractice() {

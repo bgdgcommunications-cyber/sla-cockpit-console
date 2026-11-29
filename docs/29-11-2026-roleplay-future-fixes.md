@@ -1,7 +1,9 @@
 # Roleplay Practice: notes for future fixes
 
 Collected during the first live tests on November 29, 2026 (demo site: https://roleplay-practice-demo.netlify.app).
-Nothing here is built yet. Each item needs Sam's approval before work starts.
+Each item needs Sam's approval before work starts.
+
+**Update, November 29, 2026 (v2, test branch `roleplay-v2`):** done: items 1, 2, 3, 4, 5, 7, 8, 10, 13, the Cockpit address in 15 (the merge into `main` waits for Sam's testing), the privacy-text part of 14 (the formal GDPR review is still to do), and **Option 1 of the speaking upgrade, with the Listen button**. Still open: 6, 9, 11, 12, 16, 17, the merge, and Options 2–3 of the speaking upgrade.
 
 ## Requested by Sam
 

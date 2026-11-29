@@ -8,6 +8,7 @@
     const RP_CHAT_TEXT = {
       you: `You`,                                       // W81
       simplerTag: `More simply`,                        // W82
+      spokenTag: `Spoken`,                              // voice (v2)
       typing: name => `${name} is typing…`,             // W83
       counter: (n, max) => `Message ${n} of ${max}`     // W70 (approved)
     };
@@ -16,6 +17,7 @@
 
     function rpStartRoleplay() {
       rpCardExpanded = false;
+      rpVoice.spokenDraft = false;
       rpState.conversation = {
         id: rpNewId(),
         messages: [{ role: `character`, text: rpState.scenario.openingLine, opening: true }],
@@ -31,12 +33,15 @@
     }
 
     function rpRestartRoleplay() {
+      rpCancelRecording();
+      rpStopListening();
       rpState.conversation = null;
       rpStartRoleplay();
     }
 
     // ---- Drawing the conversation ---------------------------------------------
-    function rpMessageItem(m) {
+    // options.listen: add a Listen button to the character's messages (the live conversation only).
+    function rpMessageItem(m, options = {}) {
       const li = document.createElement(`li`);
       li.className = `rp-msg ${m.role === `learner` ? `is-learner` : `is-character`}${m.simpler ? ` is-simpler` : ``}`;
       const name = document.createElement(`span`);
@@ -48,10 +53,18 @@
         tag.textContent = RP_CHAT_TEXT.simplerTag;
         name.appendChild(tag);
       }
+      if (m.spoken) {
+        const tag = document.createElement(`span`);
+        tag.className = `tag tag-petrol`;
+        tag.textContent = RP_CHAT_TEXT.spokenTag;
+        name.appendChild(tag);
+      }
       const text = document.createElement(`span`);
       text.className = `rp-msg-text`;
       text.textContent = m.text;
       li.append(name, text);
+      if (m.spoken) li.dataset.spoken = `true`; // dictated with Speak
+      if (options.listen && m.role === `character`) li.append(rpListenButton(m));
       return li;
     }
 
@@ -61,7 +74,7 @@
       chat.hidden = !conv;
       if (!conv) return;
 
-      rpEl(`rp-transcript`).replaceChildren(...conv.messages.map(rpMessageItem));
+      rpEl(`rp-transcript`).replaceChildren(...conv.messages.map(m => rpMessageItem(m, { listen: true })));
       const turns = rpLearnerTurns(conv);
       rpEl(`rp-turn-counter`).textContent = RP_CHAT_TEXT.counter(Math.min(turns + 1, RP_LIMITS.maxLearnerTurns), RP_LIMITS.maxLearnerTurns);
       rpEl(`rp-turn-counter`).hidden = conv.ended;
@@ -73,7 +86,14 @@
       rpEl(`rp-restart`).disabled = rpBusy;
       rpEl(`rp-typing`).hidden = !rpBusy;
       rpEl(`rp-typing`).textContent = RP_CHAT_TEXT.typing(rpState.scenario.characterName);
-      [`rp-send`, `rp-simpler`, `rp-hint`, `rp-end`, `rp-new-scenario`].forEach(id => { rpEl(id).disabled = rpBusy; });
+      const locked = rpBusy || rpVoiceBusy();
+      [`rp-send`, `rp-simpler`, `rp-hint`, `rp-end`, `rp-undo`].forEach(id => { rpEl(id).disabled = locked; });
+      rpEl(`rp-new-scenario`).disabled = rpBusy || rpVoice.state === `transcribing`;
+      // Fix 3: nothing to simplify again until the character says something new.
+      const last = conv.messages[conv.messages.length - 1];
+      if (last && last.simpler) rpEl(`rp-simpler`).disabled = true;
+      rpEl(`rp-undo`).hidden = !rpCanUndo(conv);
+      rpRenderVoice();
       rpUpdateMessageCounter();
     }
 
@@ -117,8 +137,11 @@
       }
       rpClearStatus();
       rpHideHints();
-      conv.messages.push({ role: `learner`, text });
+      rpStopListening();
+      const spoken = rpVoice.spokenDraft;
+      conv.messages.push(spoken ? { role: `learner`, text, spoken: true } : { role: `learner`, text });
       input.value = ``;
+      rpVoice.spokenDraft = false;
       rpSaveState();
       rpSetBusy(true);
       try {
@@ -133,6 +156,7 @@
         // Take the message back so nothing is lost: it returns to the box, ready to send again.
         conv.messages.pop();
         input.value = text;
+        rpVoice.spokenDraft = spoken;
         rpSaveState();
         rpHandleError(err);
       } finally {
@@ -161,6 +185,9 @@
       } finally {
         rpSetBusy(false);
       }
+      // Fix 3: bring the simpler version into view, so it's clear something happened.
+      const added = rpEl(`rp-transcript`).lastElementChild;
+      if (added && added.classList.contains(`is-simpler`)) added.scrollIntoView({ block: `nearest` });
     }
 
     // ---- Give Me a Hint (R5) --------------------------------------------------------
@@ -225,6 +252,7 @@
     }
 
     function rpInitChat() {
+      rpInitVoice();
       rpEl(`rp-start`).addEventListener(`click`, rpStartRoleplay);
       rpEl(`rp-send-form`).addEventListener(`submit`, rpSend);
       rpEl(`rp-message`).addEventListener(`keydown`, rpMessageKeys);

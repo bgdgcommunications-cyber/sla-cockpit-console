@@ -118,6 +118,28 @@
       cursor: pointer;
     }
 
+    /* Header: trainer mode label and Log Out (fix 1) */
+    .rp-header-right { display: flex; align-items: center; gap: var(--space-md); }
+    .rp-logout { display: inline-flex; align-items: center; gap: 4px; }
+    .rp-logout svg { width: 16px; height: 16px; }
+    .rp-text-btn:disabled { color: var(--on-surface-variant); cursor: default; text-decoration: none; }
+
+    /* Voice (v2): Speak and Listen */
+    .rp-speak.is-recording { background: var(--error); border-color: var(--error); color: #fff; }
+    .rp-voice-status {
+      display: flex; align-items: center; gap: var(--space-sm); flex-wrap: wrap;
+      padding: var(--space-xs) var(--space-sm);
+      background: var(--tint-petrol); border-radius: 6px; font-size: 0.875rem;
+    }
+    .rp-voice-status[hidden] { display: none; }
+    .rp-rec-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--error); }
+    .rp-voice-timer { margin-left: auto; font-family: var(--font-label); font-variant-numeric: tabular-nums; }
+    .rp-listen { display: block; margin-top: 4px; font-size: 0.8125rem; }
+    @media (prefers-reduced-motion: no-preference) {
+      .rp-rec-dot { animation: rp-pulse 1.2s ease-in-out infinite; }
+      @keyframes rp-pulse { 50% { opacity: 0.35; } }
+    }
+
     /* Conversation */
     .rp-transcript { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-sm); }
     .rp-msg {
@@ -236,7 +258,8 @@
 
     @media print {
       .btn, .btn-row, .rp-text-btn, #rp-unlock, #rp-notice, #rp-setup, #rp-status, .rp-link-box, #rp-chat, .rp-feedback > .rp-muted,
-      .rp-confirm, .rp-privacy, .rp-footer-links, #rp-discard-note-card { display: none !important; }
+      .rp-confirm, .rp-privacy, .rp-footer-links, #rp-discard-note-card, .rp-listen, .rp-logout,
+      .rp-voice-status { display: none !important; }
       .rp-page { max-width: none; padding: 0; gap: var(--space-md); }
       .rp-card { border: none; padding: 0; }
       .rp-msg, .rp-table tr, .rp-f-block { break-inside: avoid; }

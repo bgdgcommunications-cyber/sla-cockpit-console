@@ -16,7 +16,7 @@
       scenario: null,          // the current scenario card
       scenarioSource: ``,      // `trainer`, `learner`, `library` or `link`
       signature: ``,           // the server's signature for this scenario and level (none for ready-made ones)
-      // The roleplay in progress: { id, messages: [{ role, text, opening?, simpler? }], ended,
+      // The roleplay in progress: { id, messages: [{ role, text, opening?, simpler?, spoken? }], ended,
       // completedOn, feedback }. messages[0] is the character's opening line.
       conversation: null,
       trainerMode: false,      // ?mode=trainer
@@ -75,6 +75,8 @@
         if (items.some(item => item.length > RP_LIMITS.listItemChars)) return null;
         clean[field] = items;
       }
+      // Listen (voice, v2): which voice reads the character's messages. Kept only if valid.
+      if (card.characterVoice === `female` || card.characterVoice === `male`) clean.characterVoice = card.characterVoice;
       return clean;
     }
 
@@ -88,6 +90,7 @@
         const clean = { role: m.role, text: m.text.trim().slice(0, max) };
         if (m.opening === true) clean.opening = true;
         if (m.simpler === true) clean.simpler = true;
+        if (m.spoken === true && m.role === `learner`) clean.spoken = true; // dictated with Speak (voice, v2)
         messages.push(clean);
       }
       const id = typeof conv.id === `string` && /^[a-z0-9-]{6,40}$/.test(conv.id) ? conv.id : rpNewId();
@@ -129,7 +132,8 @@
     // adds it from the scenario) and without "more simply" versions, so the character's
     // own messages and the learner's alternate.
     function rpServerMessages(conv) {
-      return conv.messages.filter(m => !m.opening && !m.simpler).map(m => ({ role: m.role, text: m.text }));
+      return conv.messages.filter(m => !m.opening && !m.simpler)
+        .map(m => (m.spoken ? { role: m.role, text: m.text, spoken: true } : { role: m.role, text: m.text }));
     }
 
     function rpLearnerTurns(conv) {
