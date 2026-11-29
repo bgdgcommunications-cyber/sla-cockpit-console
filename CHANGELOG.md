@@ -2,7 +2,7 @@
 
 A plain-English record of what changed in the Executive English SLA Cockpit & Coaching Console, newest first.
 
-## Roleplay Practice v2: speaking, Listen and fixes (November 29, 2026, on the test branch `roleplay-v2`)
+## Roleplay Practice v2: speaking, Listen and fixes (November 29, 2026; tested by Sam and published to the live demo the same evening)
 
 Approved by Sam on November 29, 2026 ("Approve all", with Listen included, 60-second answers and Undo Last Message). Built on the test branch first, to save Netlify credits; one update to the live demo after Sam's testing.
 

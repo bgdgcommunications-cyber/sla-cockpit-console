@@ -78,3 +78,8 @@ Goal: learners speak their answers (laptop microphone first, phones later), as a
 18. **Replay my own recording:** *Done on the test branch (November 29, 2026): Hear My Recording, kept in the page's memory only.* a learner could not play back their own recording. There was no Listen button for the learner's messages, before or after sending. Recordings are deliberately never stored (privacy), so replay would need to keep the audio in the browser's memory only, for the current session, and be dropped at Log Out or Start Again. Decide with the privacy notice.
 19. **Character voice:** Sam confirmed the voice itself is fine. What felt unnatural was having to press Listen for each reply, which is what the automatic option (item 20) addresses. Other voices are not needed for now.
 20. **Speaker plays automatically:** *Done on the test branch (November 29, 2026): on by default, as Sam chose; the learner's choice is remembered in the browser.* a "Read replies aloud" check box was added on the test branch (off by default). Decide after Sam's next test whether it should be on by default.
+
+### Notes from Sam's third test (November 29, 2026): audio works well for both Speak and Listen
+
+21. **More voices and accents:** let the trainer choose among several voices and accents (for example British, American, Australian, Indian English) per character. Check which Google voices and accent instructions are available at build time.
+22. **Preparation notes beside the conversation:** on wide screens, show the preparation card (goal, useful phrases, hints) next to the conversation box instead of above it, so learners can review it while talking. Keep the current layout on phones.
