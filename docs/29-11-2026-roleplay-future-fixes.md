@@ -76,5 +76,5 @@ Goal: learners speak their answers (laptop microphone first, phones later), as a
 ### Notes from Sam's second voice test (November 29, 2026)
 
 18. **Replay my own recording:** a learner could not play back their own recording. There was no Listen button for the learner's messages, before or after sending. Recordings are deliberately never stored (privacy), so replay would need to keep the audio in the browser's memory only, for the current session, and be dropped at Log Out or Start Again. Decide with the privacy notice.
-19. **Character voice sounds a little unnatural:** try the other Google voice models (the 3.1 preview model is listed as more expressive), other voice names, and the style instructions (pace, warmth, level of formality). Compare a few options with Sam before choosing.
+19. **Character voice:** Sam confirmed the voice itself is fine. What felt unnatural was having to press Listen for each reply, which is what the automatic option (item 20) addresses. Other voices are not needed for now.
 20. **Speaker plays automatically:** a "Read replies aloud" check box was added on the test branch (off by default). Decide after Sam's next test whether it should be on by default.
