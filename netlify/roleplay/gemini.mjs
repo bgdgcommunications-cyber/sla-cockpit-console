@@ -16,6 +16,8 @@ export class GeminiError extends Error {
   }
 }
 
+// The format value is the enum APPLICATION_JSON (GenerationConfig reference, ai.google.dev/api/generate-content);
+// "application/json" was rejected live on November 29, 2026.
 // Three request shapes, tried in this order when Gemini rejects the format (HTTP 400):
 //   full:       thinking level + JSON response schema
 //   noSchema:   thinking level only (the instructions still ask for JSON)
@@ -23,7 +25,7 @@ export class GeminiError extends Error {
 function buildBody({ system, contents, schema, maxOutputTokens, thinkingLevel }, shape) {
   const generationConfig = { maxOutputTokens };
   if (shape !== 'plain' && thinkingLevel) generationConfig.thinkingConfig = { thinkingLevel };
-  if (shape === 'full' && schema) generationConfig.responseFormat = { text: { mimeType: 'application/json', schema } };
+  if (shape === 'full' && schema) generationConfig.responseFormat = { text: { mimeType: 'APPLICATION_JSON', schema } };
   return { systemInstruction: { parts: [{ text: system }] }, contents, generationConfig };
 }
 

@@ -9,6 +9,8 @@ Approved by Sam on November 29, 2026.
 - **Live on the demo site:** https://roleplay-practice-demo.netlify.app (branch `roleplay-module`, Netlify Free plan). First runs at B1 and B2 worked; both results files import into the Cockpit.
 - **Found in the Netlify logs:** Gemini rejects the first request format (the fixed answer structure) on every call, and the app falls back to the simpler format. Likely effect: "What you can do" comes back empty.
 - **Logging:** when Gemini rejects a request, the log line now includes Google's short explanation (one line, at most 300 characters; about the request format, not the conversation), so the cause can be fixed.
+- **Fix:** Google's explanation showed it rejected the format value `application/json`. The app now sends `APPLICATION_JSON`, the value listed in Google's GenerationConfig reference. The fallback to the simpler format stays as a safety net.
+- **Access codes:** in `ROLEPLAY_ACCESS_CODES`, the label and code must be separated by a colon (`demo:Code`), not a dash; learners type only the part after the colon.
 
 ## Roleplay Practice: batch B after the independent review (November 29, 2026)
 

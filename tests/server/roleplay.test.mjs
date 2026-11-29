@@ -203,6 +203,9 @@ test('falls back step by step when Gemini rejects the request format', async () 
   assert.equal(r.status, 200);
   assert.equal(r.json.text, 'Hello again.');
   assert.equal(fake.calls.length, 3);
+  // 1st try: the full format, with the enum value Google accepts (not "application/json").
+  assert.equal(fake.calls[0].body.generationConfig.responseFormat.text.mimeType, 'APPLICATION_JSON');
+  assert.equal(fake.calls[0].body.generationConfig.responseFormat.text.schema.required.join(), 'text,ended');
   // 2nd try: no schema, but the thinking level is kept; 3rd try: neither.
   assert.equal(fake.calls[1].body.generationConfig.responseFormat, undefined);
   assert.equal(fake.calls[1].body.generationConfig.thinkingConfig.thinkingLevel, 'low');
