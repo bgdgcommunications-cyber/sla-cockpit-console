@@ -24,6 +24,7 @@
       stopListening: `Stop`,
       listenLabel: name => `Listen to ${name}'s message`,
       listenError: `Listening isn't available right now. Please try again in a moment.`,
+      autoLabel: `Read replies aloud`,
       undone: `Your last message is back in the box. Change it and send it again.`
     };
     const RP_MAX_RECORDING_SECONDS = 60;
@@ -42,6 +43,7 @@
       audioEl: null,
       playingText: ``,
       loadingText: ``,
+      autoRead: false,       // "Read replies aloud" is switched on: each new reply plays by itself
       cache: new Map()       // message text → audio address, for this page visit only
     };
 
@@ -239,16 +241,25 @@
       return URL.createObjectURL(new Blob([bytes], { type: audio.mimeType }));
     }
 
-    async function rpListen(text) {
-      if (rpVoice.loadingText || rpVoice.state === `recording`) return;
-      if (rpVoice.playingText === text) { rpStopListening(); return; }
-      rpStopListening();
-      rpClearStatus();
+    function rpAudioElement() {
       if (!rpVoice.audioEl) {
         rpVoice.audioEl = new Audio();
         rpVoice.audioEl.addEventListener(`ended`, () => { rpVoice.playingText = ``; rpRefreshListenButtons(); });
       }
-      const el = rpVoice.audioEl;
+      return rpVoice.audioEl;
+    }
+
+    // Called after each new character message: plays it when "Read replies aloud" is on.
+    function rpAutoListen(text) {
+      if (rpVoice.autoRead && rpState.accessCode && text) rpListen(text, true);
+    }
+
+    async function rpListen(text, auto = false) {
+      if (rpVoice.loadingText || rpVoice.state === `recording`) return;
+      if (!auto && rpVoice.playingText === text) { rpStopListening(); return; }
+      rpStopListening();
+      rpClearStatus();
+      const el = rpAudioElement();
       // Started inside the click, so phone browsers allow playing the real audio afterwards.
       el.src = RP_SILENT_WAV;
       el.play().catch(() => {});
@@ -284,7 +295,8 @@
       } catch (err) {
         rpVoice.playingText = ``;
         rpRefreshListenButtons();
-        rpShowStatus(RP_VOICE_TEXT.listenError, `error`);
+        // If the browser blocks automatic playback, the Listen button is still there; no error needed.
+        if (!auto) rpShowStatus(RP_VOICE_TEXT.listenError, `error`);
       }
     }
 
@@ -319,6 +331,21 @@
     function rpInitVoice() {
       rpEl(`rp-speak`).addEventListener(`click`, rpToggleSpeak);
       rpEl(`rp-undo`).addEventListener(`click`, rpUndoLastMessage);
+      rpEl(`rp-autoread`).addEventListener(`change`, e => {
+        rpVoice.autoRead = e.target.checked;
+        if (rpVoice.autoRead) {
+          // Started inside the click, so phone browsers allow the replies to play by themselves afterwards.
+          const el = rpAudioElement();
+          el.src = RP_SILENT_WAV;
+          el.play().catch(() => {});
+          // Read out the last character message right away, so the learner hears that it works.
+          const conv = rpState.conversation;
+          const last = conv && !conv.ended ? [...conv.messages].reverse().find(m => m.role === `character`) : null;
+          if (last) rpAutoListen(last.text);
+        } else {
+          rpStopListening();
+        }
+      });
       // Clearing the box by hand means the next message is typed, not spoken.
       rpEl(`rp-message`).addEventListener(`input`, () => { if (!rpEl(`rp-message`).value.trim()) rpVoice.spokenDraft = false; });
     }

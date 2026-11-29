@@ -265,3 +265,7 @@
       .rp-msg, .rp-table tr, .rp-f-block { break-inside: avoid; }
       details.rp-f-block summary { list-style: none; }
     }
+
+/* Read replies aloud (v2) */
+.rp-autoread { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.95rem; cursor: pointer; }
+.rp-autoread input { width: 1.1rem; height: 1.1rem; }

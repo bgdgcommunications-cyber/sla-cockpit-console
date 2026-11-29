@@ -8,6 +8,7 @@ Approved by Sam on November 29, 2026 ("Approve all", with Listen included, 60-se
 
 **Speaking (voice)**
 - **Speak:** a microphone button next to the message box. The learner speaks (up to 60 seconds); Gemini writes down exactly what was said, mistakes included; the words appear in the box to check, correct and send. Typing still works. Hidden in browsers that can't record.
+- **Read replies aloud:** an on/off check box above the buttons (off by default). When on, each new character reply is read aloud automatically (added after Sam's first test, November 29, 2026).
 - **Listen:** each of the character's messages has a Listen button, read aloud by a Gemini voice (female or male, chosen with the scenario; a little slower at B1). The audio is reused if the learner listens again.
 - **Spoken messages** are marked "Spoken" in the conversation, the feedback transcript, the results file and the Cockpit. The feedback ignores spelling and possible transcription slips in them.
 - Recordings and audio are never saved, on the server or in the browser. Privacy notice, first-use notice and privacy text updated.

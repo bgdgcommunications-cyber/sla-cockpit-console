@@ -189,6 +189,7 @@ Use the test address **https://roleplay-v2--roleplay-practice-demo.netlify.app**
 1. **Speak** (laptop): start a roleplay, click **Speak**, allow the microphone, say one or two sentences with a deliberate mistake, click **Stop Recording**. ✅ Your words appear in the box, mistake included; nothing is sent until you click **Send**. ✅ Your message shows a **Spoken** tag.
 2. **Speak** for over a minute. ✅ Recording stops by itself at 0:00 and the words appear.
 3. **Listen** on a character message. ✅ You hear the character (female or male voice to match the card); slightly slower at B1. Click again while it plays: ✅ it stops.
+3b. **Read replies aloud** (the check box above the buttons). ✅ Off by default. When you tick it, the latest character message plays at once, and every new reply plays by itself. Untick it: ✅ automatic playback stops. On a phone, tick it with a tap.
 4. **Undo My Last Message.** ✅ Your last message and the reply disappear; your text is back in the box.
 5. **Say That More Simply.** ✅ The simpler version appears and is visible on screen; the button stays unavailable until the character replies again.
 6. **Log Out** (top right). ✅ With an undownloaded roleplay, it asks first; then the access code screen appears.

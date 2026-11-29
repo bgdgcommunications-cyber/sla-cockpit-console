@@ -30,6 +30,7 @@
       rpRender();
       rpEl(`rp-chat`).scrollIntoView({ block: `start` });
       rpEl(`rp-message`).focus();
+      rpAutoListen(rpState.scenario.openingLine);
     }
 
     function rpRestartRoleplay() {
@@ -152,6 +153,7 @@
         rpAnnounce(`${rpState.scenario.characterName}: ${reply}`);
         if (data.ended === true) conv.ended = true;
         rpSaveState();
+        rpAutoListen(reply.slice(0, RP_LIMITS.characterChars));
       } catch (err) {
         // Take the message back so nothing is lost: it returns to the box, ready to send again.
         conv.messages.pop();
@@ -180,6 +182,7 @@
         conv.messages.push({ role: `character`, text: text.slice(0, RP_LIMITS.characterChars), simpler: true });
         rpAnnounce(`${rpState.scenario.characterName}: ${text}`);
         rpSaveState();
+        rpAutoListen(text.slice(0, RP_LIMITS.characterChars));
       } catch (err) {
         rpHandleError(err);
       } finally {

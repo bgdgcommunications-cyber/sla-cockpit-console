@@ -1040,6 +1040,29 @@ test('Listen: reads a character message aloud in the right voice, and reuses the
   await expect(page.locator('#rp-transcript li').nth(2).locator('.rp-listen')).toHaveCount(1);
 });
 
+test('Read replies aloud: when switched on, each new character reply is read by itself', async ({ page, api }) => {
+  const audio = silentWav();
+  chatServer(api, { speak: () => ({ json: { audio: { mimeType: 'audio/wav', data: audio } } }) });
+  await openWithScenario(page);
+  await page.getByRole('button', { name: 'Start Roleplay' }).click();
+  const toggle = page.getByLabel('Read replies aloud');
+  await expect(toggle).not.toBeChecked();
+  await page.waitForTimeout(300);
+  expect(api.requests.filter(r => r.task === 'speak').length).toBe(0); // off by default: nothing plays by itself
+  await toggle.check(); // reads the latest character message straight away
+  await expect.poll(() => api.requests.filter(r => r.task === 'speak').length).toBe(1);
+  await page.locator('#rp-message').fill('Hello');
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect(page.locator('#rp-transcript li')).toHaveCount(3);
+  await expect.poll(() => api.requests.filter(r => r.task === 'speak').length).toBe(2); // the new reply
+  await toggle.uncheck();
+  await page.locator('#rp-message').fill('Thanks');
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect(page.locator('#rp-transcript li')).toHaveCount(5);
+  await page.waitForTimeout(400);
+  expect(api.requests.filter(r => r.task === 'speak').length).toBe(2); // switched off: no more automatic playback
+});
+
 test('Listen: a problem shows a short message and the conversation goes on', async ({ page, api }) => {
   chatServer(api, { speak: () => ({ status: 502, json: { error: 'setup' } }) });
   await openWithScenario(page);
