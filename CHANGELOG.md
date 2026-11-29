@@ -2,6 +2,20 @@
 
 A plain-English record of what changed in the Executive English SLA Cockpit & Coaching Console, newest first.
 
+## Roleplay Practice: batch B after the independent review (November 29, 2026, not live yet)
+
+Approved by Sam on November 29, 2026 (Q25–Q30, W97–W103), for demo use; Netlify paid options (EU region) to be considered before a real launch.
+
+- **Q25 Protecting a roleplay:** reopening the same link keeps the roleplay. **New Scenario** and **Start Again** ask for a second click when the learner has written something and hasn't downloaded the results (W100). Opening a different link asks first (W101).
+- **Q26 Privacy:** a **Privacy** link in the footer opens the approved privacy text (W103).
+- **Q27 Clear This Browser:** removes the access code and any saved roleplay from that computer, after a confirmation (W102).
+- **Q28 Trainer note:** the AI is now told the learner may read it. In the app, it shows only in trainer mode unlocked with the trainer code; `?mode=trainer` alone isn't enough.
+- **Q29:** the AI is told not to describe names as "fictional" in the scenario cards it writes.
+- **Q30:** usage records older than 90 days are deleted (once a day per access code).
+- **Fix found while building Q25:** a level link (`#level=…`, from the Cockpit) no longer changes the level of a scenario that's already open, which would have made the server refuse it.
+- The draft messages W97–W99 from batch A are now approved.
+- Checks: 44 for the app, 27 server checks, 6 Cockpit roleplay checks.
+
 ## Roleplay Practice: fixes after the independent review, batch A (November 29, 2026, not live yet)
 
 An independent review (a separate reviewer that had not seen how the app was built) checked security, privacy, correctness, the approved wording, accessibility and tests. It found no way for the Gemini key to leak and no way for AI text or imported files to run as code. Batch A fixes everything that needed no new wording from Sam; batch B (new wording, privacy page) waits for his approval.

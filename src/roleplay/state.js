@@ -19,7 +19,8 @@
       // The roleplay in progress: { id, messages: [{ role, text, opening?, simpler? }], ended,
       // completedOn, feedback }. messages[0] is the character's opening line.
       conversation: null,
-      trainerMode: false       // ?mode=trainer
+      trainerMode: false,      // ?mode=trainer
+      trainerCode: false       // unlocked with the trainer code (Q28: only then is the trainer note shown)
     };
 
     function rpLoadState() {
@@ -28,6 +29,7 @@
         if (!saved || typeof saved !== `object`) return;
         if (typeof saved.accessCode === `string`) rpState.accessCode = saved.accessCode;
         rpState.noticeAccepted = saved.noticeAccepted === true;
+        rpState.trainerCode = saved.trainerCode === true;
         if (RP_LEVELS.includes(saved.level)) rpState.level = saved.level;
         const card = rpCleanScenario(saved.scenario);
         if (card) {
@@ -46,6 +48,7 @@
         localStorage.setItem(RP_STORAGE_KEY, JSON.stringify({
           accessCode: rpState.accessCode,
           noticeAccepted: rpState.noticeAccepted,
+          trainerCode: rpState.trainerCode,
           level: rpState.level,
           scenario: rpState.scenario,
           scenarioSource: rpState.scenarioSource,
@@ -89,7 +92,7 @@
       }
       const id = typeof conv.id === `string` && /^[a-z0-9-]{6,40}$/.test(conv.id) ? conv.id : rpNewId();
       const completedOn = typeof conv.completedOn === `string` && /^\d{4}-\d{2}-\d{2}$/.test(conv.completedOn) ? conv.completedOn : ``;
-      return { id, messages, ended: conv.ended === true, completedOn, feedback: rpCleanFeedback(conv.feedback) };
+      return { id, messages, ended: conv.ended === true, completedOn, feedback: rpCleanFeedback(conv.feedback), downloaded: conv.downloaded === true };
     }
 
     function rpNewId() {

@@ -232,6 +232,6 @@
       rpEl(`rp-simpler`).addEventListener(`click`, rpSimpler);
       rpEl(`rp-hint`).addEventListener(`click`, rpHint);
       rpEl(`rp-end`).addEventListener(`click`, rpEndRoleplay);
-      rpEl(`rp-restart`).addEventListener(`click`, rpRestartRoleplay);
+      rpEl(`rp-restart`).addEventListener(`click`, () => rpGuardDiscard(rpEl(`rp-restart`), `rp-discard-note-chat`, rpRestartRoleplay));
       rpEl(`rp-get-feedback`).addEventListener(`click`, rpRequestFeedback);
     }

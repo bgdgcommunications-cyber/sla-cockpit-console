@@ -11,7 +11,7 @@
       not_usable_suffix: `Try describing a work conversation, such as a meeting, a call or a negotiation.`,
       other: `Something went wrong. Please try again in a moment. Your conversation is still here.`,
       turn_limit: `You've reached the message limit for this roleplay. Click End and Get Feedback to see how you did.`,
-      // Drafts added after the independent review, pending Sam's approval (W97–W99):
+      // Added after the independent review (W97–W99), approved by Sam on November 29, 2026:
       trainer_only: `Only the trainer code can save changes to a scenario. Unlock Roleplay Practice with your trainer code and try again.`, // W97
       daily_limit: `Today's practice limit for your access code has been reached. Please try again tomorrow.`,                            // W98
       unsigned: `This scenario can't be used. Please choose another scenario, or ask your trainer for a new link.`                         // W99

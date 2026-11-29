@@ -203,6 +203,12 @@
     details.rp-f-block summary { cursor: pointer; font-weight: 700; color: var(--secondary); }
     details.rp-f-block[open] summary { margin-bottom: var(--space-sm); }
 
+    .rp-confirm { display: grid; gap: var(--space-sm); }
+    .rp-confirm p { margin: 0; }
+    .rp-privacy p { max-width: 70ch; }
+    .rp-footer-links { display: flex; justify-content: center; gap: var(--space-lg); margin-bottom: var(--space-sm); }
+    .rp-footer .rp-confirm { text-align: left; margin-bottom: var(--space-sm); }
+
     .rp-footer { text-align: center; padding-top: var(--space-md); border-top: var(--card-border); }
 
     @media (max-width: 560px) {
@@ -229,7 +235,8 @@
     }
 
     @media print {
-      .btn, .btn-row, .rp-text-btn, #rp-unlock, #rp-notice, #rp-setup, #rp-status, .rp-link-box, #rp-chat, .rp-feedback > .rp-muted { display: none !important; }
+      .btn, .btn-row, .rp-text-btn, #rp-unlock, #rp-notice, #rp-setup, #rp-status, .rp-link-box, #rp-chat, .rp-feedback > .rp-muted,
+      .rp-confirm, .rp-privacy, .rp-footer-links, #rp-discard-note-card { display: none !important; }
       .rp-page { max-width: none; padding: 0; gap: var(--space-md); }
       .rp-card { border: none; padding: 0; }
       .rp-msg, .rp-table tr, .rp-f-block { break-inside: avoid; }

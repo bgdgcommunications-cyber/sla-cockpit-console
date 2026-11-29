@@ -40,6 +40,7 @@
     function rpHandleError(err) {
       if (err && err.code === `access_code`) {
         rpState.accessCode = ``;
+        rpState.trainerCode = false;
         rpSaveState();
         rpRender();
       }
@@ -184,7 +185,8 @@
       rpShowStatus(RP_TEXT.checking, `working`);
       rpState.accessCode = code;
       try {
-        await rpCall(`check`);
+        const data = await rpCall(`check`);
+        rpState.trainerCode = data.trainer === true;
         rpSaveState();
         rpClearStatus();
         input.value = ``;
@@ -363,7 +365,13 @@
       });
       rpEl(`rp-brief`).addEventListener(`input`, rpUpdateCounter);
       rpEl(`rp-create-form`).addEventListener(`submit`, rpCreateScenario);
-      rpEl(`rp-new-scenario`).addEventListener(`click`, rpNewScenario);
+      rpEl(`rp-new-scenario`).addEventListener(`click`, () => rpGuardDiscard(rpEl(`rp-new-scenario`), `rp-discard-note-card`, rpNewScenario));
+      rpEl(`rp-link-open`).addEventListener(`click`, rpOpenPendingLink);
+      rpEl(`rp-link-stay`).addEventListener(`click`, rpStayHere);
+      rpEl(`rp-privacy-link`).addEventListener(`click`, rpTogglePrivacy);
+      rpEl(`rp-clear`).addEventListener(`click`, () => { rpEl(`rp-clear-confirm`).hidden = false; rpEl(`rp-clear-no`).focus(); });
+      rpEl(`rp-clear-no`).addEventListener(`click`, () => { rpEl(`rp-clear-confirm`).hidden = true; });
+      rpEl(`rp-clear-yes`).addEventListener(`click`, rpClearBrowser);
       rpEl(`rp-edit-btn`).addEventListener(`click`, rpStartEdit);
       rpEl(`rp-card-edit`).addEventListener(`submit`, rpSaveEdit);
       rpEl(`rp-edit-cancel`).addEventListener(`click`, rpCancelEdit);
@@ -409,18 +417,111 @@
     function rpApplyLink() {
       if (!location.hash) return false;
       const link = rpReadLink(location.hash);
-      if (link.level) rpState.level = link.level;
-      if (link.scenario) {
-        rpState.scenario = link.scenario;
-        rpState.scenarioSource = `link`;
-        rpState.signature = link.signature;
-        rpState.conversation = null;
-        rpEl(`rp-link-box`).hidden = true;
-      }
-      // The link has been read and saved; tidy the address so a reload doesn't reapply it.
+      // The link has been read; tidy the address so a reload doesn't reapply it.
       history.replaceState(null, ``, location.pathname + location.search);
+      if (link.scenario) {
+        const same = rpState.scenario && link.level === rpState.level &&
+          JSON.stringify(rpCleanScenario(link.scenario)) === JSON.stringify(rpCleanScenario(rpState.scenario));
+        if (same) {
+          // Q25: reopening the same link keeps the roleplay as it is.
+          if (link.signature) rpState.signature = link.signature;
+        } else if (rpNeedsProtection()) {
+          // Q25: a different link while a roleplay hasn't been downloaded: ask first (W101).
+          rpPendingLink = link;
+          rpEl(`rp-link-confirm`).hidden = false;
+          return link.badLink;
+        } else {
+          rpUseLink(link);
+        }
+      } else if (link.level && !rpState.scenario) {
+        // A level link (#level=B1, from the Cockpit) only sets the level on the start screen,
+        // so a scenario already open keeps the level it was signed for.
+        rpState.level = link.level;
+      }
       rpSaveState();
       return link.badLink;
+    }
+
+    function rpUseLink(link) {
+      rpState.level = link.level;
+      rpState.scenario = link.scenario;
+      rpState.scenarioSource = `link`;
+      rpState.signature = link.signature;
+      rpState.conversation = null;
+      rpEl(`rp-link-box`).hidden = true;
+    }
+
+    // ---- Q25: protecting a roleplay that hasn't been downloaded ---------------------
+    let rpPendingLink = null;
+
+    function rpNeedsProtection() {
+      const conv = rpState.conversation;
+      return !!conv && rpLearnerTurns(conv) > 0 && !conv.downloaded;
+    }
+
+    // First click: the button asks for confirmation (W100); second click: go ahead.
+    function rpGuardDiscard(btn, noteId, proceed) {
+      if (rpBusy) return;
+      if (!rpNeedsProtection() || btn.dataset.armed === `true`) {
+        rpDisarm(btn, noteId);
+        proceed();
+        return;
+      }
+      btn.dataset.armed = `true`;
+      btn.querySelector(`.rp-btn-label`).textContent = `Confirm: Discard This Roleplay`;
+      rpEl(noteId).hidden = false;
+      clearTimeout(btn.rpTimer);
+      btn.rpTimer = setTimeout(() => rpDisarm(btn, noteId), 8000);
+    }
+
+    function rpDisarm(btn, noteId) {
+      clearTimeout(btn.rpTimer);
+      btn.dataset.armed = `false`;
+      btn.querySelector(`.rp-btn-label`).textContent = btn.dataset.label;
+      rpEl(noteId).hidden = true;
+    }
+
+    function rpOpenPendingLink() {
+      if (rpPendingLink) rpUseLink(rpPendingLink);
+      rpPendingLink = null;
+      rpEl(`rp-link-confirm`).hidden = true;
+      rpSaveState();
+      rpRender();
+    }
+
+    function rpStayHere() {
+      rpPendingLink = null;
+      rpEl(`rp-link-confirm`).hidden = true;
+    }
+
+    // ---- Q26: Privacy, and Q27: Clear This Browser -----------------------------------
+    function rpTogglePrivacy() {
+      const section = rpEl(`rp-privacy`);
+      const open = section.hidden;
+      section.hidden = !open;
+      rpEl(`rp-privacy-link`).setAttribute(`aria-expanded`, String(open));
+      if (open) {
+        section.scrollIntoView({ block: `start` });
+        rpEl(`rp-privacy-title`).focus();
+      }
+    }
+
+    function rpClearBrowser() {
+      try { localStorage.removeItem(RP_STORAGE_KEY); } catch (err) { /* nothing saved */ }
+      Object.assign(rpState, {
+        accessCode: ``, noticeAccepted: false, trainerCode: false, level: `B2`,
+        scenario: null, scenarioSource: ``, signature: ``, conversation: null
+      });
+      rpPendingLink = null;
+      rpEl(`rp-link-confirm`).hidden = true;
+      rpEl(`rp-clear-confirm`).hidden = true;
+      rpEl(`rp-message`).value = ``;
+      rpEl(`rp-brief`).value = ``;
+      rpEl(`rp-link-box`).hidden = true;
+      rpHideHints();
+      rpClearStatus();
+      rpRender();
+      rpEl(`rp-code`).focus();
     }
 
     if (document.readyState === `loading`) document.addEventListener(`DOMContentLoaded`, rpInit);

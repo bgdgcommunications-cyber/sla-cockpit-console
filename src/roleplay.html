@@ -30,6 +30,15 @@
     <!-- Messages (W73) -->
     <div id="rp-status" class="rp-status" role="status" aria-live="polite" hidden></div>
 
+    <!-- Opening a different link while a roleplay hasn't been downloaded (Q25, W101) -->
+    <div class="rp-status is-working rp-confirm" id="rp-link-confirm" role="alert" hidden>
+      <p>You have a roleplay you haven't downloaded yet. Open the new scenario anyway?</p>
+      <div class="btn-row">
+        <button type="button" class="btn btn-primary" id="rp-link-open">Open New Scenario</button>
+        <button type="button" class="btn btn-secondary" id="rp-link-stay">Stay Here</button>
+      </div>
+    </div>
+
     <!-- Access code (W65) -->
     <section class="rp-card" id="rp-unlock" hidden aria-labelledby="rp-unlock-title">
       <h2 class="rp-card-title" id="rp-unlock-title">
@@ -165,11 +174,12 @@
           <i data-lucide="link" aria-hidden="true"></i>
           Copy Learner Link
         </button>
-        <button type="button" class="btn btn-secondary" id="rp-new-scenario">
+        <button type="button" class="btn btn-secondary" id="rp-new-scenario" data-label="New Scenario">
           <i data-lucide="rotate-ccw" aria-hidden="true"></i>
-          New Scenario
+          <span class="rp-btn-label">New Scenario</span>
         </button>
       </div>
+      <p class="rp-muted" id="rp-discard-note-card" hidden>You haven't downloaded this roleplay yet. Click again to discard it, or click Download Results first.</p>
       <div class="rp-link-box rp-trainer-only" id="rp-link-box" hidden>
         <p class="rp-positive" id="rp-link-copied" role="status">Link copied. Send it to your learner.</p>
         <label class="field-label" for="rp-link">Learner link</label>
@@ -216,11 +226,12 @@
 
       <div class="rp-ended" id="rp-ended" hidden>
         <p><strong>The conversation has ended.</strong></p>
+        <p class="rp-muted" id="rp-discard-note-chat" hidden>You haven't downloaded this roleplay yet. Click again to discard it, or click Download Results first.</p>
         <div class="btn-row">
           <button type="button" class="btn btn-petrol" id="rp-get-feedback" hidden>Get Feedback</button>
-          <button type="button" class="btn btn-secondary" id="rp-restart">
+          <button type="button" class="btn btn-secondary" id="rp-restart" data-label="Start Again">
             <i data-lucide="rotate-ccw" aria-hidden="true"></i>
-            Start Again
+            <span class="rp-btn-label">Start Again</span>
           </button>
         </div>
       </div>
@@ -280,7 +291,30 @@
       </div>
     </section>
 
+    <!-- Privacy (Q26, W103), approved by Sam on November 29, 2026 -->
+    <section class="rp-card rp-privacy" id="rp-privacy" hidden aria-labelledby="rp-privacy-title">
+      <h2 class="rp-card-title" id="rp-privacy-title" tabindex="-1">Privacy</h2>
+      <p><strong>What this app does with your text.</strong> When you use Roleplay Practice, what you type is sent to our server and then to Google's Gemini AI, which plays the character and writes your feedback. Our server does not store your conversation; it only passes it on and returns the answer.</p>
+      <p><strong>Where.</strong> Our server runs on Netlify, in the United States. Google processes the request under its paid Gemini API terms, which say your text is not used to improve Google's products.</p>
+      <p><strong>What is kept, and for how long.</strong> Your conversation, feedback and access code are saved only in this browser, on this device, until you start a new roleplay or click Clear This Browser. Our server keeps a count of requests per organization for 90 days (no text, no names). Our server logs record only technical error codes.</p>
+      <p><strong>What you share.</strong> If you click Download Results, the file is saved on your device; you decide whether to send it to your trainer.</p>
+      <p><strong>Please don't type</strong> real names, company names or confidential details.</p>
+      <p><strong>Questions:</strong> contact your trainer.</p>
+    </section>
+
     <footer class="rp-footer">
+      <div class="rp-footer-links">
+        <button type="button" class="rp-text-btn" id="rp-privacy-link" aria-expanded="false" aria-controls="rp-privacy">Privacy</button>
+        <button type="button" class="rp-text-btn" id="rp-clear">Clear This Browser</button>
+      </div>
+      <!-- Clear This Browser (Q27, W102) -->
+      <div class="rp-status is-working rp-confirm" id="rp-clear-confirm" role="alert" hidden>
+        <p>This removes your access code and any roleplay saved in this browser. Download your results first if you need them.</p>
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary" id="rp-clear-yes">Clear</button>
+          <button type="button" class="btn btn-secondary" id="rp-clear-no">Cancel</button>
+        </div>
+      </div>
       <span class="dossier-meta">Grounded in second language acquisition research and the CEFR Companion Volume (Council of Europe, 2020)</span>
     </footer>
   </div>

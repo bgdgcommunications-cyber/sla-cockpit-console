@@ -18,7 +18,7 @@
 import { cleanRequest, cleanScenario, RequestError, LIMITS } from './validate.mjs';
 import { askGemini, GeminiError } from './gemini.mjs';
 import { readAccessCodes, matchAccessCode, signScenario, verifyScenario } from './auth.mjs';
-import { dailyLimit, utcDay, netlifyUsageCounter } from './usage.mjs';
+import { dailyLimit, utcDay, cutoffDay, netlifyUsageCounter } from './usage.mjs';
 import {
   scenarioPrompt, SCENARIO_SCHEMA, replyPrompt, REPLY_SCHEMA, rephrasePrompt,
   hintPrompt, HINT_SCHEMA, feedbackPrompt, FEEDBACK_SCHEMA
@@ -117,10 +117,13 @@ export async function handleRoleplay(body, env, { fetchImpl = fetch, log = conso
     try {
       const counter = usage || await netlifyUsageCounter();
       const day = utcDay(now);
-      if (await counter.count(access.label, day) >= dailyLimit(env)) {
+      const used = await counter.count(access.label, day);
+      if (used >= dailyLimit(env)) {
         log.error(`roleplay ${req.task}: daily limit reached [${access.label}]`);
         return { status: 429, json: { error: 'daily_limit' } };
       }
+      // First request of the day for this code: delete its records older than 90 days (Q30).
+      if (used === 0 && counter.prune) await counter.prune(access.label, cutoffDay(now));
       await counter.record(access.label, day, req.task);
     } catch {
       log.error(`roleplay ${req.task}: usage store unavailable [${access.label}]`);

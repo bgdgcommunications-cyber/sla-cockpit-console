@@ -35,6 +35,7 @@ function standInServer(api, body) {
   if (!['check', 'scenario'].includes(req.task) && !verifyScenario(TEST_ENV, req.level, req.scenario, req.signature, cleanScenario)) {
     return { status: 403, json: { error: 'unsigned' } };
   }
+  if (req.task === 'check') return { json: { ok: true, trainer: access.trainer } };
   const out = api.answer(body);
   if (req.task === 'scenario' && out.json && out.json.scenario) {
     const card = cleanScenario(out.json.scenario);
@@ -446,7 +447,12 @@ test('the character can end the conversation; Start Again begins afresh', async 
   await expect(page.getByText('The conversation has ended.')).toBeVisible();
   await expect(page.locator('#rp-transcript li')).toHaveCount(3);
 
+  // Q25: not downloaded yet, so Start Again asks first.
   await page.getByRole('button', { name: 'Start Again' }).click();
+  await expect(page.getByRole('button', { name: 'Confirm: Discard This Roleplay' })).toBeVisible();
+  await expect(page.locator('#rp-discard-note-chat')).toHaveText("You haven't downloaded this roleplay yet. Click again to discard it, or click Download Results first.");
+  await expect(page.locator('#rp-transcript li')).toHaveCount(3);
+  await page.getByRole('button', { name: 'Confirm: Discard This Roleplay' }).click();
   await expect(page.locator('#rp-transcript li')).toHaveCount(1);
   await expect(page.locator('#rp-send-form')).toBeVisible();
 });
@@ -463,6 +469,9 @@ test('End and Get Feedback ends the conversation; New Scenario clears it', async
   await page.getByRole('button', { name: 'End and Get Feedback' }).click();
   await expect(page.getByText('The conversation has ended.')).toBeVisible();
   await page.getByRole('button', { name: 'New Scenario' }).click();
+  await expect(page.locator('#rp-discard-note-card')).toBeVisible(); // Q25: asks first
+  await expect(page.locator('#rp-chat')).toBeVisible();
+  await page.getByRole('button', { name: 'Confirm: Discard This Roleplay' }).click();
   await expect(page.locator('#rp-chat')).toBeHidden();
   await expect(page.locator('#rp-setup')).toBeVisible();
 });
@@ -582,9 +591,9 @@ test('if feedback fails, Get Feedback tries again', async ({ page, api }) => {
   await expect(page.getByRole('button', { name: 'Get Feedback' })).toBeHidden();
 });
 
-test('trainer mode shows the trainer note', async ({ page, api }) => {
+test('trainer mode with the trainer code shows the trainer note', async ({ page, api }) => {
   chatServer(api);
-  await openWithScenario(page);
+  await openWithScenario(page, { accessCode: 'trainer-code', trainerCode: true });
   await page.goto(`${APP}?mode=trainer`);
   await playOneTurn(page);
   await page.getByRole('button', { name: 'End and Get Feedback' }).click();
@@ -701,8 +710,9 @@ test('Choose a scenario: three ready-made scenarios, one per level', async ({ pa
   expect(req.level).toBe('C1');
   expect(req.scenario.characterName).toBe('Thomas Bennett');
 
-  // New Scenario goes back to the list; the level shown is the last one used.
+  // New Scenario (confirmed, since nothing was downloaded) goes back to the list; the level shown is the last one used.
   await page.getByRole('button', { name: 'New Scenario' }).click();
+  await page.getByRole('button', { name: 'Confirm: Discard This Roleplay' }).click();
   await expect(page.getByRole('button', { name: 'C1', exact: true })).toHaveAttribute('aria-pressed', 'true');
 });
 
@@ -810,4 +820,106 @@ test('trainer edits: saved only with the trainer code; an empty character style 
   await page.getByRole('button', { name: 'Send', exact: true }).click();
   await expect(page.locator('#rp-transcript li')).toHaveCount(3);
   expect(api.requests.at(-1).task).toBe('reply');
+});
+
+// ---------------------------------------------------------------------------
+// Batch B (approved by Sam on November 29, 2026)
+// ---------------------------------------------------------------------------
+test('Q25: no confirmation once the results are downloaded, or before the learner has written', async ({ page, api }) => {
+  chatServer(api);
+  await openWithScenario(page);
+  await page.getByRole('button', { name: 'Start Roleplay' }).click();
+  await page.getByRole('button', { name: 'New Scenario' }).click(); // nothing written yet
+  await expect(page.locator('#rp-setup')).toBeVisible();
+
+  await page.locator('#rp-library-list button').first().click();
+  await playOneTurn(page);
+  await page.getByRole('button', { name: 'End and Get Feedback' }).click();
+  await expect(page.locator('#rp-feedback')).toBeVisible();
+  await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download Results' }).click()]);
+  await page.getByRole('button', { name: 'Start Again' }).click(); // downloaded: no question
+  await expect(page.locator('#rp-transcript li')).toHaveCount(1);
+});
+
+test('Q25: reopening the same link keeps the roleplay; a different link asks first', async ({ page, api }) => {
+  chatServer(api);
+  const linkFor = (card, level, sig) => `${APP}#s=${Buffer.from(JSON.stringify({ v: 2, level, scenario: card, sig })).toString('base64url')}`;
+  await openWithScenario(page);
+  await playOneTurn(page);
+
+  await page.goto(linkFor(SCENARIO, 'B1', sign('B1', SCENARIO)));
+  await expect(page.locator('#rp-transcript li')).toHaveCount(3); // same link: kept
+  await expect(page.locator('#rp-link-confirm')).toBeHidden();
+
+  const other = { ...SCENARIO, title: 'Another call', goal: 'Agree on a discount.' };
+  await page.goto(linkFor(other, 'B2', sign('B2', other)));
+  await expect(page.locator('#rp-link-confirm')).toBeVisible();
+  await expect(page.locator('#rp-link-confirm')).toContainText("You have a roleplay you haven't downloaded yet. Open the new scenario anyway?");
+  await page.getByRole('button', { name: 'Stay Here' }).click();
+  await expect(page.locator('#rp-scenario-title')).toHaveText('Late delivery call');
+  await expect(page.locator('#rp-transcript li')).toHaveCount(3);
+
+  await page.goto(linkFor(other, 'B2', sign('B2', other)));
+  await page.getByRole('button', { name: 'Open New Scenario' }).click();
+  await expect(page.locator('#rp-scenario-title')).toHaveText('Another call');
+  await expect(page.locator('#rp-scenario-level')).toHaveText('CEFR B2');
+  await expect(page.locator('#rp-chat')).toBeHidden();
+});
+
+test('a level link does not change the level of a scenario already open', async ({ page, api }) => {
+  chatServer(api);
+  await openWithScenario(page);
+  await page.goto(`${APP}#level=C1`);
+  await expect(page.locator('#rp-scenario-level')).toHaveText('CEFR B1');
+  await playOneTurn(page); // still accepted by the server (signed for B1)
+});
+
+test('Q26: the Privacy link shows and hides the approved privacy text', async ({ page, api }) => {
+  await openReady(page);
+  await expect(page.locator('#rp-privacy')).toBeHidden();
+  await page.getByRole('button', { name: 'Privacy' }).click();
+  await expect(page.locator('#rp-privacy')).toBeVisible();
+  await expect(page.locator('#rp-privacy-title')).toBeFocused();
+  await expect(page.locator('#rp-privacy')).toContainText('Our server runs on Netlify, in the United States.');
+  await expect(page.locator('#rp-privacy')).toContainText('Our server keeps a count of requests per organization for 90 days (no text, no names).');
+  await page.getByRole('button', { name: 'Privacy' }).click();
+  await expect(page.locator('#rp-privacy')).toBeHidden();
+});
+
+test('Q27: Clear This Browser asks first, then removes the code and the roleplay', async ({ page, api }) => {
+  chatServer(api);
+  await openWithScenario(page);
+  await playOneTurn(page);
+  await page.getByRole('button', { name: 'Clear This Browser' }).click();
+  await expect(page.locator('#rp-clear-confirm')).toContainText('This removes your access code and any roleplay saved in this browser. Download your results first if you need them.');
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await expect(page.locator('#rp-clear-confirm')).toBeHidden();
+  await expect(page.locator('#rp-transcript li')).toHaveCount(3);
+
+  await page.getByRole('button', { name: 'Clear This Browser' }).click();
+  await page.getByRole('button', { name: 'Clear', exact: true }).click();
+  await expect(page.locator('#rp-unlock')).toBeVisible();
+  await expect(page.locator('#rp-chat')).toBeHidden();
+  expect(await page.evaluate((key) => localStorage.getItem(key), STORAGE_KEY)).toBeNull();
+  await page.reload();
+  await expect(page.locator('#rp-unlock')).toBeVisible();
+});
+
+test('Q28: ?mode=trainer alone does not show the trainer note', async ({ page, api }) => {
+  chatServer(api);
+  await openWithScenario(page); // a learner's code
+  await page.goto(`${APP}?mode=trainer`);
+  await playOneTurn(page);
+  await page.getByRole('button', { name: 'End and Get Feedback' }).click();
+  await expect(page.locator('#rp-feedback')).toBeVisible();
+  await expect(page.locator('#rp-f-trainer-block')).toBeHidden();
+});
+
+test('Q28: unlocking with the trainer code is remembered', async ({ page, api }) => {
+  await page.goto(`${APP}?mode=trainer`);
+  await page.locator('#rp-code').fill('trainer-code');
+  await page.getByRole('button', { name: 'Unlock' }).click();
+  await expect(page.locator('#rp-notice')).toBeVisible();
+  const state = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)), STORAGE_KEY);
+  expect(state.trainerCode).toBe(true);
 });

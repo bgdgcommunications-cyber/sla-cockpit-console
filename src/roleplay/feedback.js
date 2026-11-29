@@ -83,7 +83,7 @@
 
       // Q21: the trainer note is for the trainer only.
       rpEl(`rp-f-trainer`).textContent = f.trainerNote;
-      rpEl(`rp-f-trainer-block`).hidden = !rpState.trainerMode || !f.trainerNote;
+      rpEl(`rp-f-trainer-block`).hidden = !rpState.trainerMode || !rpState.trainerCode || !f.trainerNote; // Q28
 
       rpEl(`rp-f-transcript`).replaceChildren(...conv.messages.map(rpMessageItem));
     }
@@ -114,6 +114,8 @@
     function rpDownloadResults() {
       const conv = rpState.conversation;
       if (!conv || !conv.feedback) return;
+      conv.downloaded = true; // Q25: no confirmation needed to start a new roleplay after this
+      rpSaveState();
       const file = rpResultsFile();
       const name = `roleplay-results_${file.data.completedOn}_${rpSlug(rpState.scenario.title)}.json`;
       const blob = new Blob([JSON.stringify(file, null, 2)], { type: `application/json;charset=utf-8` });

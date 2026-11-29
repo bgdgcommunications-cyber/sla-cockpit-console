@@ -11,12 +11,15 @@
 // ROLEPLAY_DAILY_LIMIT (environment variable) sets the limit per code per day
 // (default 300 AI requests, roughly 25 complete roleplays). Days start at
 // midnight UTC (1 a.m. in Paris in winter, 2 a.m. in summer).
-// The same entries give a simple usage report per organization.
+// The same entries give a simple usage report per organization (Netlify:
+// Data & Storage > Blobs > roleplay-usage). Entries older than 90 days are
+// deleted (Q30): once a day per code, when that code's first request arrives.
 // =========================================================================
 
 import { randomUUID } from 'node:crypto';
 
 export const DEFAULT_DAILY_LIMIT = 300;
+export const KEEP_DAYS = 90;
 const STORE_NAME = 'roleplay-usage';
 
 export function dailyLimit(env) {
@@ -28,7 +31,11 @@ export function utcDay(now = new Date()) {
   return now.toISOString().slice(0, 10);
 }
 
-// store: an object with list({ prefix }) and set(key, value), such as a Netlify Blobs store.
+export function cutoffDay(now = new Date()) {
+  return utcDay(new Date(now.getTime() - KEEP_DAYS * 24 * 60 * 60 * 1000));
+}
+
+// store: an object with list({ prefix }), set(key, value) and delete(key), such as a Netlify Blobs store.
 export function createUsageCounter(store) {
   return {
     async count(label, day) {
@@ -37,6 +44,13 @@ export function createUsageCounter(store) {
     },
     async record(label, day, task) {
       await store.set(`usage/${label}/${day}/${randomUUID()}`, task);
+    },
+    // Deletes this code's entries from days before `beforeDay` (YYYY-MM-DD).
+    async prune(label, beforeDay) {
+      const { blobs } = await store.list({ prefix: `usage/${label}/` });
+      const old = blobs.filter(b => (b.key.split('/')[2] || '') < beforeDay);
+      for (const b of old) await store.delete(b.key);
+      return old.length;
     }
   };
 }

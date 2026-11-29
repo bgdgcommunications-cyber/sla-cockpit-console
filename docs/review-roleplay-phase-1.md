@@ -91,3 +91,22 @@ The approved instructions are in `netlify/roleplay/prompts.mjs`.
 - **B1.** Rescheduling a client meeting (Mark Davies, office manager)
 - **B2.** Negotiating a deadline extension (Jennifer Walsh, head of communications)
 - **C1.** Defending a training budget (Thomas Bennett, finance director)
+
+## Batch B, after the independent review (Q25–Q30, W97–W103)
+
+> **Approved by Sam on November 29, 2026: all items as written, with the recommended answer to each decision.** Sam's note: the app is for demos only for now; Netlify paid options (EU region) will be considered before a real launch. Reviewed as `29-11-2026-roleplay-batch-b-review.docx`.
+
+- **Q25.** Reopening the same link keeps the roleplay. New Scenario or Start Again, after at least one learner message and before Download Results, need a second click (W100). A different link asks first (W101).
+- **Q26.** A Privacy section opened from the footer (W103), with the approved text (server in the United States while on Netlify's Free plan).
+- **Q27.** Clear This Browser in the footer, with a confirmation (W102).
+- **Q28.** The trainer-note instruction now says "written respectfully and professionally, as the learner may read it"; in the app, the note shows only in trainer mode unlocked with the trainer code.
+- **Q29.** Scenario instruction added: "Don't describe names as fictional in the card; just use them."
+- **Q30.** Usage records are kept 90 days.
+- **W97.** "Only the trainer code can save changes to a scenario. Unlock Roleplay Practice with your trainer code and try again."
+- **W98.** "Today's practice limit for your access code has been reached. Please try again tomorrow."
+- **W99.** "This scenario can't be used. Please choose another scenario, or ask your trainer for a new link."
+- **W100.** **Confirm: Discard This Roleplay** · "You haven't downloaded this roleplay yet. Click again to discard it, or click Download Results first."
+- **W101.** "You have a roleplay you haven't downloaded yet. Open the new scenario anyway?" · **Open New Scenario** · **Stay Here**
+- **W102.** **Clear This Browser** · "This removes your access code and any roleplay saved in this browser. Download your results first if you need them." · **Clear** · **Cancel**
+- **W103.** **Privacy**
+- **Labels approved retroactively:** "Business English · CEFR B1–C1"; tab title "Roleplay Practice · Business English"; "Access code"; "Before you start"; "Opening line"; "Signs of success"; the Edit Scenario labels ("Title", "Character's name", "Character's role", "Character's style", "Opening line", "Useful phrases (one per line)", "Signs of success (one per line)"); "CEFR B1/B2/C1" tags.

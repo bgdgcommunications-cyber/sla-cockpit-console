@@ -46,7 +46,8 @@ function memoryStore() {
   return {
     keys,
     async list({ prefix }) { return { blobs: keys.filter(k => k.startsWith(prefix)).map(key => ({ key })) }; },
-    async set(key) { keys.push(key); }
+    async set(key) { keys.push(key); },
+    async delete(key) { keys.splice(keys.indexOf(key), 1); }
   };
 }
 
@@ -349,4 +350,27 @@ test('feedback falls back to the conversation model if the feedback model is not
   assert.equal(r.status, 200);
   assert.match(fake.calls[0].url, /gemini-3\.5-flash:/);
   assert.match(fake.calls[1].url, /gemini-3\.1-flash-lite:/);
+});
+
+test('usage records older than 90 days are deleted on the first request of the day (Q30)', async () => {
+  const store = memoryStore();
+  store.keys.push('usage/main/2026-08-30/a', 'usage/main/2026-09-01/b', 'usage/main/2026-11-28/c', 'usage/other/2026-01-01/d');
+  const usage = createUsageCounter(store);
+  const fake = fakeGemini({ answer: { starters: ['Well…'] } });
+  const body = { accessCode: ENV.ROLEPLAY_ACCESS_CODE, task: 'hint', level: 'B1', scenario: SCENARIO, signature: signed('B1'), messages: [] };
+  await handleRoleplay(body, ENV, { fetchImpl: fake.fetchImpl, log: quietLog, usage, now: new Date('2026-11-29T09:00:00Z') });
+  // 90 days before Nov 29 is Aug 31: Aug 30 goes, Sep 1 stays; other codes are untouched.
+  assert.deepEqual(store.keys.filter(k => !k.includes('2026-11-29')), ['usage/main/2026-09-01/b', 'usage/main/2026-11-28/c', 'usage/other/2026-01-01/d']);
+});
+
+test('the AI instructions match the approved wording for Q28 and Q29', async () => {
+  const fake = fakeGemini({ answer: { summary: 'Good.', strengths: [], canDo: [], priorities: [], nextStep: '', trainerNote: '' } });
+  await run({ accessCode: ENV.ROLEPLAY_ACCESS_CODE, task: 'feedback', level: 'B1', scenario: SCENARIO, signature: signed('B1'),
+    messages: [{ role: 'learner', text: 'Hi' }] }, fake);
+  const feedbackSystem = fake.calls[0].body.systemInstruction.parts[0].text;
+  assert.match(feedbackSystem, /written respectfully and professionally, as the learner may read it/);
+  assert.doesNotMatch(feedbackSystem, /not shown to the learner/);
+  const fake2 = fakeGemini({ answer: { usable: true, reason: '', ...SCENARIO } });
+  await run({ accessCode: ENV.ROLEPLAY_ACCESS_CODE, task: 'scenario', level: 'B1', brief: 'A late order' }, fake2);
+  assert.match(fake2.calls[0].body.systemInstruction.parts[0].text, /Don't describe names as fictional in the card; just use them\./);
 });

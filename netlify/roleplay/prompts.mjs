@@ -85,6 +85,8 @@ export function scenarioPrompt({ level, source, brief }) {
       who,
       'Create one roleplay scenario card based on the description. The learner always speaks to one character.',
       'Replace any real names of people, companies, clients or products with fictional ones, and leave out any personal or confidential details.',
+      // Q29, approved by Sam on November 29, 2026
+      "Don't describe names as fictional in the card; just use them.",
       'If the description is not a workplace communication situation that can be practiced as a two-person conversation, or is unsafe or inappropriate, set "usable" to false and explain why in "reason" in one short, friendly sentence. Otherwise set "usable" to true and "reason" to "".',
       'Fields:',
       '- title: short and specific (max 8 words).',
@@ -197,7 +199,8 @@ export function feedbackPrompt({ level, scenario, messages }) {
       '- priorities: at most 3 points, chosen for their effect on being understood and on the professional impression made. Prefer patterns over one-off slips, and include typical French-speaker patterns when present (false friends such as "actually", "eventually", "assist"; present perfect vs. simple past; "since/for"; articles; adverb position; make/do). For each: learnerSaid (the learner\'s exact words), betterVersion (a natural version at the target level), why (one plain-English sentence, no grammar jargon).',
       '- If the learner made very few errors, give fewer priorities and focus on a "next level" refinement instead.',
       '- nextStep: one concrete thing to try in the next roleplay.',
-      '- trainerNote: 2–3 sentences for the learner\'s trainer (not shown to the learner): main patterns observed, and what to work on in the next session. Technical terms are allowed here.',
+      // Q28, approved by Sam on November 29, 2026 (the note travels in files the learner holds)
+      '- trainerNote: 2–3 sentences for the learner\'s trainer, written respectfully and professionally, as the learner may read it: main patterns observed, and what to work on in the next session. Technical terms are allowed here.',
       '- If the learner wrote very little, say so kindly and encourage them to try again with longer answers.',
       SHARED_RULES,
       'Reply with JSON only.'
