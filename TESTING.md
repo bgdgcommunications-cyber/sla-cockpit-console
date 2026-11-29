@@ -196,6 +196,7 @@ The automated checks can't cover these, so please try them by hand:
 - **Your real microphone and speakers:** the recording quality, the Prompt Cue chime and the metronome click (volume and tone).
 - **The real speech service:** how well it understands your learners' accents.
 - **The hosted version** (once you choose Netlify): open the link and repeat the Phase 1 saving check. On a hosted page the microphone works the same way.
+- **Before any demo (setup checks):** the Gemini project shows the paid tier in Google AI Studio; a spending cap and budget alert are set in Google Cloud; each organization has its own long access code in `ROLEPLAY_ACCESS_CODES`; the trainer code is set. A whole room shares one internet address: the app allows 120 requests a minute from one address (about 25 learners at once).
 - **Roleplay Practice with the real Gemini AI** (once the key and access code are set up): create a scenario at each level, have a full conversation, try Say That More Simply and Give Me a Hint, get feedback, then print it (or save as PDF) and download the results.
 - **Inside Gemini Notebook,** if you still use it: saving and Export Dossier should work there; the microphone may be blocked.
 

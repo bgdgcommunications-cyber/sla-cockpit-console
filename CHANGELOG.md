@@ -2,6 +2,37 @@
 
 A plain-English record of what changed in the Executive English SLA Cockpit & Coaching Console, newest first.
 
+## Roleplay Practice: fixes after the independent review, batch A (November 29, 2026, not live yet)
+
+An independent review (a separate reviewer that had not seen how the app was built) checked security, privacy, correctness, the approved wording, accessibility and tests. It found no way for the Gemini key to leak and no way for AI text or imported files to run as code. Batch A fixes everything that needed no new wording from Sam; batch B (new wording, privacy page) waits for his approval.
+
+**Cost control and misuse**
+- **Signed scenario cards:** the server only accepts a scenario card it issued itself (signed with a secret only the server holds) or one of the ready-made scenarios. Nobody can rewrite the character's instructions or make a fake link that shows other text under the app's name.
+- **Saving an edited scenario in trainer mode** now needs the trainer code (`ROLEPLAY_TRAINER_CODE`), because the server signs the edited card.
+- **One access code per organization** (`ROLEPLAY_ACCESS_CODES`, as `label:code` pairs), as decided in Q18. One can be switched off without affecting the others. Spaces and line breaks pasted around codes are ignored.
+- **Daily limit per access code** (default 300 AI requests, about 25 roleplays; `ROLEPLAY_DAILY_LIMIT`), recorded in Netlify Blobs without any learner text. This also gives usage figures per organization.
+- **Visitor limit raised to 120 requests a minute,** so a whole training room on one internet address isn't blocked.
+
+**Bugs and reliability**
+- An empty "Character's style" no longer blocks the roleplay (the server fills in "Professional and friendly.").
+- After a reload while a reply was on its way, the unanswered message goes back into the box, and hints work again.
+- **New Scenario** and the ready-made scenarios can't be clicked while a reply, scenario or feedback is on its way.
+- A sentence starter can't push a message past 800 characters.
+- Gemini: when Google rejects the request format, the server tries without the schema first (keeping the thinking level), then plain, and logs it. An answer cut off by the token limit is reported. If the feedback model isn't found, the conversation model is used.
+
+**Accessibility and security headers**
+- Screen readers hear only the new message instead of the whole conversation, and focus moves to "Your feedback" when the report appears.
+- Security headers: other websites can't show the app inside their own pages, and the page can only talk to its own server. (Voice, when it comes, will need the microphone allowed in `netlify.toml`.)
+
+**Content**
+- The demo scenarios no longer show authoring notes ("a fictional transport company", "so the learner must suggest options"). They now live in one shared file, `netlify/roleplay/library.mjs`, used by both the page and the server.
+
+**Tests**
+- The browser tests now go through the real server checks (access codes, request checks, signatures) and apply the security headers.
+- 37 app checks, 6 Cockpit roleplay checks, 25 server checks.
+
+**Draft wording for Sam's approval (in the batch B document):** W97 trainer code needed to save, W98 daily limit reached, W99 scenario can't be used.
+
 ## Roleplay Practice, Phase 5: demo package and final checks (November 28, 2026, not live yet)
 
 Phase 4 wording (W87–W95) approved by Sam on November 28, 2026. Decision Q24: "New learner (blank)" also clears Completed Roleplays.
@@ -13,7 +44,7 @@ Phase 4 wording (W87–W95) approved by Sam on November 28, 2026. Decision Q24: 
 - Sam approved them as demo content, to adjust later (in `src/roleplay/app.js`, `RP_LIBRARY`).
 - Cockpit: **New learner (blank)** also clears Completed Roleplays; its confirmation message says so (W96).
 - Final checks: all app screens pass an automated WCAG 2.1 AA accessibility scan (axe-core) with no issues. Firefox and Safari still need checking by hand (see TESTING.md).
-- Checks: 32 for the app, 6 Cockpit roleplay checks, 16 server checks.
+- Checks: 30 for the app, 6 Cockpit roleplay checks, 16 server checks. (Corrected after the independent review; the first version of this entry said 32.)
 
 ## Roleplay Practice, Phase 4: feedback, results and the Cockpit connection (November 28, 2026, not live yet)
 

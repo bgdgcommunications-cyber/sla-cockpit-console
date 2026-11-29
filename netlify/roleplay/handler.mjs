@@ -1,15 +1,24 @@
 // =========================================================================
 // ROLEPLAY PRACTICE: request handling (server side)
-// Kept separate from the Netlify wrapper so it can be tested with a
-// stand-in for Gemini (tests/roleplay-server.spec.mjs).
+// Kept separate from the Netlify wrapper so it can be tested with stand-ins
+// for Gemini and for the usage store (tests/server/roleplay.test.mjs).
 //
-// Privacy: nothing is stored. Learner text is passed to Gemini and the answer
-// is returned; logs record only error codes, never conversation content.
+// Order of checks for every request:
+//   1. the access code (one per organization, plus the trainer code)
+//   2. the request itself (validate.mjs: tasks, levels, lengths, speakers)
+//   3. the scenario card: issued and signed by this server, or a ready-made one
+//   4. the daily usage limit for that access code
+//   5. only then, Gemini
+//
+// Privacy: no conversation is stored. Learner text is passed to Gemini and the
+// answer is returned. Logs record only error codes and the access code's label
+// (an organization name such as "acme"), never what a learner wrote.
 // =========================================================================
 
-import { createHash, timingSafeEqual } from 'node:crypto';
-import { cleanRequest, RequestError, LIMITS } from './validate.mjs';
+import { cleanRequest, cleanScenario, RequestError, LIMITS } from './validate.mjs';
 import { askGemini, GeminiError } from './gemini.mjs';
+import { readAccessCodes, matchAccessCode, signScenario, verifyScenario } from './auth.mjs';
+import { dailyLimit, utcDay, netlifyUsageCounter } from './usage.mjs';
 import {
   scenarioPrompt, SCENARIO_SCHEMA, replyPrompt, REPLY_SCHEMA, rephrasePrompt,
   hintPrompt, HINT_SCHEMA, feedbackPrompt, FEEDBACK_SCHEMA
@@ -24,12 +33,7 @@ export const DEFAULTS = {
 };
 
 const THINKING_LEVELS = ['minimal', 'low', 'medium', 'high'];
-
-function sameSecret(given, expected) {
-  const a = createHash('sha256').update(String(given || '')).digest();
-  const b = createHash('sha256').update(String(expected)).digest();
-  return timingSafeEqual(a, b);
-}
+const GEMINI_TASKS = ['scenario', 'reply', 'rephrase', 'hint', 'feedback'];
 
 const str = (value, max) => (typeof value === 'string' ? value.trim().slice(0, max) : '');
 const list = (value, count, max) => (Array.isArray(value) ? value : [])
@@ -51,8 +55,13 @@ function normalizeScenario(raw) {
   const missing = ['title', 'setting', 'characterName', 'characterRole', 'learnerRole', 'goal', 'openingLine']
     .filter(f => !card[f]);
   if (missing.length) throw new GeminiError('bad_output', `Scenario card incomplete: ${missing.join(', ')}.`);
-  if (!card.characterStyle) card.characterStyle = 'Professional and friendly.';
-  return card;
+  try {
+    // The same cleaning the server applies to every card it receives, so the
+    // signature matches when the browser sends this card back.
+    return cleanScenario(card);
+  } catch {
+    throw new GeminiError('bad_output', 'Scenario card not usable.');
+  }
 }
 
 function normalizeFeedback(raw) {
@@ -73,11 +82,12 @@ function normalizeFeedback(raw) {
 const ERROR_STATUS = { busy: 503, setup: 502, blocked: 422, unavailable: 502, bad_output: 502 };
 
 // Returns { status, json }.
-export async function handleRoleplay(body, env, { fetchImpl = fetch, log = console } = {}) {
-  const apiKey = env.GEMINI_API_KEY;
-  const accessCode = env.ROLEPLAY_ACCESS_CODE;
-  if (!apiKey || !accessCode) return { status: 503, json: { error: 'not_set_up' } };
-  if (!body || !sameSecret(body.accessCode, accessCode)) return { status: 401, json: { error: 'access_code' } };
+// deps: fetchImpl (stand-in for fetch), log, usage (stand-in usage counter), now (a Date).
+export async function handleRoleplay(body, env, { fetchImpl = fetch, log = console, usage = null, now = new Date() } = {}) {
+  const codes = readAccessCodes(env);
+  if (!env.GEMINI_API_KEY || !codes.length) return { status: 503, json: { error: 'not_set_up' } };
+  const access = body && typeof body === 'object' ? matchAccessCode(body.accessCode, codes) : null;
+  if (!access) return { status: 401, json: { error: 'access_code' } };
 
   let req;
   try {
@@ -89,11 +99,37 @@ export async function handleRoleplay(body, env, { fetchImpl = fetch, log = conso
     throw err;
   }
 
-  if (req.task === 'check') return { status: 200, json: { ok: true } };
+  if (req.task === 'check') return { status: 200, json: { ok: true, trainer: access.trainer } };
+
+  if (req.task === 'sign') {
+    if (!access.trainer) return { status: 403, json: { error: 'trainer_only' } };
+    return { status: 200, json: { scenario: req.scenario, signature: signScenario(env, req.level, req.scenario) } };
+  }
+
+  if (req.task !== 'scenario' && !verifyScenario(env, req.level, req.scenario, req.signature, cleanScenario)) {
+    log.error(`roleplay ${req.task}: unsigned scenario [${access.label}]`);
+    return { status: 403, json: { error: 'unsigned' } };
+  }
+
+  // Daily limit per access code. If the usage store can't be reached, the request
+  // goes ahead (and the problem is logged): Google's spending cap is the backstop.
+  if (GEMINI_TASKS.includes(req.task)) {
+    try {
+      const counter = usage || await netlifyUsageCounter();
+      const day = utcDay(now);
+      if (await counter.count(access.label, day) >= dailyLimit(env)) {
+        log.error(`roleplay ${req.task}: daily limit reached [${access.label}]`);
+        return { status: 429, json: { error: 'daily_limit' } };
+      }
+      await counter.record(access.label, day, req.task);
+    } catch {
+      log.error(`roleplay ${req.task}: usage store unavailable [${access.label}]`);
+    }
+  }
 
   const thinkingLevel = THINKING_LEVELS.includes(env.GEMINI_THINKING_LEVEL) ? env.GEMINI_THINKING_LEVEL : DEFAULTS.thinkingLevel;
-  const chat = { apiKey, model: env.GEMINI_MODEL_CHAT || DEFAULTS.chatModel, fetchImpl };
-  const strong = { apiKey, model: env.GEMINI_MODEL_FEEDBACK || DEFAULTS.feedbackModel, fetchImpl };
+  const chat = { apiKey: env.GEMINI_API_KEY, model: env.GEMINI_MODEL_CHAT || DEFAULTS.chatModel, fetchImpl, log };
+  const strong = { apiKey: env.GEMINI_API_KEY, model: env.GEMINI_MODEL_FEEDBACK || DEFAULTS.feedbackModel, fetchImpl, log };
 
   try {
     if (req.task === 'scenario') {
@@ -101,7 +137,8 @@ export async function handleRoleplay(body, env, { fetchImpl = fetch, log = conso
       const raw = await askGemini({ system: p.system, contents: [{ role: 'user', parts: [{ text: p.user }] }],
         schema: SCENARIO_SCHEMA, maxOutputTokens: 2048, thinkingLevel }, chat);
       if (raw && raw.usable === false) return { status: 422, json: { error: 'not_usable', reason: str(raw.reason, 300) } };
-      return { status: 200, json: { scenario: normalizeScenario(raw || {}) } };
+      const scenario = normalizeScenario(raw || {});
+      return { status: 200, json: { scenario, signature: signScenario(env, req.level, scenario) } };
     }
 
     if (req.task === 'reply') {
@@ -134,15 +171,24 @@ export async function handleRoleplay(body, env, { fetchImpl = fetch, log = conso
 
     // feedback
     const p = feedbackPrompt(req);
-    const raw = await askGemini({ system: p.system, contents: [{ role: 'user', parts: [{ text: p.user }] }],
-      schema: FEEDBACK_SCHEMA, maxOutputTokens: 4096, thinkingLevel }, strong);
+    const request = { system: p.system, contents: [{ role: 'user', parts: [{ text: p.user }] }],
+      schema: FEEDBACK_SCHEMA, maxOutputTokens: 4096, thinkingLevel };
+    let raw;
+    try {
+      raw = await askGemini(request, strong);
+    } catch (err) {
+      // If the feedback model isn't available (wrong or retired name), use the conversation model.
+      if (!(err instanceof GeminiError && err.status === 404) || strong.model === chat.model) throw err;
+      log.error(`roleplay feedback: model ${strong.model} not found, using ${chat.model}`);
+      raw = await askGemini(request, chat);
+    }
     const feedback = normalizeFeedback(raw || {});
     if (!feedback.summary) throw new GeminiError('bad_output', 'Feedback summary missing.');
     return { status: 200, json: { feedback } };
   } catch (err) {
     if (err instanceof GeminiError) {
-      // Error codes only: never log what the learner wrote.
-      log.error(`roleplay ${req.task}: ${err.code}${err.status ? ` (HTTP ${err.status})` : ''}`);
+      // Error codes and the organization label only: never what the learner wrote.
+      log.error(`roleplay ${req.task}: ${err.code}${err.detail ? `/${err.detail}` : ''}${err.status ? ` (HTTP ${err.status})` : ''} [${access.label}]`);
       return { status: ERROR_STATUS[err.code] || 502, json: { error: err.code } };
     }
     throw err;

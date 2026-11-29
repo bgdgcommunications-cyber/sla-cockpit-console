@@ -30,5 +30,8 @@ A single-file web app for 1:1 English coaching of French-speaking adult professi
 - Run the automated browser checks (Chrome, Edge, Firefox and WebKit via Playwright): `npm test` (Firefox's test build does not start on every Windows version; `npx playwright test --project=chrome --project=edge --project=webkit` skips it)
   - Firefox and WebKit test browsers: `npx playwright install firefox webkit`
 - Roleplay Practice app (standalone page): source in `src/roleplay.html` and `src/roleplay/`; the build writes `site/index.html`, which Netlify publishes. Trainer mode: add `?mode=trainer` to the address.
-- Roleplay Practice server function (Netlify): `netlify/functions/roleplay.mjs` is the entry point; the work is in `netlify/roleplay/` (request checks, Gemini calls, and the AI instructions in `prompts.mjs`). Secrets go in Netlify environment variables only (see `netlify.toml`). Server checks with a stand-in for Gemini: `npm run test:server`
+- Roleplay Practice server function (Netlify): `netlify/functions/roleplay.mjs` is the entry point; the work is in `netlify/roleplay/`:
+  - `validate.mjs` request checks and limits · `auth.mjs` access codes and signed scenario cards · `usage.mjs` daily limit per access code (Netlify Blobs)
+  - `gemini.mjs` Gemini calls · `prompts.mjs` the approved AI instructions · `library.mjs` the ready-made scenarios (also built into the page)
+  - Secrets and settings go in Netlify environment variables only (listed in `netlify.toml`). Server checks with stand-ins for Gemini and the usage store: `npm run test:server`
 - Visual comparison with the original, section by section (needs internet for the original's fonts): `node tests/visual-compare.mjs` (add `student` for the Student Portal, and `--align` to hide module 03 in both so the sections below it line up exactly)

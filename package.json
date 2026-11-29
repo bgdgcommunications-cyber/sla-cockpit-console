@@ -19,5 +19,8 @@
     "lucide": "1.43.0",
     "pixelmatch": "8.0.0",
     "pngjs": "7.0.0"
+  },
+  "dependencies": {
+    "@netlify/blobs": "^11.1.12"
   }
 }

@@ -10,14 +10,38 @@
 #
 # Settings that must be added in the Netlify dashboard (Project configuration >
 # Environment variables, scope "Functions"), never in this file:
-#   GEMINI_API_KEY          the Gemini API key (paid tier)
-#   ROLEPLAY_ACCESS_CODE    the code learners and demo visitors type to use roleplay
+#   GEMINI_API_KEY          the Gemini API key (paid tier, with a spending cap set in Google Cloud)
+#   ROLEPLAY_ACCESS_CODES   one code per organization, as "label:code" pairs separated by
+#                           commas, e.g. "acme:Blue-Lantern-4821, beta:Quiet-River-7730".
+#                           Use long codes that are hard to guess.
+#   ROLEPLAY_TRAINER_CODE   the trainer's own code: works everywhere, and is the only
+#                           code that can save edited scenarios in trainer mode
 # Optional:
+#   ROLEPLAY_ACCESS_CODE    a single shared code (label "main"), if no list is used
+#   ROLEPLAY_DAILY_LIMIT    AI requests per access code per day (default 300, about 25 roleplays)
+#   ROLEPLAY_SIGNING_SECRET secret for signing scenario cards (default: derived from the key;
+#                           changing it, or the key, makes older learner links stop working)
 #   GEMINI_MODEL_CHAT       model for scenarios, character replies and hints
 #   GEMINI_MODEL_FEEDBACK   model for the end-of-roleplay feedback report
 #   GEMINI_THINKING_LEVEL   minimal, low, medium or high (default low)
+#
+# Usage per organization is recorded in the Netlify Blobs store "roleplay-usage"
+# (see netlify/roleplay/usage.mjs). It holds no learner text.
 
 [build]
   command = "npm run build"
   publish = "site"
   functions = "netlify/functions"
+
+# Security headers for the page (the function sets its own response headers).
+# - No other website may show the app inside its own page (protects the access-code form).
+# - The page loads nothing from other websites; it only talks to its own /api/roleplay.
+# - The page is a single file with its script and styles inside it, hence 'unsafe-inline'.
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Content-Security-Policy = "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+    X-Frame-Options = "DENY"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "no-referrer"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"

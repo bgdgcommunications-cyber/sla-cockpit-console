@@ -187,7 +187,8 @@
         <span class="tag tag-petrol" id="rp-turn-counter"></span>
       </div>
 
-      <ol class="rp-transcript" id="rp-transcript" aria-live="polite"></ol>
+      <ol class="rp-transcript" id="rp-transcript"></ol>
+      <p class="sr-only" id="rp-announce" aria-live="polite"></p>
       <p class="rp-typing" id="rp-typing" hidden></p>
 
       <div class="rp-hints" id="rp-hints" hidden>
@@ -227,7 +228,7 @@
 
     <!-- Feedback report (W71–W72) -->
     <section class="rp-card rp-feedback" id="rp-feedback" hidden aria-labelledby="rp-feedback-title">
-      <h2 class="rp-card-title" id="rp-feedback-title">
+      <h2 class="rp-card-title" id="rp-feedback-title" tabindex="-1">
         <i data-lucide="check-circle-2" aria-hidden="true"></i>
         Your feedback
       </h2>

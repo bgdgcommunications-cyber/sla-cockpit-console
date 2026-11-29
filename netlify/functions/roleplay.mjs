@@ -6,11 +6,14 @@ import { handleRoleplay } from '../roleplay/handler.mjs';
 
 const MAX_BODY_BYTES = 64 * 1024;
 
-const ENV_NAMES = ['GEMINI_API_KEY', 'ROLEPLAY_ACCESS_CODE', 'GEMINI_MODEL_CHAT', 'GEMINI_MODEL_FEEDBACK', 'GEMINI_THINKING_LEVEL'];
+const ENV_NAMES = [
+  'GEMINI_API_KEY', 'ROLEPLAY_ACCESS_CODES', 'ROLEPLAY_ACCESS_CODE', 'ROLEPLAY_TRAINER_CODE', 'ROLEPLAY_SIGNING_SECRET',
+  'ROLEPLAY_DAILY_LIMIT', 'GEMINI_MODEL_CHAT', 'GEMINI_MODEL_FEEDBACK', 'GEMINI_THINKING_LEVEL'
+];
 
 export default async (req) => {
   const text = await req.text();
-  if (text.length > MAX_BODY_BYTES) return Response.json({ error: 'bad_request', detail: 'Request too large.' }, { status: 413 });
+  if (Buffer.byteLength(text, 'utf8') > MAX_BODY_BYTES) return Response.json({ error: 'bad_request', detail: 'Request too large.' }, { status: 413 });
   let body;
   try {
     body = JSON.parse(text);
@@ -30,6 +33,9 @@ export default async (req) => {
 export const config = {
   path: '/api/roleplay',
   method: 'POST',
-  // At most 20 requests per minute from one visitor (a fast learner sends about 4).
-  rateLimit: { windowLimit: 20, windowSize: 60, aggregateBy: ['ip', 'domain'] }
+  // At most 120 requests per minute from one internet address. A fast learner sends
+  // about 4 a minute, and a whole training room shares one address, so this leaves
+  // room for a class of about 25. Cost is controlled by the daily limit per access
+  // code (usage.mjs) and by the spending cap on the Google side.
+  rateLimit: { windowLimit: 120, windowSize: 60, aggregateBy: ['ip', 'domain'] }
 };

@@ -7,7 +7,11 @@
 
 export const LEVELS = ['B1', 'B2', 'C1'];
 // 'check' only confirms the access code (used by the Unlock button); it never calls Gemini.
-export const TASKS = ['check', 'scenario', 'reply', 'rephrase', 'hint', 'feedback'];
+// 'sign' signs a scenario edited in trainer mode (trainer code only); it never calls Gemini.
+export const TASKS = ['check', 'sign', 'scenario', 'reply', 'rephrase', 'hint', 'feedback'];
+
+// Used when a card has no character style (the field is optional).
+export const DEFAULT_CHARACTER_STYLE = 'Professional and friendly.';
 
 export const LIMITS = {
   briefChars: 1200,        // trainer brief or learner's description of their situation
@@ -64,7 +68,10 @@ export const SCENARIO_FIELDS = [
 export function cleanScenario(card) {
   if (!card || typeof card !== 'object' || Array.isArray(card)) fail('Scenario is missing.');
   const clean = {};
-  for (const field of SCENARIO_FIELDS) clean[field] = cleanText(card[field], LIMITS.fieldChars, `Scenario ${field}`);
+  for (const field of SCENARIO_FIELDS) {
+    clean[field] = cleanText(card[field], LIMITS.fieldChars, `Scenario ${field}`, { required: field !== 'characterStyle' });
+  }
+  if (!clean.characterStyle) clean.characterStyle = DEFAULT_CHARACTER_STYLE;
   clean.usefulPhrases = cleanList(card.usefulPhrases || [], 'Useful phrases');
   clean.successSignals = cleanList(card.successSignals || [], 'Success signals');
   return clean;
@@ -106,20 +113,22 @@ export function cleanRequest(body) {
   }
 
   const scenario = cleanScenario(body.scenario);
+  if (task === 'sign') return { task, level, scenario };
+  const signature = typeof body.signature === 'string' ? body.signature.slice(0, 100) : '';
   if (task === 'reply') {
     const { messages, learnerTurns } = cleanMessages(body.messages, { requireLastFrom: 'learner' });
-    return { task, level, scenario, messages, learnerTurns };
+    return { task, level, scenario, signature, messages, learnerTurns };
   }
   if (task === 'rephrase') {
     const { messages } = cleanMessages(body.messages, { requireLastFrom: 'character' });
-    return { task, level, scenario, messages };
+    return { task, level, scenario, signature, messages };
   }
   if (task === 'hint') {
     const { messages } = cleanMessages(body.messages, { requireLastFrom: 'character' });
-    return { task, level, scenario, messages };
+    return { task, level, scenario, signature, messages };
   }
   // feedback
   const { messages, learnerTurns } = cleanMessages(body.messages);
   if (learnerTurns < 1) fail('There is nothing to give feedback on yet.');
-  return { task, level, scenario, messages, learnerTurns };
+  return { task, level, scenario, signature, messages, learnerTurns };
 }

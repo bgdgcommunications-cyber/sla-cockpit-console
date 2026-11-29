@@ -6,82 +6,9 @@
     // Text from the AI is always set with textContent, never as HTML.
     // =========================================================================
 
-    // Ready-made scenarios (the demo package, Phase 5). One per level, written to the
-    // approved scenario card format (R3). Demo content: Sam will adjust them later.
-    const RP_LIBRARY = [
-      {
-        level: `B1`,
-        scenario: {
-          title: `Rescheduling a client meeting`,
-          setting: `You have a meeting with a client on Thursday at 10:00, but you now have to visit a construction site that day. You call the client to move the meeting.`,
-          characterName: `Mark Davies`,
-          characterRole: `office manager at Northgate Logistics, a fictional transport company`,
-          characterStyle: `Friendly and patient, but busy. He is only free on some days next week, so the learner must suggest options.`,
-          learnerRole: `You are a project coordinator at an engineering company in Lyon.`,
-          goal: `Move Thursday's meeting to another day and confirm the new date and time.`,
-          openingLine: `Hello, Mark Davies speaking. How can I help you?`,
-          usefulPhrases: [
-            `I'm calling about our meeting on Thursday.`,
-            `I'm sorry, but I can't come because…`,
-            `Would Monday or Tuesday work for you?`,
-            `Let me confirm: …`,
-            `Thank you for your understanding.`
-          ],
-          successSignals: [
-            `A new date and time are agreed.`,
-            `The learner explains the reason politely and confirms the details.`
-          ]
-        }
-      },
-      {
-        level: `B2`,
-        scenario: {
-          title: `Negotiating a deadline extension`,
-          setting: `Your team is preparing a marketing campaign for a client's new product. A supplier delay means you need two more weeks. The client's launch date is close, so this is a sensitive call.`,
-          characterName: `Jennifer Walsh`,
-          characterRole: `head of communications at Brightway, a fictional retail chain`,
-          characterStyle: `Direct and results-focused, under pressure from her own management. Open to a reasonable compromise if she hears a clear plan.`,
-          learnerRole: `You are the project lead at the marketing agency running the campaign.`,
-          goal: `Get two extra weeks for the full campaign while keeping the client confident in your team.`,
-          openingLine: `Hi, thanks for calling. I hope this is good news about the campaign?`,
-          usefulPhrases: [
-            `I'd like to discuss the timeline for the campaign.`,
-            `The main reason is that…`,
-            `What if we delivered the social media part first, and…?`,
-            `I understand your concern, but…`,
-            `Could we agree on…?`
-          ],
-          successSignals: [
-            `The learner explains the reason for the delay and offers a concrete plan.`,
-            `The client agrees to a new timeline or a compromise.`
-          ]
-        }
-      },
-      {
-        level: `C1`,
-        scenario: {
-          title: `Defending a training budget`,
-          setting: `You are asking the finance director to approve next year's budget for an English training program for 40 employees who work with international clients. Budgets are tight, and he has questioned training costs before.`,
-          characterName: `Thomas Bennett`,
-          characterRole: `finance director at Calderon Group, a fictional engineering company`,
-          characterStyle: `Analytical and courteous, but skeptical. He asks for figures, pushes back on vague claims and expects a measurable return.`,
-          learnerRole: `You are the head of learning and development at Calderon Group.`,
-          goal: `Persuade the finance director to approve the budget, or at least agree to a pilot with clear success measures.`,
-          openingLine: `Thanks for coming. I've read your proposal, and frankly I'm not convinced we need to spend this much on language training. Convince me.`,
-          usefulPhrases: [
-            `If I may put this in context…`,
-            `The return on this investment would show in…`,
-            `I take your point, although…`,
-            `What I'd propose is a phased approach…`,
-            `Would you be open to a pilot, measured against…?`
-          ],
-          successSignals: [
-            `The learner answers the cost objection with concrete benefits or measures.`,
-            `The director approves the budget or agrees to a pilot with clear success measures.`
-          ]
-        }
-      }
-    ];
+    // Ready-made scenarios (the demo package). The single copy lives in
+    // netlify/roleplay/library.mjs; the build writes it here.
+    const RP_LIBRARY = /* @roleplay-library */ [];
 
     // Wording added in Phase 2 (W75–W80), approved by Sam on November 28, 2026.
     const RP_TEXT = {
@@ -182,9 +109,11 @@
       const item = RP_LIBRARY[index];
       const card = item && rpCleanScenario(item.scenario);
       if (!card) return;
+      if (rpBusy) return;
       rpState.level = item.level;
       rpState.scenario = card;
       rpState.scenarioSource = `library`;
+      rpState.signature = ``; // the server recognizes ready-made scenarios
       rpState.conversation = null;
       rpSaveState();
       rpClearStatus();
@@ -297,6 +226,7 @@
       const label = rpEl(`rp-create-label`);
       const original = label.textContent;
       btn.disabled = true;
+      rpEl(`rp-library-list`).querySelectorAll(`button`).forEach(b => { b.disabled = true; });
       label.textContent = RP_TEXT.creatingButton;
       rpShowStatus(RP_TEXT.creating, `working`);
       try {
@@ -309,6 +239,7 @@
         if (!card) throw new RpApiError(`other`, RP_MESSAGES.other);
         rpState.scenario = card;
         rpState.scenarioSource = rpState.trainerMode ? `trainer` : `learner`;
+        rpState.signature = rpCleanSignature(data.signature);
         rpState.conversation = null;
         rpSaveState();
         rpClearStatus();
@@ -319,13 +250,16 @@
         rpHandleError(err);
       } finally {
         btn.disabled = false;
+        rpEl(`rp-library-list`).querySelectorAll(`button`).forEach(b => { b.disabled = false; });
         label.textContent = original;
       }
     }
 
     function rpNewScenario() {
+      if (rpBusy) return; // a reply or feedback is on its way
       rpState.scenario = null;
       rpState.scenarioSource = ``;
+      rpState.signature = ``;
       rpState.conversation = null;
       if (typeof rpHideHints === `function`) rpHideHints();
       rpSaveState();
@@ -350,7 +284,7 @@
       rpEl(`rp-e-title`).focus();
     }
 
-    function rpSaveEdit(event) {
+    async function rpSaveEdit(event) {
       event.preventDefault();
       const draft = {};
       RP_EDIT_FIELDS.forEach(f => { draft[f] = rpEl(`rp-e-${f}`).value; });
@@ -364,9 +298,26 @@
         error.hidden = false;
         return;
       }
-      rpState.scenario = card;
-      rpSaveState();
-      rpRenderScenario();
+      // The server signs the edited card, so learners can use it (trainer code only).
+      const save = rpEl(`rp-edit-save`);
+      save.disabled = true;
+      try {
+        const data = await rpCall(`sign`, { level: rpState.level, scenario: card });
+        const signedCard = rpCleanScenario(data.scenario);
+        if (!signedCard) throw new RpApiError(`other`, RP_MESSAGES.other);
+        rpState.scenario = card; // kept as typed; the server fills in an empty style the same way each time
+        rpState.signature = rpCleanSignature(data.signature);
+        rpSaveState();
+        rpClearStatus();
+        rpRenderScenario();
+      } catch (err) {
+        const error = rpEl(`rp-edit-error`);
+        error.textContent = err && err.message ? err.message : RP_MESSAGES.other;
+        error.hidden = false;
+        if (err && err.code === `access_code`) rpHandleError(err);
+      } finally {
+        save.disabled = false;
+      }
     }
 
     function rpCancelEdit() {
@@ -375,7 +326,7 @@
 
     // ---- Trainer: copy the learner link (W74) -----------------------------------
     async function rpCopyLink() {
-      const link = rpBuildLearnerLink(rpState.scenario, rpState.level);
+      const link = rpBuildLearnerLink(rpState.scenario, rpState.level, rpState.signature);
       const input = rpEl(`rp-link`);
       const note = rpEl(`rp-link-copied`);
       input.value = link;
@@ -402,6 +353,7 @@
       rpLoadState();
 
       const badLink = rpApplyLink();
+      const pendingText = rpRecoverPendingMessage();
 
       rpEl(`rp-unlock-form`).addEventListener(`submit`, rpUnlock);
       rpEl(`rp-notice-accept`).addEventListener(`click`, rpAcceptNotice);
@@ -432,8 +384,24 @@
       });
 
       rpRender();
+      if (pendingText) {
+        rpEl(`rp-message`).value = pendingText;
+        rpUpdateMessageCounter();
+      }
       if (badLink) rpShowStatus(RP_TEXT.badLink, `error`);
       if (window.lucide) window.lucide.createIcons();
+    }
+
+    // If the page was closed or reloaded while a reply was on its way, the learner's
+    // last message has no answer. It goes back into the message box, ready to send again.
+    function rpRecoverPendingMessage() {
+      const conv = rpState.conversation;
+      if (!conv || conv.ended) return ``;
+      const last = conv.messages[conv.messages.length - 1];
+      if (!last || last.role !== `learner`) return ``;
+      conv.messages.pop();
+      rpSaveState();
+      return last.text;
     }
 
     // Reads a learner link (#s=…) or a level (#level=…) from the address.
@@ -445,6 +413,7 @@
       if (link.scenario) {
         rpState.scenario = link.scenario;
         rpState.scenarioSource = `link`;
+        rpState.signature = link.signature;
         rpState.conversation = null;
         rpEl(`rp-link-box`).hidden = true;
       }

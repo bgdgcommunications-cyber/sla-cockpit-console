@@ -8,19 +8,22 @@ const API_ROOT = 'https://generativelanguage.googleapis.com/v1beta/models';
 const TIMEOUT_MS = 25000;
 
 export class GeminiError extends Error {
-  constructor(code, message, status) {
+  constructor(code, message, status, detail = '') {
     super(message);
     this.code = code;     // 'busy' | 'setup' | 'blocked' | 'unavailable' | 'bad_output'
     this.status = status; // HTTP status from Gemini, when there was one
+    this.detail = detail; // a short technical label for the logs, e.g. 'max_tokens'
   }
 }
 
-function buildBody({ system, contents, schema, maxOutputTokens, thinkingLevel }, { simple }) {
+// Three request shapes, tried in this order when Gemini rejects the format (HTTP 400):
+//   full:       thinking level + JSON response schema
+//   noSchema:   thinking level only (the instructions still ask for JSON)
+//   plain:      neither (for a model or setting that accepts neither)
+function buildBody({ system, contents, schema, maxOutputTokens, thinkingLevel }, shape) {
   const generationConfig = { maxOutputTokens };
-  if (!simple) {
-    if (thinkingLevel) generationConfig.thinkingConfig = { thinkingLevel };
-    if (schema) generationConfig.responseFormat = { text: { mimeType: 'application/json', schema } };
-  }
+  if (shape !== 'plain' && thinkingLevel) generationConfig.thinkingConfig = { thinkingLevel };
+  if (shape === 'full' && schema) generationConfig.responseFormat = { text: { mimeType: 'application/json', schema } };
   return { systemInstruction: { parts: [{ text: system }] }, contents, generationConfig };
 }
 
@@ -69,11 +72,14 @@ async function post(url, apiKey, body, fetchImpl) {
 // If Gemini rejects the request format (HTTP 400, for example a model that
 // doesn't accept a thinking level or a response schema), it retries once with
 // a plain request and relies on the instructions to get JSON back.
-export async function askGemini(request, { apiKey, model, fetchImpl = fetch }) {
+export async function askGemini(request, { apiKey, model, fetchImpl = fetch, log = console }) {
   const url = `${API_ROOT}/${encodeURIComponent(model)}:generateContent`;
-  let res = await post(url, apiKey, buildBody(request, { simple: false }), fetchImpl);
-  if (res.status === 400) {
-    res = await post(url, apiKey, buildBody(request, { simple: true }), fetchImpl);
+  let res = await post(url, apiKey, buildBody(request, 'full'), fetchImpl);
+  for (const shape of ['noSchema', 'plain']) {
+    if (res.status !== 400) break;
+    // Logged so a setup problem (model, thinking level) shows up in the Netlify logs.
+    log.error(`roleplay gemini: HTTP 400 from ${model}, retrying as ${shape}`);
+    res = await post(url, apiKey, buildBody(request, shape), fetchImpl);
   }
   if (res.status === 429) throw new GeminiError('busy', 'Gemini rate limit or quota reached.', 429);
   if (res.status === 400 || res.status === 401 || res.status === 403 || res.status === 404) {
@@ -89,6 +95,10 @@ export async function askGemini(request, { apiKey, model, fetchImpl = fetch }) {
   const candidate = data && Array.isArray(data.candidates) ? data.candidates[0] : null;
   if (candidate && (candidate.finishReason === 'SAFETY' || candidate.finishReason === 'PROHIBITED_CONTENT')) {
     throw new GeminiError('blocked', 'Gemini declined to answer this request.');
+  }
+  if (candidate && candidate.finishReason === 'MAX_TOKENS') {
+    // The answer was cut off (often because thinking used up the output budget).
+    throw new GeminiError('bad_output', 'Gemini ran out of output tokens.', undefined, 'max_tokens');
   }
   return parseJsonAnswer(extractText(data));
 }

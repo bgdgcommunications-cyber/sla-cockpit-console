@@ -17,7 +17,7 @@
 
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, basename, extname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import * as esbuild from 'esbuild';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
@@ -236,6 +236,11 @@ async function buildRoleplay(fonts) {
   html = html.replace(/^[ \t]*<!-- @include (\S+) -->\n/gm, (_line, relPath) => readSource(relPath));
   html = replaceMarker(html, '@fonts', fonts);
   html = replaceMarker(html, '@vendor lucide', lucide.tag);
+  // The ready-made scenarios: one copy in netlify/roleplay/library.mjs, shared with the server.
+  const { LIBRARY } = await import(pathToFileURL(join(ROOT, 'netlify', 'roleplay', 'library.mjs')).href);
+  const libraryJson = JSON.stringify(LIBRARY).replace(/</g, '\\u003c');
+  if (!html.includes('/* @roleplay-library */ []')) throw new Error('Marker /* @roleplay-library */ [] not found in src/roleplay/app.js');
+  html = html.replace('/* @roleplay-library */ []', () => libraryJson);
   const leftover = /<!-- @(include|fonts|vendor)\b[^>]*-->/.exec(html);
   if (leftover) throw new Error(`Unexpanded build marker in the Roleplay Practice page: ${leftover[0]}`);
   if (/https?:\/\/(fonts\.googleapis|fonts\.gstatic|unpkg|cdn\.jsdelivr)/.test(html)) {

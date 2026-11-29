@@ -14,7 +14,8 @@
       noticeAccepted: false,
       level: `B2`,
       scenario: null,          // the current scenario card
-      scenarioSource: ``,      // `trainer`, `learner` or `link`
+      scenarioSource: ``,      // `trainer`, `learner`, `library` or `link`
+      signature: ``,           // the server's signature for this scenario and level (none for ready-made ones)
       // The roleplay in progress: { id, messages: [{ role, text, opening?, simpler? }], ended,
       // completedOn, feedback }. messages[0] is the character's opening line.
       conversation: null,
@@ -32,6 +33,7 @@
         if (card) {
           rpState.scenario = card;
           rpState.scenarioSource = typeof saved.scenarioSource === `string` ? saved.scenarioSource : ``;
+          rpState.signature = rpCleanSignature(saved.signature);
           rpState.conversation = rpCleanConversation(saved.conversation);
         }
       } catch (err) {
@@ -47,6 +49,7 @@
           level: rpState.level,
           scenario: rpState.scenario,
           scenarioSource: rpState.scenarioSource,
+          signature: rpState.signature,
           conversation: rpState.conversation
         }));
       } catch (err) { /* see rpLoadState */ }
@@ -130,7 +133,11 @@
       return conv ? conv.messages.filter(m => m.role === `learner`).length : 0;
     }
 
-    // ---- Learner links: #s=<scenario and level, as base64url JSON> ----------
+    function rpCleanSignature(sig) {
+      return typeof sig === `string` && /^[A-Za-z0-9_-]{20,100}$/.test(sig) ? sig : ``;
+    }
+
+    // ---- Learner links: #s=<scenario, level and signature, as base64url JSON> ----------
     function rpToBase64Url(text) {
       const bytes = new TextEncoder().encode(text);
       let binary = ``;
@@ -145,15 +152,15 @@
       return new TextDecoder().decode(bytes);
     }
 
-    function rpBuildLearnerLink(scenario, level) {
-      const payload = rpToBase64Url(JSON.stringify({ v: 1, level, scenario }));
+    function rpBuildLearnerLink(scenario, level, signature) {
+      const payload = rpToBase64Url(JSON.stringify({ v: 2, level, scenario, sig: signature || `` }));
       return `${location.origin}${location.pathname}#s=${payload}`;
     }
 
     // Reads the part of the address after "#".
-    // Returns { level, scenario, badLink }.
+    // Returns { level, scenario, signature, badLink }.
     function rpReadLink(hash) {
-      const result = { level: null, scenario: null, badLink: false };
+      const result = { level: null, scenario: null, signature: ``, badLink: false };
       const params = new URLSearchParams(String(hash || ``).replace(/^#/, ``));
       const level = params.get(`level`);
       if (RP_LEVELS.includes(level)) result.level = level;
@@ -161,10 +168,11 @@
       if (code) {
         try {
           const data = JSON.parse(rpFromBase64Url(code));
-          const card = data && data.v === 1 ? rpCleanScenario(data.scenario) : null;
+          const card = data && (data.v === 1 || data.v === 2) ? rpCleanScenario(data.scenario) : null;
           if (card && RP_LEVELS.includes(data.level)) {
             result.scenario = card;
             result.level = data.level;
+            result.signature = rpCleanSignature(data.sig);
           } else {
             result.badLink = true;
           }

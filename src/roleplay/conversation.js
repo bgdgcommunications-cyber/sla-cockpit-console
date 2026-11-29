@@ -73,7 +73,7 @@
       rpEl(`rp-restart`).disabled = rpBusy;
       rpEl(`rp-typing`).hidden = !rpBusy;
       rpEl(`rp-typing`).textContent = RP_CHAT_TEXT.typing(rpState.scenario.characterName);
-      [`rp-send`, `rp-simpler`, `rp-hint`, `rp-end`].forEach(id => { rpEl(id).disabled = rpBusy; });
+      [`rp-send`, `rp-simpler`, `rp-hint`, `rp-end`, `rp-new-scenario`].forEach(id => { rpEl(id).disabled = rpBusy; });
       rpUpdateMessageCounter();
     }
 
@@ -93,7 +93,14 @@
     }
 
     function rpCommon() {
-      return { level: rpState.level, scenario: rpState.scenario, messages: rpServerMessages(rpState.conversation) };
+      return { level: rpState.level, scenario: rpState.scenario, signature: rpState.signature, messages: rpServerMessages(rpState.conversation) };
+    }
+
+    // Screen readers hear only the new message, not the whole conversation again.
+    function rpAnnounce(text) {
+      const el = rpEl(`rp-announce`);
+      el.textContent = ``;
+      setTimeout(() => { el.textContent = text; }, 50);
     }
 
     // ---- Send ---------------------------------------------------------------------
@@ -119,6 +126,7 @@
         const reply = typeof data.text === `string` ? data.text.trim() : ``;
         if (!reply) throw new RpApiError(`other`, RP_MESSAGES.other);
         conv.messages.push({ role: `character`, text: reply.slice(0, RP_LIMITS.characterChars) });
+        rpAnnounce(`${rpState.scenario.characterName}: ${reply}`);
         if (data.ended === true) conv.ended = true;
         rpSaveState();
       } catch (err) {
@@ -146,6 +154,7 @@
         const text = typeof data.text === `string` ? data.text.trim() : ``;
         if (!text) throw new RpApiError(`other`, RP_MESSAGES.other);
         conv.messages.push({ role: `character`, text: text.slice(0, RP_LIMITS.characterChars), simpler: true });
+        rpAnnounce(`${rpState.scenario.characterName}: ${text}`);
         rpSaveState();
       } catch (err) {
         rpHandleError(err);
@@ -184,7 +193,8 @@
     function rpUseStarter(starter) {
       const input = rpEl(`rp-message`);
       const start = starter.trim().replace(/(…|\.\.\.)\s*$/, ``).trimEnd();
-      input.value = input.value.trim() ? `${input.value.trimEnd()} ${start} ` : `${start} `;
+      const combined = input.value.trim() ? `${input.value.trimEnd()} ${start} ` : `${start} `;
+      input.value = combined.slice(0, RP_LIMITS.messageChars); // a starter never pushes the message past the limit
       rpUpdateMessageCounter();
       input.focus();
       input.setSelectionRange(input.value.length, input.value.length);

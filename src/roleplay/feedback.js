@@ -33,7 +33,10 @@
       } finally {
         rpSetBusy(false);
         rpRenderFeedback();
-        if (conv.feedback) rpEl(`rp-feedback`).scrollIntoView({ block: `start` });
+        if (conv.feedback) {
+          rpEl(`rp-feedback`).scrollIntoView({ block: `start` });
+          rpEl(`rp-feedback-title`).focus(); // screen readers start reading at the report
+        }
       }
     }
 
