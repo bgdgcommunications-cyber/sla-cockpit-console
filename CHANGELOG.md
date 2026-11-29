@@ -2,7 +2,15 @@
 
 A plain-English record of what changed in the Executive English SLA Cockpit & Coaching Console, newest first.
 
-## Roleplay Practice: batch B after the independent review (November 29, 2026, not live yet)
+## Roleplay Practice: first live tests (November 29, 2026)
+
+Approved by Sam on November 29, 2026.
+
+- **Live on the demo site:** https://roleplay-practice-demo.netlify.app (branch `roleplay-module`, Netlify Free plan). First runs at B1 and B2 worked; both results files import into the Cockpit.
+- **Found in the Netlify logs:** Gemini rejects the first request format (the fixed answer structure) on every call, and the app falls back to the simpler format. Likely effect: "What you can do" comes back empty.
+- **Logging:** when Gemini rejects a request, the log line now includes Google's short explanation (one line, at most 300 characters; about the request format, not the conversation), so the cause can be fixed.
+
+## Roleplay Practice: batch B after the independent review (November 29, 2026)
 
 Approved by Sam on November 29, 2026 (Q25–Q30, W97–W103), for demo use; Netlify paid options (EU region) to be considered before a real launch.
 

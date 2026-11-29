@@ -209,6 +209,21 @@ test('falls back step by step when Gemini rejects the request format', async () 
   assert.equal(fake.calls[2].body.generationConfig.thinkingConfig, undefined);
 });
 
+test('logs Google\'s short reason when it rejects the request format', async () => {
+  const lines = [];
+  const long = 'Invalid JSON payload received.\nUnknown name "x" at \'generation_config\'. ' + 'y'.repeat(400);
+  const fake = fakeGemini({ status: 400, json: { error: { message: long } } }, { status: 400, json: {} },
+    { answer: { text: 'Hello again.', ended: false } });
+  const body = { accessCode: ENV.ROLEPLAY_ACCESS_CODE, task: 'reply', level: 'B1', scenario: SCENARIO, signature: signed('B1'), messages: [{ role: 'learner', text: 'Hi' }] };
+  const r = await handleRoleplay(body, ENV, { fetchImpl: fake.fetchImpl, log: { error: l => lines.push(l) }, usage: createUsageCounter(memoryStore()) });
+  assert.equal(r.status, 200);
+  assert.equal(lines.length, 2);
+  assert.match(lines[0], /retrying as noSchema \(Google says: Invalid JSON payload received\. Unknown name "x" at 'generation_config'\./);
+  assert.ok(!lines[0].includes('\n'));
+  assert.ok(lines[0].length < 420);
+  assert.equal(lines[1], 'roleplay gemini: HTTP 400 from gemini-3.1-flash-lite, retrying as plain'); // no reason given: nothing added
+});
+
 test('maps Gemini problems to clear error codes', async () => {
   const body = { accessCode: ENV.ROLEPLAY_ACCESS_CODE, task: 'reply', level: 'B1', scenario: SCENARIO, signature: signed('B1'), messages: [{ role: 'learner', text: 'Hi' }] };
   assert.equal((await run(body, fakeGemini({ status: 429, json: {} }))).json.error, 'busy');

@@ -68,6 +68,19 @@ async function post(url, apiKey, body, fetchImpl) {
   }
 }
 
+// Google's own explanation for a rejected request (for example "Unknown name ... at
+// 'generation_config'"), shortened to one line of at most 300 characters.
+async function rejectionReason(res) {
+  try {
+    const data = await res.json();
+    const msg = data && data.error && typeof data.error.message === 'string' ? data.error.message : '';
+    const clean = msg.replace(/\s+/g, ' ').trim().slice(0, 300);
+    return clean ? ` (Google says: ${clean})` : '';
+  } catch {
+    return '';
+  }
+}
+
 // Sends one request and returns the parsed JSON answer.
 // If Gemini rejects the request format (HTTP 400, for example a model that
 // doesn't accept a thinking level or a response schema), it retries once with
@@ -77,8 +90,9 @@ export async function askGemini(request, { apiKey, model, fetchImpl = fetch, log
   let res = await post(url, apiKey, buildBody(request, 'full'), fetchImpl);
   for (const shape of ['noSchema', 'plain']) {
     if (res.status !== 400) break;
-    // Logged so a setup problem (model, thinking level) shows up in the Netlify logs.
-    log.error(`roleplay gemini: HTTP 400 from ${model}, retrying as ${shape}`);
+    // Logged so a setup problem (model, thinking level, schema) shows up in the Netlify logs,
+    // with Google's short explanation of what it rejected (about the request format, not the conversation).
+    log.error(`roleplay gemini: HTTP 400 from ${model}, retrying as ${shape}${await rejectionReason(res)}`);
     res = await post(url, apiKey, buildBody(request, shape), fetchImpl);
   }
   if (res.status === 429) throw new GeminiError('busy', 'Gemini rate limit or quota reached.', 429);
