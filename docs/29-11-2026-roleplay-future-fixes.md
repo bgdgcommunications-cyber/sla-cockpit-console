@@ -33,4 +33,40 @@ Nothing here is built yet. Each item needs Sam's approval before work starts.
 
 15. Put the app's address in the Cockpit (`ROLEPLAY_APP_URL`) so "Practice a Roleplay" appears, then merge `roleplay-module` into `main`.
 16. Manual checks in Firefox and Safari.
-17. Voice (later), Netlify paid plan with EU region (before a real launch).
+17. Netlify paid plan with EU region (before a real launch).
+
+## Upgrade: speaking instead of typing (requested by Sam, November 29, 2026)
+
+Goal: learners speak their answers (laptop microphone first, phones later), as agreed at the start ("text first, voice later"). Text stays available as an option.
+
+### Three possible levels
+
+**Option 1: Speak instead of type (recommended first step).**
+- A microphone button next to the message box. The learner speaks; the recording goes to our server, and Gemini writes down exactly what was said, mistakes included.
+- The words appear in the message box. The learner can check or correct them, then clicks Send. Seeing what the AI understood also helps learners notice their own errors.
+- The character still answers in text, with an optional **Listen** button that reads the answer aloud (Gemini text-to-speech, which offers a choice of voices).
+- Everything else stays the same: transcript, hints, feedback, results file, Cockpit import.
+- Not recommended: the browser's own speech recognition. It isn't available in Firefox, and in Chrome the audio is sent to a speech server anyway. It may also tidy up learners' mistakes, which hides what the feedback needs to see.
+
+**Option 2: Listen and speak.** Option 1, plus the character's answers are spoken automatically, with a slower voice option for B1.
+
+**Option 3: Live phone-call style.** Real-time, two-way voice with Gemini's Live API, closest to a real phone call. The browser connects directly to Google with a short-lived token from our server, so the API key stays private. Larger build, higher cost, and parts of it (the Live models and short-lived tokens) were in preview at the time of writing. Best kept for after the demo has proved interest.
+
+### What any option needs
+
+- **Decisions from Sam:** which option; maximum length per spoken answer (for example 60–90 seconds); character voice on or off by default; whether text typing stays visible (recommended: yes).
+- **Privacy:** voice recordings are personal data. The privacy notice must say that audio is sent to Google for processing and isn't stored by us. Ask for microphone permission with a clear explanation. Include in the formal GDPR review (EU region).
+- **Technical limits:** a Netlify function request is limited to about 6 MB, so each recording is kept short and compressed. Check the function time limit for longer answers.
+- **Feedback:** decide whether to add comments on spoken fluency. Pronunciation feedback should be tested carefully before it's promised to organizations.
+- **Cost:** Gemini counts audio as tokens (about 32 tokens per second of speech in Google's documentation), plus the cost of spoken replies if Listen is used. Estimate and check against the Google spend cap before demos.
+- **Testing:** Chrome, Edge, Firefox and Safari on laptops; iPhone and Android phones; different accents and background noise.
+- **Netlify credits:** build and test on a separate branch, then publish once.
+- **Model names:** Google's audio and voice models change often. Check the current ones at build time.
+
+### Suggested order of work
+
+1. Sam approves the option and the decisions above.
+2. Build Option 1 (with the Listen button) on a separate branch, with automatic checks.
+3. Sam tests on his laptop and phone; adjust.
+4. Update the privacy notice, user guide and changelog.
+5. One update to the live demo site.
